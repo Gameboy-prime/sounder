@@ -1,0 +1,100 @@
+/*
+ * Sounder design tokens
+ * Palette: "telegraph office at night"
+ * See .kiro/steering/design-language.md for the full specification.
+ */
+
+@import "tailwindcss";
+
+@theme {
+  /* ── Colour tokens ─────────────────────────────────────────── */
+
+  /* Backgrounds */
+  --color-ink: #12100e;
+  --color-ink-raised: #1d1a16;
+
+  /* Lines and inactive elements */
+  --color-rule: #3a342c;
+
+  /* Primary text and tape surface */
+  --color-paper: #f2e8d5;
+  --color-paper-ink: #2a2118;
+
+  /* Secondary text */
+  --color-muted: #a89f91;
+
+  /* Primary controls, scan highlight border */
+  --color-brass: #b8923a;
+
+  /* Live signal only: lit tree path, hold meter, current element */
+  --color-signal: #ffc247;
+
+  /* Alarm only — never decorative */
+  --color-alarm: #d1432f;
+
+  /* ── High-contrast theme overrides ────────────────────────── */
+  /* Applied via .theme-high-contrast on <html> or <body> */
+
+  /* ── Paper (light) theme overrides ────────────────────────── */
+  /* Applied via .theme-paper on <html> or <body> */
+
+  /* ── Typography ────────────────────────────────────────────── */
+  --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Fraunces", serif;
+}
+
+/* ── Base styles ─────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── High-contrast theme ─────────────────────────────────────── */
+
+.theme-high-contrast {
+  --color-ink: #000000;
+  --color-ink-raised: #111111;
+  --color-rule: #444444;
+  --color-paper: #ffffff;
+  --color-paper-ink: #000000;
+  --color-muted: #cccccc;
+  --color-brass: #ffe600;
+  --color-signal: #ffe600;
+  --color-alarm: #ff4444;
+}
+
+/* ── Paper (light) theme ─────────────────────────────────────── */
+
+.theme-paper {
+  color-scheme: light;
+  --color-ink: #f2e8d5;
+  --color-ink-raised: #e8dcc5;
+  --color-rule: #c8bba5;
+  --color-paper: #2a2118;
+  --color-paper-ink: #f2e8d5;
+  --color-muted: #6b5d4f;
+  --color-brass: #8b6820;
+  --color-signal: #c47800;
+  --color-alarm: #c0392b;
+}
+
+/* ── Reduced motion ──────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
