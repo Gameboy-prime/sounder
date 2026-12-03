@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createPhrasesController } from "./phrases-controller";
-import type { PhrasesController, PhrasesControllerDeps, PhrasesSnapshot } from "./phrases-controller";
+import type {
+  PhrasesController,
+  PhrasesControllerDeps,
+  PhrasesSnapshot,
+} from "./phrases-controller";
 
 /**
  * React binding for the Phrases_Controller. `deps` must be stable between renders (the App
@@ -23,6 +27,10 @@ export function usePhrasesController(
     return controller.onLeave(onLeave);
   }, [controller, onLeave]);
 
-  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot,
+  );
   return { snapshot, controller };
 }

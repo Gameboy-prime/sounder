@@ -11,7 +11,9 @@ import { keyLetters, openApp, wake } from "./helpers/switch";
  */
 
 test.describe("Compose: Farnsworth spacing", () => {
-  test("letters keyed 1100 ms apart after adaptation write one word with no spaces", async ({ page }) => {
+  test("letters keyed 1100 ms apart after adaptation write one word with no spaces", async ({
+    page,
+  }) => {
     await installFakeSpeech(page);
     await openApp(page);
     await wake(page);

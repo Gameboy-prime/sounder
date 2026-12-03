@@ -25,6 +25,8 @@
 }
 
 .scan-item {
+  /* Items keep their natural height; the list scrolls to the highlight instead of squashing them. */
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -94,5 +96,40 @@
 }
 
 .scan-item--unavailable .scan-item__label {
+  color: var(--color-muted);
+}
+
+/* A Setting_Row: label on the left, current value on the right in IBM Plex Mono. */
+.scan-item--setting {
+  align-items: center;
+  font-size: calc(1.125rem * var(--text-scale, 1));
+}
+.scan-item__value {
+  flex: 0 1 auto;
+  max-width: 60%;
+  font-family: var(--font-mono);
+  font-size: calc(0.875rem * var(--text-scale, 1));
+  font-weight: 400;
+  color: var(--color-paper);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* A card: a large choice with one line under it saying what happens next. */
+.scan-item--card {
+  padding: var(--space-2);
+  border-color: var(--color-rule);
+  border-width: 1px;
+  /* Keep the outer size the same when the 4 px highlight border replaces the 1 px rule. */
+  margin: 3px;
+}
+.scan-item--card.is-highlighted {
+  border-width: 4px;
+  margin: 0;
+}
+.scan-item__description {
+  font-size: calc(1rem * var(--text-scale, 1));
+  font-weight: 400;
+  line-height: 1.35;
   color: var(--color-muted);
 }

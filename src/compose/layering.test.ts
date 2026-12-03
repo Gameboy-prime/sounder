@@ -19,16 +19,22 @@ function listFiles(dir: string): string[] {
   });
 }
 
-const isTest = (file: string) => /\.(test|property\.test)\.(ts|tsx)$/.test(file) || /test-helpers\.ts$/.test(file);
-const production = (dir: string, pattern = /\.(ts|tsx)$/) => listFiles(dir).filter((f) => pattern.test(f) && !isTest(f));
+const isTest = (file: string) =>
+  /\.(test|property\.test)\.(ts|tsx)$/.test(file) || /test-helpers\.ts$/.test(file);
+const production = (dir: string, pattern = /\.(ts|tsx)$/) =>
+  listFiles(dir).filter((f) => pattern.test(f) && !isTest(f));
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
-const imports = (source: string): string[] => [...source.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1] ?? "");
+const imports = (source: string): string[] =>
+  [...source.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1] ?? "");
 
 describe("layering", () => {
   it("src/compose imports only src/engine and itself, and no React", () => {
     for (const file of production("src/compose")) {
       for (const spec of imports(read(file))) {
-        expect(spec.startsWith("./") || /^\.\.\/engine(\/|$)/.test(spec), `${file} imports ${spec}`).toBe(true);
+        expect(
+          spec.startsWith("./") || /^\.\.\/engine(\/|$)/.test(spec),
+          `${file} imports ${spec}`,
+        ).toBe(true);
       }
     }
   });
@@ -42,7 +48,9 @@ describe("layering", () => {
         expect(/^\.\/[^/]+$/.test(spec), `${file} imports ${spec}`).toBe(true);
       }
       const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      expect(code, file).not.toMatch(/\breact\b|\bwindow\b|\bdocument\b|\bnavigator\b|\blocalStorage\b|Math\.random/);
+      expect(code, file).not.toMatch(
+        /\breact\b|\bwindow\b|\bdocument\b|\bnavigator\b|\blocalStorage\b|Math\.random/,
+      );
     }
   });
 
@@ -65,22 +73,32 @@ describe("layering", () => {
   it("components call no codec, classifier, keyer or timing function directly", () => {
     for (const file of production("src/ui", /\.tsx$/)) {
       const source = read(file);
-      expect(source, file).not.toMatch(/\b(decode|classify|classifyPress|effectiveTiming|keyerReduce|scanReduce)\b\s*\(/);
+      expect(source, file).not.toMatch(
+        /\b(decode|classify|classifyPress|effectiveTiming|keyerReduce|scanReduce)\b\s*\(/,
+      );
     }
   });
 
   it("nothing reads the clock or sets a timer outside the injected clock", () => {
     const dirs = ["src/compose", "src/speech", "src/state", "src/ui", "src/engine"];
     for (const file of dirs.flatMap((d) => production(d))) {
-      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      expect(source, file).not.toMatch(/\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/);
+      const source = read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(
+        /\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/,
+      );
     }
   });
 
   it("makes no network request at runtime", () => {
     for (const file of production("src")) {
-      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      expect(source, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|\bWebSocket\b|sendBeacon|EventSource/);
+      const source = read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(
+        /\bfetch\s*\(|XMLHttpRequest|\bWebSocket\b|sendBeacon|EventSource/,
+      );
     }
   });
 
@@ -88,7 +106,9 @@ describe("layering", () => {
     for (const file of production("src")) {
       const source = read(file);
       if (!/["']\.\/word-list["']|data\/word-list["']/.test(source)) continue;
-      expect(file.replace(/\\/g, "/"), "only the loader may reference word-list").toBe("src/data/load-word-list.ts");
+      expect(file.replace(/\\/g, "/"), "only the loader may reference word-list").toBe(
+        "src/data/load-word-list.ts",
+      );
       expect(source).toMatch(/import\(\s*["']\.\/word-list["']\s*\)/);
       expect(source).not.toMatch(/from\s+["']\.\/word-list["']/);
     }
@@ -105,7 +125,10 @@ describe("layering", () => {
 
   it("src/data imports nothing from other src folders", () => {
     for (const file of production("src/data")) {
-      for (const spec of [...imports(read(file)), ...[...read(file).matchAll(/import\(\s*"([^"]+)"/g)].map((m) => m[1] ?? "")]) {
+      for (const spec of [
+        ...imports(read(file)),
+        ...[...read(file).matchAll(/import\(\s*"([^"]+)"/g)].map((m) => m[1] ?? ""),
+      ]) {
         expect(/^\.\/[^/]+$/.test(spec), `${file} imports ${spec}`).toBe(true);
       }
     }
@@ -149,8 +172,12 @@ describe("layering", () => {
     ];
     expect(files).toContain(join("src/engine", "alarm-machine.ts"));
     for (const file of files) {
-      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      expect(source, file).not.toMatch(/\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/);
+      const source = read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(
+        /\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/,
+      );
     }
   });
 
@@ -165,9 +192,11 @@ describe("layering", () => {
         "SUPPORTED_CHARS",
         "alarmHoldElapsed",
         "alarmReduce",
+        "buildTargets",
         "classify",
         "classifyPress",
         "clampTimingConfig",
+        "currentTarget",
         "decode",
         "defaultTimingConfig",
         "effectiveTiming",
@@ -175,9 +204,12 @@ describe("layering", () => {
         "initialAlarmState",
         "initialKeyerState",
         "keyerReduce",
+        "lessonReduce",
         "normalise",
         "resetAdaptive",
         "scanReduce",
+        "startGuide",
+        "startLesson",
         "updateAdaptive",
         "updateListLength",
       ].sort(),
@@ -186,6 +218,7 @@ describe("layering", () => {
       [
         "createBrowserEnvironment",
         "createGamepadSource",
+        "createHaptics",
         "createKeyboardSource",
         "createPointerSource",
         "createSwitchHub",

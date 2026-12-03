@@ -53,7 +53,8 @@ export function decodeCarryOver(raw: string | null): CarryOver | null {
     if (!isRecord(entry)) return null;
     const text = entry["text"];
     const spokenAt = entry["spokenAt"];
-    if (typeof text !== "string" || typeof spokenAt !== "number" || !Number.isFinite(spokenAt)) return null;
+    if (typeof text !== "string" || typeof spokenAt !== "number" || !Number.isFinite(spokenAt))
+      return null;
     entries.push({ text, spokenAt });
   }
   return { message, log: entries };
@@ -66,7 +67,11 @@ export function decodeCarryOver(raw: string | null): CarryOver | null {
  */
 export function toComposerState(carry: CarryOver): ComposerState {
   const n = carry.log.length;
-  const log: LogEntry[] = carry.log.map((entry, i) => ({ text: entry.text, spokenAt: entry.spokenAt, timestamp: i - n }));
+  const log: LogEntry[] = carry.log.map((entry, i) => ({
+    text: entry.text,
+    spokenAt: entry.spokenAt,
+    timestamp: i - n,
+  }));
   return { message: carry.message, log, tape: [] };
 }
 

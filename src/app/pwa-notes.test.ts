@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { READY_OFFLINE_TEXT, UPDATE_READY_TEXT, initialPwaNotesState, pwaNotesReduce } from "./pwa-notes";
+import {
+  READY_OFFLINE_TEXT,
+  UPDATE_READY_TEXT,
+  initialPwaNotesState,
+  pwaNotesReduce,
+} from "./pwa-notes";
 import type { PwaNotesEvent, PwaNotesState } from "./pwa-notes";
 
 function run(events: readonly PwaNotesEvent[], start: PwaNotesState = initialPwaNotesState()) {

@@ -9,10 +9,15 @@ import { createFakeSpeaker } from "../../speech";
 import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import type { SoundCalls } from "../../speech/test-helpers";
-import { createComposeSettingsStore, createPhrasesStore } from "../../state";
+import { createSettingsStore, createPhrasesStore } from "../../state";
 import type { PhraseList, PhrasesStore } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
-import { createFakeClock, createFakeHub, createFakeScheduler, createFakeWallClock } from "../compose/test-helpers";
+import {
+  createFakeClock,
+  createFakeHub,
+  createFakeScheduler,
+  createFakeWallClock,
+} from "../compose/test-helpers";
 import type { FakeClock, FakeHub, FakeScheduler, FakeWallClock } from "../compose/test-helpers";
 import { createPhrasesController } from "./phrases-controller";
 import type { PhrasesController, PhrasesControllerDeps } from "./phrases-controller";
@@ -46,7 +51,7 @@ export interface PhrasesRig {
   scheduler: FakeScheduler;
   speaker: FakeSpeaker;
   sound: SoundCalls;
-  settings: ReturnType<typeof createComposeSettingsStore>;
+  settings: ReturnType<typeof createSettingsStore>;
   session: Session;
   phrases: PhrasesStore;
   /** Durations that classify as tap, hold and long hold with the session's keyboard timing. */
@@ -75,18 +80,30 @@ export function createPhrasesRig(options?: {
   const scheduler = createFakeScheduler();
   const speaker = createFakeSpeaker({ available: options?.speechAvailable ?? true });
   const sound = createFakeSound();
-  const settings = createComposeSettingsStore(memoryStorage());
+  const settings = createSettingsStore(memoryStorage());
   const session = options?.session ?? createSession();
   if (options?.message !== undefined) {
     session.setComposer({ ...session.getComposer(), message: options.message });
   }
-  const phrases = createPhrasesStore(options?.storage === undefined ? memoryStorage() : options.storage);
+  const phrases = createPhrasesStore(
+    options?.storage === undefined ? memoryStorage() : options.storage,
+  );
   if (options?.phrases) {
     // Seed through the store's own operations so the list stays valid.
     while (phrases.getPhrases().length > 0) phrases.remove(0);
     for (const text of options.phrases) phrases.add(text);
   }
-  const deps: PhrasesControllerDeps = { hub, clock, wallClock, scheduler, speaker, sound, settings, session, phrases };
+  const deps: PhrasesControllerDeps = {
+    hub,
+    clock,
+    wallClock,
+    scheduler,
+    speaker,
+    sound,
+    settings,
+    session,
+    phrases,
+  };
   const controller = createPhrasesController(deps);
   if (options?.start ?? true) controller.start();
 

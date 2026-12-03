@@ -1,0 +1,161 @@
+/*
+ * Learn screen: a telegraph school. The target letter very large in IBM Plex Mono with its code
+ * beneath as shapes, the practice word, a calm guidance line and the tree with the path lit.
+ * `--signal` appears only for the next element and through the tree's lit path and the meter.
+ * Tokens only.
+ */
+
+.keying {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+  overflow: hidden;
+}
+
+/* The instruction: the partner and the operator read it at a glance (28 px or more, scaled). */
+.keying__instruction {
+  margin: 0;
+  font-size: calc(max(28px, 1.75rem) * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+.keying__target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* One focal point: the letter. */
+.keying__letter {
+  font-family: var(--font-mono);
+  font-size: max(96px, 6rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-paper);
+}
+.keying__letter:empty {
+  display: none;
+}
+
+.target-code__shapes {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.target-code__mark {
+  display: inline-block;
+  height: 18px;
+  border: 3px solid var(--color-paper);
+  border-radius: 9px;
+  background-color: transparent;
+}
+.target-code__mark--dot {
+  width: 18px;
+}
+.target-code__mark--dash {
+  width: 54px;
+}
+.target-code__mark.is-keyed {
+  background-color: var(--color-paper);
+}
+/* The next element: the signal colour and a thicker outline, so colour is not the only cue. */
+.target-code__mark.is-current {
+  border-width: 4px;
+  border-color: var(--color-signal);
+}
+
+.keying__word {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: calc(1.75rem * var(--text-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.keying__word-letter {
+  color: var(--color-muted);
+  border-bottom: 3px solid transparent;
+}
+.keying__word-letter.is-keyed {
+  color: var(--color-paper);
+}
+.keying__word-letter.is-current {
+  color: var(--color-paper);
+  border-bottom-color: var(--color-brass);
+}
+
+.keying__guidance {
+  margin: 0;
+  padding: var(--space-hair) var(--space-1);
+  border-left: 4px solid var(--color-brass);
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  line-height: 1.35;
+  color: var(--color-paper);
+  text-align: left;
+}
+
+.keying__tree {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.keying__tree .morse-tree-wrap {
+  width: 100%;
+  max-height: 100%;
+}
+
+/* ── Lesson_List: cards with letters in mono and the stamp when done ──────── */
+
+.lesson-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lesson-list > .scan-list {
+  flex: 1 1 auto;
+}
+.lesson-list .scan-item--card {
+  align-items: center;
+}
+.lesson-list .scan-item__value {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  letter-spacing: 0.08em;
+}
+
+/* The Stamp: a small inked mark, slightly turned, like a rubber stamp on a school card. */
+.stamp {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 2px solid var(--color-brass);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+  transform: rotate(-6deg);
+}
+
+@media (max-height: 720px) and (max-width: 1023px) {
+  .keying__letter {
+    font-size: 96px;
+  }
+  .keying__instruction {
+    font-size: calc(28px * var(--text-scale, 1));
+  }
+}

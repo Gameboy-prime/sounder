@@ -55,7 +55,7 @@ function buildIdealEvents(text: string, config: TimingConfig): KeyerEvent[] {
   let t = 0;
   const u = config.unitMs;
   const letterGap = (config.letterPauseUnits + 1) * u; // 5 units — above letter pause
-  const wordGap = ((config.wordPauseUnits ?? 9) + 1) * u;    // 10 units — above word pause
+  const wordGap = ((config.wordPauseUnits ?? 9) + 1) * u; // 10 units — above word pause
 
   for (let ci = 0; ci < text.length; ci++) {
     const ch = text[ci];
@@ -104,7 +104,8 @@ function buildJitteredEvents(text: string, config: TimingConfig, seed: number): 
   };
   const press = (ideal: number) => ideal * (0.75 + 0.5 * next());
   const insideLetter = () => 0.7499 * letterPause * next();
-  const betweenLetters = () => 1.25 * letterPause + (0.75 * wordPause - 1.25 * letterPause) * next();
+  const betweenLetters = () =>
+    1.25 * letterPause + (0.75 * wordPause - 1.25 * letterPause) * next();
   const betweenWords = () => 1.25 * wordPause + wordPause * next();
 
   const events: KeyerEvent[] = [];
@@ -129,10 +130,10 @@ function buildJitteredEvents(text: string, config: TimingConfig, seed: number): 
 
 /** Normalised multi-word text over the supported alphabet. */
 const multiWordText = fc
-  .array(
-    fc.array(fc.constantFrom(...SUPPORTED_CHARS_ARRAY), { minLength: 1, maxLength: 6 }),
-    { minLength: 1, maxLength: 4 },
-  )
+  .array(fc.array(fc.constantFrom(...SUPPORTED_CHARS_ARRAY), { minLength: 1, maxLength: 6 }), {
+    minLength: 1,
+    maxLength: 4,
+  })
   .map((words) => words.map((w) => w.join("")).join(" "));
 
 /** The characters and spaces in an output stream, as text. */
@@ -186,7 +187,7 @@ const keyerEventSequence: fc.Arbitrary<KeyerEvent[]> = fc
     }),
     { minLength: 0, maxLength: 30 },
   )
-  .map(steps => {
+  .map((steps) => {
     let t = 0;
     return steps.map(({ type, delta }) => {
       t += delta;
@@ -198,25 +199,21 @@ describe("Property 6: Keyer totality", () => {
   it("reduce never throws for any non-decreasing event sequence", () => {
     // Feature: morse-engine, Property 6: Keyer totality
     fc.assert(
-      fc.property(
-        keyerEventSequence,
-        validTimingConfig,
-        (events, config) => {
-          expect(() => {
-            let state = initialKeyerState();
-            for (const e of events) {
-              const r = reduce(state, e, config, null);
-              state = r.state;
-              // outputs must not contain undefined
-              for (const o of r.outputs) {
-                expect(o).toBeDefined();
-                expect(o.type).toBeDefined();
-              }
+      fc.property(keyerEventSequence, validTimingConfig, (events, config) => {
+        expect(() => {
+          let state = initialKeyerState();
+          for (const e of events) {
+            const r = reduce(state, e, config, null);
+            state = r.state;
+            // outputs must not contain undefined
+            for (const o of r.outputs) {
+              expect(o).toBeDefined();
+              expect(o.type).toBeDefined();
             }
-          }).not.toThrow();
-          return true;
-        },
-      ),
+          }
+        }).not.toThrow();
+        return true;
+      }),
       { numRuns: 500 },
     );
   });
@@ -228,7 +225,10 @@ describe("Property 6: Keyer totality", () => {
         fc
           .integer({ min: 1, max: 500 })
           .chain((min) =>
-            fc.tuple(fc.constant(min), fc.double({ min: 0, max: min, maxExcluded: true, noNaN: true })),
+            fc.tuple(
+              fc.constant(min),
+              fc.double({ min: 0, max: min, maxExcluded: true, noNaN: true }),
+            ),
           ),
         fc.integer({ min: 1, max: 60 }), // unitMs base
         ([minimumPressMs, pressDuration], unitBase) => {
@@ -298,7 +298,8 @@ describe("Property 8: Two-switch equivalence", () => {
               // (up − down, after floating-point rounding) falls below the
               // minimum press is ignored, and one that reaches the long hold is
               // a long hold (Requirement 6.2).
-              const length = minPress + 1 + (longHold - minPress - 2) * lengths[k++ % lengths.length];
+              const length =
+                minPress + 1 + (longHold - minPress - 2) * lengths[k++ % lengths.length];
               const down = e.timestamp + shiftBy;
               const up = down + length;
               expect(up - down).toBeGreaterThanOrEqual(minPress);
@@ -334,37 +335,31 @@ describe("Property 9: Single space", () => {
   it("no space precedes the first character and no two consecutive spaces", () => {
     // Feature: morse-engine, Property 9: Single space
     fc.assert(
-      fc.property(
-        keyerEventSequence,
-        validTimingConfig,
-        (events, config) => {
-          const { outputs } = runEvents(events, config);
-          const relevantOutputs = outputs.filter(
-            o => o.type === "character" || o.type === "space",
-          );
+      fc.property(keyerEventSequence, validTimingConfig, (events, config) => {
+        const { outputs } = runEvents(events, config);
+        const relevantOutputs = outputs.filter((o) => o.type === "character" || o.type === "space");
 
-          // Find the first character output index
-          const firstCharIdx = relevantOutputs.findIndex(o => o.type === "character");
-          if (firstCharIdx < 0) {
-            // No character at all, so there must be no space either.
-            expect(relevantOutputs).toHaveLength(0);
+        // Find the first character output index
+        const firstCharIdx = relevantOutputs.findIndex((o) => o.type === "character");
+        if (firstCharIdx < 0) {
+          // No character at all, so there must be no space either.
+          expect(relevantOutputs).toHaveLength(0);
+        }
+
+        // No space before the first character
+        for (let i = 0; i < firstCharIdx; i++) {
+          expect(relevantOutputs[i].type).not.toBe("space");
+        }
+
+        // No two consecutive spaces
+        for (let i = 0; i < relevantOutputs.length - 1; i++) {
+          if (relevantOutputs[i].type === "space") {
+            expect(relevantOutputs[i + 1].type).not.toBe("space");
           }
+        }
 
-          // No space before the first character
-          for (let i = 0; i < firstCharIdx; i++) {
-            expect(relevantOutputs[i].type).not.toBe("space");
-          }
-
-          // No two consecutive spaces
-          for (let i = 0; i < relevantOutputs.length - 1; i++) {
-            if (relevantOutputs[i].type === "space") {
-              expect(relevantOutputs[i + 1].type).not.toBe("space");
-            }
-          }
-
-          return true;
-        },
-      ),
+        return true;
+      }),
       { numRuns: 300 },
     );
   });
@@ -385,10 +380,10 @@ const operatorConfig = (op: Operator): TimingConfig => ({
 
 /** Normalised multi-word text over the supported alphabet. */
 const textArb = fc
-  .array(
-    fc.array(fc.constantFrom(...SUPPORTED_CHARS_ARRAY), { minLength: 1, maxLength: 6 }),
-    { minLength: 1, maxLength: 4 },
-  )
+  .array(fc.array(fc.constantFrom(...SUPPORTED_CHARS_ARRAY), { minLength: 1, maxLength: 6 }), {
+    minLength: 1,
+    maxLength: 4,
+  })
   .map((words) => words.map((w) => w.join("")).join(" "));
 
 interface Run {
@@ -420,9 +415,7 @@ const lastTimestamp = (events: readonly KeyerEvent[]): number =>
   events.length === 0 ? 0 : events[events.length - 1].timestamp;
 
 const writtenText = (outputs: readonly KeyerOutput[]): string =>
-  outputs
-    .map((o) => (o.type === "character" ? o.value : o.type === "space" ? " " : ""))
-    .join("");
+  outputs.map((o) => (o.type === "character" ? o.value : o.type === "space" ? " " : "")).join("");
 
 // ---------------------------------------------------------------------------
 // Property 11: Adaptation end to end (Requirement 4.13)
@@ -455,11 +448,11 @@ describe("Property 11: Adaptation end to end", () => {
           // unit in range to commit whatever the warm-up left pending.
           const warmUp = warmUpEvents(op, dots, dashes, cursor);
           const settle = lastTimestamp(warmUp) + 40 * 1200;
-          const warm = run(
-            [...warmUp, { type: "tick", timestamp: settle }],
-            config,
-            { state: initialKeyerState(), adaptive: resetAdaptive(config), outputs: [] },
-          );
+          const warm = run([...warmUp, { type: "tick", timestamp: settle }], config, {
+            state: initialKeyerState(),
+            adaptive: resetAdaptive(config),
+            outputs: [],
+          });
           expect(warm.adaptive?.calibrated).toBe(true);
 
           // The text, in the same rhythm, after the warm-up.
@@ -581,13 +574,10 @@ describe("Property 12: Bounce immunity", () => {
 // long holds and bounces, with gaps of every length.
 // ---------------------------------------------------------------------------
 
-type Token =
-  | { kind: "sequence"; elements: Element[] }
-  | { kind: "long-hold" }
-  | { kind: "bounce" };
+type Token = { kind: "sequence"; elements: Element[] } | { kind: "long-hold" } | { kind: "bounce" };
 
-const COMMAND_SEQUENCES: Element[][] = ["..--", ".-.-", "---.", ".-.-.", "...---..."].map(
-  (s) => [...s].map((c): Element => (c === "." ? "dot" : "dash")),
+const COMMAND_SEQUENCES: Element[][] = ["..--", ".-.-", "---.", ".-.-.", "...---..."].map((s) =>
+  [...s].map((c): Element => (c === "." ? "dot" : "dash")),
 );
 
 const tokenArb: fc.Arbitrary<Token> = fc.oneof(
@@ -682,14 +672,19 @@ describe("Property 13: Space follows character", () => {
 
   it("every space is immediately preceded by a character (arbitrary event streams)", () => {
     fc.assert(
-      fc.property(keyerEventSequence, validTimingConfig, fc.boolean(), (events, config, adaptOn) => {
-        const { outputs } = run(events, config, {
-          state: initialKeyerState(),
-          adaptive: adaptOn ? resetAdaptive(config) : null,
-          outputs: [],
-        });
-        expectSpacesFollowCharacters(outputs);
-      }),
+      fc.property(
+        keyerEventSequence,
+        validTimingConfig,
+        fc.boolean(),
+        (events, config, adaptOn) => {
+          const { outputs } = run(events, config, {
+            state: initialKeyerState(),
+            adaptive: adaptOn ? resetAdaptive(config) : null,
+            outputs: [],
+          });
+          expectSpacesFollowCharacters(outputs);
+        },
+      ),
       { numRuns: 500 },
     );
   });

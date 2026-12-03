@@ -44,7 +44,7 @@ describe("updateAdaptive — not enough data", () => {
     }
     expect(state.history).toHaveLength(5);
     expect(state.unitEstimate).toBe(240); // unchanged
-    expect(state.threshold).toBe(480);    // unchanged
+    expect(state.threshold).toBe(480); // unchanged
   });
 
   it("leaves estimates unchanged when all presses are unimodal (no clear gap)", () => {
@@ -99,7 +99,8 @@ describe("updateAdaptive — convergence with well-separated clusters", () => {
     }
     // threshold = geometric mean of dot median (~80) and dash median (~320)
     // = sqrt(80 × 320) = sqrt(25600) = 160
-    const dotMed = 80, dashMed = 320;
+    const dotMed = 80,
+      dashMed = 320;
     const expectedThreshold = Math.sqrt(dotMed * dashMed); // ~160
     expect(state.threshold).toBeGreaterThan(state.unitEstimate);
     expect(state.threshold).toBeLessThan(dashMed);
@@ -116,7 +117,7 @@ describe("updateAdaptive — convergence speed", () => {
     const state = resetAdaptive(BASE_CONFIG); // unitEstimate = 240
 
     const presses: number[] = [];
-    for (let i = 0; i < 6; i++) presses.push(80);  // 6 dots
+    for (let i = 0; i < 6; i++) presses.push(80); // 6 dots
     for (let i = 0; i < 6; i++) presses.push(320); // 6 dashes
 
     let next = state;

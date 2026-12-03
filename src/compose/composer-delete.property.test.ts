@@ -9,11 +9,19 @@ describe("composer delete", () => {
     fc.assert(
       fc.property(stateArb, characterArb, fc.nat(), (state, value, timestamp) => {
         const appended = composerReduce(state, { type: "character", value, timestamp }).state;
-        const deleted = composerReduce(appended, { type: "command", value: "cmd:delete-char", timestamp }).state;
+        const deleted = composerReduce(appended, {
+          type: "command",
+          value: "cmd:delete-char",
+          timestamp,
+        }).state;
         expect(deleted.message).toBe(state.message);
         expect(deleted.log).toEqual(state.log);
         // The menu item takes the same path as the keyed code.
-        const viaMenu = composerReduce(appended, { type: "menu-command", command: "cmd:delete-char", timestamp }).state;
+        const viaMenu = composerReduce(appended, {
+          type: "menu-command",
+          command: "cmd:delete-char",
+          timestamp,
+        }).state;
         expect(viaMenu.message).toBe(state.message);
       }),
       { numRuns: 300 },
@@ -25,7 +33,11 @@ describe("composer delete", () => {
     fc.assert(
       fc.property(stateArb, (state) => {
         fc.pre(/[^ ]/.test(state.message));
-        const result = composerReduce(state, { type: "command", value: "cmd:delete-word", timestamp: 0 }).state;
+        const result = composerReduce(state, {
+          type: "command",
+          value: "cmd:delete-word",
+          timestamp: 0,
+        }).state;
         const expected = state.message.replace(/[^ ]+ *$/, "");
         expect(result.message).toBe(expected);
         expect(state.message.startsWith(result.message)).toBe(true);

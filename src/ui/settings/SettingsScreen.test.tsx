@@ -1,0 +1,88 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { createSession } from "../../compose";
+import { createFakeSpeaker } from "../../speech";
+import { createFakeSound } from "../../speech/test-helpers";
+import { createSettingsStore } from "../../state";
+import { memoryStorage } from "../../state/test-helpers";
+import { AboutScreen } from "../about";
+import { createFakeClock, createFakeScheduler } from "../compose/test-helpers";
+import { createFakeScreenHub } from "../phrases/test-helpers";
+import { SettingsScreen } from "./SettingsScreen";
+import type { SettingsControllerDeps } from "./settings-controller";
+
+afterEach(cleanup);
+
+function deps() {
+  const hub = createFakeScreenHub();
+  const clock = createFakeClock(1000);
+  const value: SettingsControllerDeps = {
+    hub,
+    switches: { setEnabledSources: () => undefined },
+    keys: { addEventListener: () => undefined, removeEventListener: () => undefined },
+    clock,
+    scheduler: createFakeScheduler(),
+    speaker: createFakeSpeaker(),
+    sound: createFakeSound(),
+    settings: createSettingsStore(memoryStorage()),
+    session: createSession(),
+    vibrationSupported: false,
+    systemTheme: () => "telegraph",
+    data: {
+      "clear-log": () => undefined,
+      "clear-learned": () => undefined,
+      "reset-all": () => undefined,
+    },
+  };
+  const press = (ms: number) =>
+    act(() => {
+      const at = clock.now();
+      hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: at });
+      clock.set(at + ms);
+      hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: at + ms });
+      clock.set(at + ms + 300);
+    });
+  return { value, press };
+}
+
+describe("Settings_Screen", () => {
+  it("is all scan list and brass key: no input, select, textarea or range control", () => {
+    const { value, press } = deps();
+    const { container } = render(<SettingsScreen deps={value} />);
+    press(150);
+    press(800); // Timing
+    press(800); // the Unit editor
+    expect(screen.getByTestId("value-ruler")).toBeTruthy();
+    expect(container.querySelector("input, select, textarea")).toBeNull();
+  });
+
+  it("shows each row's current value beside its label", () => {
+    const { value, press } = deps();
+    render(<SettingsScreen deps={value} />);
+    press(150);
+    press(800);
+    const unit = screen.getAllByTestId("scan-item")[0];
+    expect(unit?.textContent).toContain("Unit");
+    expect(unit?.querySelector('[data-testid="scan-item-value"]')?.textContent).toBe(
+      "5 wpm · 240 ms",
+    );
+  });
+});
+
+describe("About_Screen", () => {
+  it("shows the disclaimer, the privacy promise and the version", () => {
+    const { value } = deps();
+    render(<AboutScreen deps={{ ...value }} onLeave={() => undefined} />);
+    expect(
+      screen.getByText(
+        "Sounder is not a medical device. Do not rely on it as the only way to call for help.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Everything you write stays on this device. Sounder sends nothing over the network.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId("about-version").textContent).toMatch(/^Version \d+\.\d+\.\d+$/);
+  });
+});

@@ -35,7 +35,9 @@ function main(root = process.cwd()) {
   const dist = join(root, "dist");
   const manifestPath = join(dist, ".vite", "manifest.json");
   if (!existsSync(manifestPath)) {
-    console.error(`check-bundle-budget: ${manifestPath} is missing. Run vite build with build.manifest.`);
+    console.error(
+      `check-bundle-budget: ${manifestPath} is missing. Run vite build with build.manifest.`,
+    );
     return 1;
   }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -50,7 +52,8 @@ function main(root = process.cwd()) {
   }
   const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
   console.log(`Initial JavaScript: ${kb(total)} gzipped (budget ${kb(BUDGET_BYTES)}).`);
-  if (total >= BUDGET_BYTES) failures.push(`initial JavaScript is ${kb(total)} gzipped, over the budget`);
+  if (total >= BUDGET_BYTES)
+    failures.push(`initial JavaScript is ${kb(total)} gzipped, over the budget`);
 
   const wordList = manifest[WORD_LIST_SOURCE];
   if (!wordList) {
@@ -58,7 +61,8 @@ function main(root = process.cwd()) {
   } else {
     const size = gzipSync(readFileSync(join(dist, wordList.file))).length;
     console.log(`Word-list chunk: ${wordList.file}, ${kb(size)} gzipped.`);
-    if (initial.has(WORD_LIST_SOURCE)) failures.push("the word-list chunk is part of the initial JavaScript");
+    if (initial.has(WORD_LIST_SOURCE))
+      failures.push("the word-list chunk is part of the initial JavaScript");
     const swPath = join(dist, "sw.js");
     if (!existsSync(swPath)) failures.push("dist/sw.js is missing");
     else if (!readFileSync(swPath, "utf8").includes(wordList.file)) {

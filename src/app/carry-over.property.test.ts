@@ -3,12 +3,18 @@ import { describe, expect, it } from "vitest";
 import type { ComposerState } from "../compose";
 import { decodeCarryOver, encodeCarryOver, toComposerState } from "./carry-over";
 
-const textArb = fc.oneof(fc.string(), fc.string({ unit: "grapheme" }), fc.string({ unit: "binary" }));
+const textArb = fc.oneof(
+  fc.string(),
+  fc.string({ unit: "grapheme" }),
+  fc.string({ unit: "binary" }),
+);
 const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
 
 const stateArb: fc.Arbitrary<ComposerState> = fc.record({
   message: textArb,
-  log: fc.array(fc.record({ text: textArb, timestamp: finite, spokenAt: finite }), { maxLength: 20 }),
+  log: fc.array(fc.record({ text: textArb, timestamp: finite, spokenAt: finite }), {
+    maxLength: 20,
+  }),
   tape: fc.constant([]),
 });
 
@@ -22,9 +28,13 @@ describe("carry-over properties", () => {
         if (!carry) return;
         const restored = toComposerState(carry);
         expect(restored.message).toBe(state.message);
-        expect(restored.log.map((entry) => entry.text)).toEqual(state.log.map((entry) => entry.text));
+        expect(restored.log.map((entry) => entry.text)).toEqual(
+          state.log.map((entry) => entry.text),
+        );
         // JSON writes -0 as 0; numerically the same wall time.
-        restored.log.forEach((entry, i) => expect(entry.spokenAt === state.log[i]?.spokenAt).toBe(true));
+        restored.log.forEach((entry, i) =>
+          expect(entry.spokenAt === state.log[i]?.spokenAt).toBe(true),
+        );
         expect(restored.tape).toEqual([]);
         const stamps = restored.log.map((entry) => entry.timestamp);
         for (let i = 0; i < stamps.length; i++) {
@@ -38,7 +48,8 @@ describe("carry-over properties", () => {
 
   // Feature: offline-and-deploy, Property 8: Carry-over decoding is total
   it("Property 8: carry-over decoding is total", () => {
-    const valid = (state: ComposerState) => JSON.parse(encodeCarryOver(state)) as Record<string, unknown>;
+    const valid = (state: ComposerState) =>
+      JSON.parse(encodeCarryOver(state)) as Record<string, unknown>;
     const mutated = fc
       .tuple(
         stateArb,

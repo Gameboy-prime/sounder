@@ -6,14 +6,19 @@ import { createFakeSpeaker } from "../../speech";
 import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import type { SoundCalls } from "../../speech/test-helpers";
-import { createComposeSettingsStore, createVocabularyStore } from "../../state";
+import { createSettingsStore, createVocabularyStore } from "../../state";
 import type { VocabularyStore } from "../../state";
 import { BLOCKLIST, BUILT_IN_SHORTHAND } from "../../data";
 import type { Clock, Scheduler, SwitchEvent, SwitchId, SwitchSource } from "../../input";
 import { createSession } from "../../compose";
 import type { Session } from "../../compose";
 import { createComposeController } from "./compose-controller";
-import type { ComposeController, ComposeControllerDeps, ComposeHub, WallClock } from "./compose-controller";
+import type {
+  ComposeController,
+  ComposeControllerDeps,
+  ComposeHub,
+  WallClock,
+} from "./compose-controller";
 import { buildMenuItems, coreMenuItems, vocabularyMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 import { createSuggestionService } from "./suggestion-service";
@@ -140,7 +145,7 @@ export interface Rig {
   scheduler: FakeScheduler;
   speaker: FakeSpeaker;
   sound: SoundCalls;
-  settings: ReturnType<typeof createComposeSettingsStore>;
+  settings: ReturnType<typeof createSettingsStore>;
   /** Present when the rig was built with suggestions. */
   vocabulary?: VocabularyStore;
   suggestions?: SuggestionService;
@@ -158,7 +163,19 @@ export interface SuggestionRigOptions {
   readonly loadWordList?: () => Promise<string>;
 }
 
-export const RIG_WORD_LIST = ["the", "water", "want", "was", "need", "nurse", "now", "help", "hello", "thank", "you"].join("\n");
+export const RIG_WORD_LIST = [
+  "the",
+  "water",
+  "want",
+  "was",
+  "need",
+  "nurse",
+  "now",
+  "help",
+  "hello",
+  "thank",
+  "you",
+].join("\n");
 
 export function createRig(options?: {
   menuRegistry?: readonly MenuItem[];
@@ -175,7 +192,7 @@ export function createRig(options?: {
   const scheduler = createFakeScheduler();
   const speaker = createFakeSpeaker({ available: options?.speechAvailable ?? true });
   const sound = createFakeSound();
-  const settings = createComposeSettingsStore(memoryStorage());
+  const settings = createSettingsStore(memoryStorage());
   let vocabulary: VocabularyStore | undefined;
   let suggestions: SuggestionService | undefined;
   if (options?.suggestions) {
@@ -189,7 +206,9 @@ export function createRig(options?: {
       scheduler,
     });
   }
-  const menuRegistry = options?.menuRegistry ?? (suggestions ? [...coreMenuItems, ...vocabularyMenuItems] : coreMenuItems);
+  const menuRegistry =
+    options?.menuRegistry ??
+    (suggestions ? [...coreMenuItems, ...vocabularyMenuItems] : coreMenuItems);
   const session = options?.session ?? createSession();
   const deps: ComposeControllerDeps = {
     hub,

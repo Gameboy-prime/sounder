@@ -16,7 +16,12 @@ const stepArb: fc.Arbitrary<Step> = fc.oneof(
       .map(([ms, gap]): Step => ({ kind: "press", ms, gap })),
   },
   // Whole letters and the Speak prosign, so speaking happens often enough to matter.
-  { weight: 2, arbitrary: fc.constantFrom(".-.-.", "-.", "..", ".", "....", ".-..").map((pattern): Step => ({ kind: "pattern", pattern })) },
+  {
+    weight: 2,
+    arbitrary: fc
+      .constantFrom(".-.-.", "-.", "..", ".", "....", ".-..")
+      .map((pattern): Step => ({ kind: "pattern", pattern })),
+  },
 );
 
 function run(rig: Rig, step: Step): void {
@@ -37,7 +42,9 @@ describe("learning through the controller", () => {
   it("changes the vocabulary only when a message is spoken or the clear is confirmed", () => {
     fc.assert(
       fc.property(fc.array(stepArb, { minLength: 1, maxLength: 40 }), (steps) => {
-        const rig = createRig({ suggestions: { loadWordList: () => new Promise<string>(() => {}) } });
+        const rig = createRig({
+          suggestions: { loadWordList: () => new Promise<string>(() => {}) },
+        });
         const vocabulary = rig.vocabulary;
         const service = rig.suggestions;
         if (!vocabulary || !service) throw new Error("rig without suggestions");
@@ -54,11 +61,15 @@ describe("learning through the controller", () => {
           const clearsBefore = clears;
           run(rig, step);
           const newlySpoken = rig.speaker.spoken.slice(spokenBefore);
-          for (const text of newlySpoken) for (const w of extractLearning(text).words) spokenWords.add(w);
-          const shouldChange = newlySpoken.some((t) => t.split(/\s+/).some((w) => hasLetter(w))) || clears > clearsBefore;
+          for (const text of newlySpoken)
+            for (const w of extractLearning(text).words) spokenWords.add(w);
+          const shouldChange =
+            newlySpoken.some((t) => t.split(/\s+/).some((w) => hasLetter(w))) ||
+            clears > clearsBefore;
           expect(vocabulary.getView().revision !== revision).toBe(shouldChange);
         }
-        for (const word of vocabulary.getView().learned.keys()) expect(spokenWords.has(word), word).toBe(true);
+        for (const word of vocabulary.getView().learned.keys())
+          expect(spokenWords.has(word), word).toBe(true);
       }),
       { numRuns: 100 },
     );

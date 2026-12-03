@@ -23,9 +23,7 @@ test.describe("Welcome screen", () => {
   });
 
   test("shows the begin prompt", async ({ page }) => {
-    await expect(
-      page.getByText("Press any key, tap or click to begin"),
-    ).toBeVisible();
+    await expect(page.getByText("Press any key, tap or click to begin")).toBeVisible();
   });
 
   test("passes automated accessibility checks", async ({ page }) => {

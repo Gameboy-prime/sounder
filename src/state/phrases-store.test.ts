@@ -10,7 +10,11 @@ describe("phrases store", () => {
   it("writes to sounder:v1:phrases with version 1 on a change", () => {
     const storage = memoryStorage();
     const store = createPhrasesStore(storage);
-    expect(store.add("  Call   Anna ")).toEqual({ ok: true, list: [...DEFAULT_PHRASES, "Call Anna"], index: 9 });
+    expect(store.add("  Call   Anna ")).toEqual({
+      ok: true,
+      list: [...DEFAULT_PHRASES, "Call Anna"],
+      index: 9,
+    });
     expect(PHRASES_KEY).toBe("sounder:v1:phrases");
     const raw = JSON.parse(storage.getItem(PHRASES_KEY) ?? "null");
     expect(raw).toEqual({ state: { phrases: [...DEFAULT_PHRASES, "Call Anna"] }, version: 1 });
@@ -22,7 +26,11 @@ describe("phrases store", () => {
     const first = createPhrasesStore(storage);
     first.moveUp(1);
     first.remove(8);
-    expect(createPhrasesStore(storage).getPhrases()).toEqual(["No", "Yes", ...DEFAULT_PHRASES.slice(2, 8)]);
+    expect(createPhrasesStore(storage).getPhrases()).toEqual([
+      "No",
+      "Yes",
+      ...DEFAULT_PHRASES.slice(2, 8),
+    ]);
   });
 
   it("starts with the defaults when nothing is stored", () => {
@@ -38,21 +46,40 @@ describe("phrases store", () => {
 
   it("repairs a stored list with bad entries", () => {
     const storage = memoryStorage({
-      [PHRASES_KEY]: stored(["  Hello  there", 7, "", "hello there", "x".repeat(121), null, "Water"]),
+      [PHRASES_KEY]: stored([
+        "  Hello  there",
+        7,
+        "",
+        "hello there",
+        "x".repeat(121),
+        null,
+        "Water",
+      ]),
     });
     expect(createPhrasesStore(storage).getPhrases()).toEqual(["Hello there", "Water"]);
   });
 
   it("starts with the defaults for a malformed value", () => {
-    for (const raw of ["{not json", "42", "null", JSON.stringify({ state: "x", version: 1 }), stored("x")]) {
-      expect(createPhrasesStore(memoryStorage({ [PHRASES_KEY]: raw })).getPhrases(), raw).toEqual(DEFAULT_PHRASES);
+    for (const raw of [
+      "{not json",
+      "42",
+      "null",
+      JSON.stringify({ state: "x", version: 1 }),
+      stored("x"),
+    ]) {
+      expect(createPhrasesStore(memoryStorage({ [PHRASES_KEY]: raw })).getPhrases(), raw).toEqual(
+        DEFAULT_PHRASES,
+      );
     }
   });
 
   it("migrates a version-0 value through the parser", () => {
     const storage = memoryStorage({ [PHRASES_KEY]: stored(["  a ", "A", "b"], 0) });
     expect(createPhrasesStore(storage).getPhrases()).toEqual(["a", "b"]);
-    expect(JSON.parse(storage.getItem(PHRASES_KEY) ?? "null")).toEqual({ state: { phrases: ["a", "b"] }, version: 1 });
+    expect(JSON.parse(storage.getItem(PHRASES_KEY) ?? "null")).toEqual({
+      state: { phrases: ["a", "b"] },
+      version: 1,
+    });
   });
 
   it("a newer version gives the defaults, reports memory-only and is never overwritten", () => {

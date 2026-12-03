@@ -56,7 +56,9 @@ function layout(words: readonly Word[]): { offset: number; sentenceStart: boolea
 
 const join = (words: readonly Word[]) => words.map((w) => w.text + w.after).join(" ");
 
-const letterOrDigitArb = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+const letterOrDigitArb = fc.constantFrom(
+  ..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+);
 
 /** Every codec character in both cases, plus the space. */
 const ALPHABET = [...new Set([...SUPPORTED_CHARS].flatMap((ch) => [ch, ch.toLowerCase()]))];
@@ -111,10 +113,15 @@ describe("sentence case", () => {
         (before, lone, next) => {
           const words: Word[] = [...before, { text: lone, base: "i", pronoun: true, after: "" }];
           const message = join(words);
-          const { offset, sentenceStart } = layout(words).at(-1) as { offset: number; sentenceStart: boolean };
+          const { offset, sentenceStart } = layout(words).at(-1) as {
+            offset: number;
+            sentenceStart: boolean;
+          };
           expect(sentenceCase(message)[offset]).toBe("I");
           const appended = sentenceCase(message + next);
-          expect(appended[offset], `${message + next} -> ${appended}`).toBe(sentenceStart ? "I" : "i");
+          expect(appended[offset], `${message + next} -> ${appended}`).toBe(
+            sentenceStart ? "I" : "i",
+          );
         },
       ),
       { numRuns: 300 },
@@ -138,9 +145,10 @@ describe("sentence case", () => {
   it("Property 21: text up to a Word_Boundary never changes when more is added", () => {
     fc.assert(
       fc.property(prefixArb, messageArb, (p, s) => {
-        expect(sentenceCase(p + s).startsWith(sentenceCase(p)), `p=${JSON.stringify(p)} s=${JSON.stringify(s)}`).toBe(
-          true,
-        );
+        expect(
+          sentenceCase(p + s).startsWith(sentenceCase(p)),
+          `p=${JSON.stringify(p)} s=${JSON.stringify(s)}`,
+        ).toBe(true);
       }),
       { numRuns: 500 },
     );

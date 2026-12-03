@@ -9,7 +9,10 @@ describe("chunkForSpeech", () => {
     expect(chunkForSpeech("I need help.")).toEqual(["I need help."]);
   });
   it("prefers sentence boundaries", () => {
-    expect(chunkForSpeech("Hello there. How are you today?", 20)).toEqual(["Hello there.", "How are you today?"]);
+    expect(chunkForSpeech("Hello there. How are you today?", 20)).toEqual([
+      "Hello there.",
+      "How are you today?",
+    ]);
   });
   it("falls back to word boundaries inside a long sentence", () => {
     expect(chunkForSpeech("one two three four five", 9)).toEqual(["one two", "three", "four five"]);

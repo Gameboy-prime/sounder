@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHubRig, fakeEvent, FakeSwitchElement } from "./test-helpers";
 import type { SwitchEvent } from "./types";
 
-const summary = (events: readonly SwitchEvent[]) => events.map((e) => `${e.type}:${e.source}:${e.switchId}`);
+const summary = (events: readonly SwitchEvent[]) =>
+  events.map((e) => `${e.type}:${e.source}:${e.switchId}`);
 
 describe("switch hub", () => {
   it("rejects a second down from another source until the first is released", () => {
@@ -152,7 +153,9 @@ describe("switch hub", () => {
 
   it("throws on an invalid config and leaves the old one in place", () => {
     const rig = createHubRig();
-    expect(() => rig.hub.setKeyboardConfig({ primaryKey: "A", dotKey: "A", dashKey: "B" })).toThrow(/differ/);
+    expect(() => rig.hub.setKeyboardConfig({ primaryKey: "A", dotKey: "A", dashKey: "B" })).toThrow(
+      /differ/,
+    );
     expect(() => rig.hub.setGamepadConfig({ buttons: [-1] })).toThrow(/indices/);
     rig.apply({ kind: "keydown", code: "Space", repeat: false, dt: 0 });
     expect(rig.out.events).toHaveLength(1);

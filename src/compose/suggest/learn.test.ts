@@ -24,7 +24,10 @@ describe("extractLearning", () => {
   });
 
   it("keeps the pair across a comma", () => {
-    expect(extractLearning("hi, there")).toEqual({ words: ["hi", "there"], pairs: [["hi", "there"]] });
+    expect(extractLearning("hi, there")).toEqual({
+      words: ["hi", "there"],
+      pairs: [["hi", "there"]],
+    });
   });
 
   it("skips tokens without a letter and breaks the chain there", () => {

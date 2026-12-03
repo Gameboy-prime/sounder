@@ -11,7 +11,13 @@ import { commandSequence } from "./tree-paths";
 
 describe("core menu items", () => {
   it("are Space, Delete, Speak, Clear message, Close in that order", () => {
-    expect(buildMenuItems(coreMenuItems).map((i) => i.label)).toEqual(["Space", "Delete", "Speak", "Clear message", "Close"]);
+    expect(buildMenuItems(coreMenuItems).map((i) => i.label)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Clear message",
+      "Close",
+    ]);
   });
 
   it("only Clear message asks for confirmation", () => {
@@ -44,12 +50,25 @@ describe("core menu items", () => {
 
   it("inserts a later item at its order position", () => {
     const phrases: MenuItem = { id: "phrases", label: "Phrases", order: 35, action: () => {} };
-    expect(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.id)).toEqual(["space", "delete", "speak", "phrases", "clear", "close"]);
+    expect(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.id)).toEqual([
+      "space",
+      "delete",
+      "speak",
+      "phrases",
+      "clear",
+      "close",
+    ]);
   });
 });
 
 describe("Phrases and Alarm menu items", () => {
-  const all = () => buildMenuItems([...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems]);
+  const all = () =>
+    buildMenuItems([
+      ...coreMenuItems,
+      ...vocabularyMenuItems,
+      ...phrasesMenuItems,
+      ...alarmMenuItems,
+    ]);
 
   it("with every item group and no suggestions: Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Close", () => {
     expect(all().map((i) => i.label)).toEqual([
@@ -74,7 +93,17 @@ describe("Phrases and Alarm menu items", () => {
     expect(phrases?.confirm).toBeUndefined();
     expect(alarm).toMatchObject({ label: "Alarm", order: 900, commandHint: "cmd:alarm" });
     expect(alarm?.confirm).toBeUndefined();
-    expect(commandSequence("cmd:alarm")).toEqual(["dot", "dot", "dot", "dash", "dash", "dash", "dot", "dot", "dot"]);
+    expect(commandSequence("cmd:alarm")).toEqual([
+      "dot",
+      "dot",
+      "dot",
+      "dash",
+      "dash",
+      "dash",
+      "dot",
+      "dot",
+      "dot",
+    ]);
     const labels = all().map((i) => i.label);
     expect(labels.indexOf("Alarm")).toBe(labels.length - 2);
   });

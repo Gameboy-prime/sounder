@@ -32,7 +32,10 @@ export interface SwappableServer {
   close(): Promise<void>;
 }
 
-export async function startSwappableServer(port: number, dist = join(process.cwd(), "dist")): Promise<SwappableServer> {
+export async function startSwappableServer(
+  port: number,
+  dist = join(process.cwd(), "dist"),
+): Promise<SwappableServer> {
   let next = false;
   let nextWorkerServed = 0;
   const server: Server = createServer((request, response) => {

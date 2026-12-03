@@ -1,0 +1,152 @@
+/**
+ * What the Learn screen shows in each of its views, built from the Lesson_Engine state and the
+ * saved progress (Requirements 24 to 26). Pure: the learn controller calls these after every
+ * event, and the screen only renders the result.
+ *
+ *   list       First minute, Lesson 1 to 6, Back
+ *   guide      the guided first minute, keyed with Morse
+ *   guide-end  "You said Hi." with Start talking, Lessons, Close
+ *   lesson     one Lesson, keyed with Morse
+ */
+
+import { currentTarget, encode } from "../../engine";
+import type { Element, LessonState, LessonTarget } from "../../engine";
+import type { LessonDefinition } from "../../data";
+import type { LearnProgress } from "../../state";
+import type { ScanItemView } from "../shared/ScanList";
+import { GUIDE_STEP_COUNT, guideInstruction, guideStep } from "./guide-steps";
+
+/** Where the Guide returns on Close or a long hold. */
+export type GuideOpener = "welcome" | "list";
+
+export type LearnView =
+  | { readonly kind: "list"; readonly index: number }
+  | {
+      readonly kind: "guide";
+      readonly state: LessonState;
+      readonly from: GuideOpener;
+      readonly guidance: string | null;
+    }
+  | { readonly kind: "guide-end"; readonly from: GuideOpener; readonly index: number }
+  | { readonly kind: "lesson"; readonly state: LessonState; readonly guidance: string | null };
+
+export interface LessonCard extends ScanItemView {
+  readonly stamped: boolean;
+}
+
+export const LEARN_TITLE = "Learn";
+export const FIRST_MINUTE_LABEL = "First minute";
+
+/** The Lesson_List: First minute, one card per lesson, then Back (Requirement 25). */
+export function lessonCards(
+  lessons: readonly LessonDefinition[],
+  progress: LearnProgress,
+  lengths: ReadonlyMap<number, number>,
+): readonly LessonCard[] {
+  const cards = lessons.map((lesson): LessonCard => {
+    const done = progress.finished.includes(lesson.number);
+    const inProgress =
+      progress.inProgress?.lesson === lesson.number ? progress.inProgress.position : null;
+    const total = lengths.get(lesson.number) ?? 0;
+    const description =
+      inProgress !== null && inProgress > 0
+        ? `${inProgress} of ${total}`
+        : done
+          ? "Choose to practise again."
+          : `${lesson.letters.length} new letters`;
+    return {
+      id: `lesson-${lesson.number}`,
+      label: `Lesson ${lesson.number}`,
+      kind: "card",
+      value: lesson.letters.join(" "),
+      description,
+      stamped: done,
+    };
+  });
+  return [
+    {
+      id: "first-minute",
+      label: FIRST_MINUTE_LABEL,
+      kind: "card",
+      description: "A dot, a dash, and your first word.",
+      stamped: false,
+    },
+    ...cards,
+    { id: "back", label: "Back", kind: "back", stamped: false },
+  ];
+}
+
+/** The first unfinished lesson's card, or First minute when every lesson is finished. */
+export function firstUnfinishedIndex(
+  lessons: readonly LessonDefinition[],
+  progress: LearnProgress,
+): number {
+  const index = lessons.findIndex((lesson) => !progress.finished.includes(lesson.number));
+  return index === -1 ? 0 : index + 1;
+}
+
+export interface KeyingTarget {
+  /** The letter, or null for a dot or dash step. */
+  readonly letter: string | null;
+  /** The code drawn as shapes under the letter. */
+  readonly code: readonly Element[];
+  /** For a spoken text equivalent, for example "E: dot". */
+  readonly words: string;
+}
+
+export interface KeyingScreen {
+  readonly heading: string;
+  readonly instruction: string;
+  readonly target: KeyingTarget | null;
+  /** A practice word, with how many of its letters are keyed. */
+  readonly word: { readonly text: string; readonly keyed: number } | null;
+  readonly guidance: string | null;
+}
+
+export function targetView(target: LessonTarget): KeyingTarget {
+  if (target.kind === "element") {
+    return { letter: null, code: [target.element], words: target.element };
+  }
+  const code = encode(target.letter)[0] ?? [];
+  return { letter: target.letter, code, words: `${target.letter}: ${code.join(" ")}` };
+}
+
+function practiceWord(
+  lesson: LessonDefinition,
+  position: number,
+): { text: string; keyed: number } | null {
+  let start = lesson.letters.length;
+  for (const item of lesson.practice) {
+    const end = start + item.text.length;
+    if (position >= start && position < end) return { text: item.text, keyed: position - start };
+    start = end;
+  }
+  return null;
+}
+
+/** What a Guide or Lesson view shows at its current position. */
+export function keyingScreen(
+  view: Extract<LearnView, { kind: "guide" | "lesson" }>,
+  lesson: LessonDefinition | undefined,
+): KeyingScreen {
+  const target = currentTarget(view.state);
+  const position = view.state.position;
+  if (view.kind === "guide") {
+    return {
+      heading: `${FIRST_MINUTE_LABEL} · Step ${guideStep(position)} of ${GUIDE_STEP_COUNT}`,
+      instruction: guideInstruction(position),
+      target: target ? targetView(target) : null,
+      word: position >= 4 ? { text: "HI", keyed: position - 4 } : null,
+      guidance: view.guidance,
+    };
+  }
+  const word = lesson ? practiceWord(lesson, position) : null;
+  const letter = target?.kind === "letter" ? target.letter : "";
+  return {
+    heading: lesson ? `Lesson ${lesson.number} · ${lesson.letters.join(" ")}` : LEARN_TITLE,
+    instruction: word ? `Key the word “${word.text}”, letter by letter.` : `Key ${letter}.`,
+    target: target ? targetView(target) : null,
+    word,
+    guidance: view.guidance,
+  };
+}

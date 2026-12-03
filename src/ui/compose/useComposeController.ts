@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createComposeController } from "./compose-controller";
-import type { ComposeController, ComposeControllerDeps, ComposeSnapshot, NavigationTarget } from "./compose-controller";
+import type {
+  ComposeController,
+  ComposeControllerDeps,
+  ComposeSnapshot,
+  NavigationTarget,
+} from "./compose-controller";
 
 export interface ComposeControllerCallbacks {
   /** Called when a menu item asks for another screen (the Phrases item). */
@@ -31,6 +36,10 @@ export function useComposeController(
     return controller.onNavigate(onNavigate);
   }, [controller, onNavigate]);
 
-  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot,
+  );
   return { snapshot, controller };
 }

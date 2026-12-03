@@ -56,14 +56,22 @@ const ACTIVE_NO_PRESS: AlarmState = Object.freeze({ kind: "active", press: NO_PR
 const ACTIVE_PRE_ALARM: AlarmState = Object.freeze({ kind: "active", press: PRE_ALARM });
 
 const RAISED: readonly AlarmOutput[] = Object.freeze([Object.freeze({ type: "raised" })]);
-const STOPPED_BY_HOLD: readonly AlarmOutput[] = Object.freeze([Object.freeze({ type: "stopped", by: "long-hold" })]);
-const STOPPED_BY_BUTTON: readonly AlarmOutput[] = Object.freeze([Object.freeze({ type: "stopped", by: "stop-button" })]);
+const STOPPED_BY_HOLD: readonly AlarmOutput[] = Object.freeze([
+  Object.freeze({ type: "stopped", by: "long-hold" }),
+]);
+const STOPPED_BY_BUTTON: readonly AlarmOutput[] = Object.freeze([
+  Object.freeze({ type: "stopped", by: "stop-button" }),
+]);
 const UP_CONSUMED: readonly AlarmOutput[] = Object.freeze([Object.freeze({ type: "up-consumed" })]);
 const NONE: readonly AlarmOutput[] = Object.freeze([]);
 
 export const initialAlarmState: AlarmState = IDLE;
 
-function result(state: AlarmState, outputs: readonly AlarmOutput[], consumed: boolean): AlarmResult {
+function result(
+  state: AlarmState,
+  outputs: readonly AlarmOutput[],
+  consumed: boolean,
+): AlarmResult {
   return { state, outputs, consumed };
 }
 
@@ -90,7 +98,10 @@ function reduceIdle(state: AlarmState, event: AlarmEvent): AlarmResult {
   }
 }
 
-function reduceActive(state: Extract<AlarmState, { kind: "active" }>, event: AlarmEvent): AlarmResult {
+function reduceActive(
+  state: Extract<AlarmState, { kind: "active" }>,
+  event: AlarmEvent,
+): AlarmResult {
   const press = state.press;
   switch (event.type) {
     case "raise":
@@ -98,13 +109,22 @@ function reduceActive(state: Extract<AlarmState, { kind: "active" }>, event: Ala
     case "down":
       if (press.kind !== "none") return result(state, NONE, true);
       if (!isUsableLongHold(event.longHoldMs)) return result(state, NONE, true);
-      return result({ kind: "active", press: { kind: "live", downAt: event.timestamp, longHoldMs: event.longHoldMs } }, NONE, true);
+      return result(
+        {
+          kind: "active",
+          press: { kind: "live", downAt: event.timestamp, longHoldMs: event.longHoldMs },
+        },
+        NONE,
+        true,
+      );
     case "tick":
-      if (press.kind === "live" && reached(press, event.timestamp)) return result(DRAINING, STOPPED_BY_HOLD, false);
+      if (press.kind === "live" && reached(press, event.timestamp))
+        return result(DRAINING, STOPPED_BY_HOLD, false);
       return result(state, NONE, false);
     case "up":
       // A missed frame: the release itself can be the moment the long hold is reached.
-      if (press.kind === "live" && reached(press, event.timestamp)) return result(IDLE, STOPPED_BY_HOLD, true);
+      if (press.kind === "live" && reached(press, event.timestamp))
+        return result(IDLE, STOPPED_BY_HOLD, true);
       return result(press.kind === "none" ? state : ACTIVE_NO_PRESS, NONE, true);
     case "cancel-press":
       return result(press.kind === "none" ? state : ACTIVE_NO_PRESS, NONE, true);

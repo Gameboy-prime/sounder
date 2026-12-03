@@ -12,8 +12,20 @@
  * No clock and no timers: frames come from the injected Scheduler.
  */
 
-import { computeSuggestions, createShorthandExpander, createWordIndexBuilder, mergeShorthand } from "../../compose";
-import type { Expander, ShorthandEntry, SuggestInput, Suggestion, WordIndex, WordIndexBuilder } from "../../compose";
+import {
+  computeSuggestions,
+  createShorthandExpander,
+  createWordIndexBuilder,
+  mergeShorthand,
+} from "../../compose";
+import type {
+  Expander,
+  ShorthandEntry,
+  SuggestInput,
+  Suggestion,
+  WordIndex,
+  WordIndexBuilder,
+} from "../../compose";
 import type { Scheduler } from "../../input";
 import type { VocabularyStore } from "../../state";
 
@@ -125,14 +137,28 @@ export function createSuggestionService(deps: SuggestionServiceDeps): Suggestion
     status: () => status,
     compute(message) {
       const view = vocabulary.getView();
-      if (memo && memo.message === message && memo.revision === view.revision && memo.indexRevision === indexRevision) {
+      if (
+        memo &&
+        memo.message === message &&
+        memo.revision === view.revision &&
+        memo.indexRevision === indexRevision
+      ) {
         return memo.result;
       }
       if (expanderRevision !== view.revision) {
-        expanders = [createShorthandExpander(mergeShorthand(deps.builtInShorthand, view.operatorShorthand))];
+        expanders = [
+          createShorthandExpander(mergeShorthand(deps.builtInShorthand, view.operatorShorthand)),
+        ];
         expanderRevision = view.revision;
       }
-      const result = engine({ message, index, learned: view.learned, pairs: view.pairs, expanders, blocklist });
+      const result = engine({
+        message,
+        index,
+        learned: view.learned,
+        pairs: view.pairs,
+        expanders,
+        blocklist,
+      });
       memo = { message, revision: view.revision, indexRevision, result };
       return result;
     },

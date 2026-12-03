@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultTimingConfig, effectiveTiming, keyerReduce, initialKeyerState, resetAdaptive } from "../engine";
+import {
+  defaultTimingConfig,
+  effectiveTiming,
+  keyerReduce,
+  initialKeyerState,
+  resetAdaptive,
+} from "../engine";
 import type { AdaptiveState } from "../engine";
 import { composerReduce, initialComposerState } from "./composer";
 import { createSession } from "./session";
@@ -34,7 +40,11 @@ describe("createSession", () => {
 
   it("round-trips the Composer_State", () => {
     const session = createSession();
-    const next = composerReduce(session.getComposer(), { type: "character", value: "H", timestamp: 1 }).state;
+    const next = composerReduce(session.getComposer(), {
+      type: "character",
+      value: "H",
+      timestamp: 1,
+    }).state;
     session.setComposer(next);
     expect(session.getComposer()).toBe(next);
     expect(session.getComposer().message).toBe("H");
@@ -68,7 +78,10 @@ describe("createSession", () => {
     expect(session.effective("keyboard")).toEqual(effectiveTiming(config, null));
     // Other sources are unaffected.
     expect(session.effective("pointer")).toEqual(
-      effectiveTiming(defaultTimingConfig("pointer"), resetAdaptive(defaultTimingConfig("pointer"))),
+      effectiveTiming(
+        defaultTimingConfig("pointer"),
+        resetAdaptive(defaultTimingConfig("pointer")),
+      ),
     );
   });
 
@@ -90,5 +103,45 @@ describe("createSession", () => {
     off();
     session.setComposer({ message: "B", log: [], tape: [] });
     expect(calls).toBe(2);
+  });
+});
+
+describe("Session timing from Settings", () => {
+  const slower = { ...defaultTimingConfig("keyboard"), unitMs: 400 };
+
+  it("gives every source the configured timing, including sources first used later", () => {
+    const session = createSession();
+    session.timing("keyboard");
+    session.setTimingConfig(slower);
+    expect(session.timing("keyboard").config).toBe(slower);
+    expect(session.timing("gamepad").config).toBe(slower);
+  });
+
+  it("starts learning again from the new unit for every source", () => {
+    const session = createSession();
+    session.setAdaptive("keyboard", learnedAdaptive());
+    session.setTimingConfig(slower);
+    session.resetAdaptiveAll();
+    expect(session.timing("keyboard").adaptive).toEqual(resetAdaptive(slower));
+  });
+
+  it("puts the learned timing back from a snapshot", () => {
+    const session = createSession();
+    const learned = learnedAdaptive();
+    session.setAdaptive("keyboard", learned);
+    const snapshot = session.snapshotAdaptive();
+    session.resetAdaptiveAll();
+    session.restoreAdaptive(snapshot);
+    expect(session.timing("keyboard").adaptive).toBe(learned);
+  });
+
+  it("with adaptive timing off, the configured timing is the timing in force", () => {
+    const session = createSession();
+    session.setAdaptive("keyboard", learnedAdaptive());
+    session.setAdaptiveEnabled(false);
+    expect(session.timing("keyboard").adaptive).toBeNull();
+    expect(session.timing("pointer").adaptive).toBeNull();
+    const config = session.timing("keyboard").config;
+    expect(session.effective("keyboard")).toEqual(effectiveTiming(config, null));
   });
 });

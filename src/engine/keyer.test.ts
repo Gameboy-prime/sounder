@@ -11,17 +11,16 @@ import type { TimingConfig, KeyerState, KeyerOutput, AdaptiveState } from "./typ
 
 const CONFIG: TimingConfig = {
   unitMs: 100,
-  dotDashThresholdUnits: 2,    // dot/dash threshold = 200 ms
-  longHoldThresholdUnits: 7,   // long-hold = 700 ms
-  letterPauseUnits: 4,         // letter pause = 400 ms
-  wordPauseUnits: 9,           // word pause = 900 ms
+  dotDashThresholdUnits: 2, // dot/dash threshold = 200 ms
+  longHoldThresholdUnits: 7, // long-hold = 700 ms
+  letterPauseUnits: 4, // letter pause = 400 ms
+  wordPauseUnits: 9, // word pause = 900 ms
   minimumPressMs: 30,
 };
 
 function outputs(result: ReturnType<typeof reduce>): KeyerOutput[] {
   return [...result.outputs];
 }
-
 
 // Helper: run a sequence of events and collect all outputs
 function runEvents(
@@ -47,7 +46,7 @@ describe("element output", () => {
   it("a dot press emits an element output of kind 'dot' at the up event", () => {
     const r1 = reduce(initialKeyerState(), { type: "down", timestamp: 0 }, CONFIG, null);
     const r2 = reduce(r1.state, { type: "up", timestamp: 80 }, CONFIG, null); // 80ms < 200ms → dot
-    const elems = outputs(r2).filter(o => o.type === "element");
+    const elems = outputs(r2).filter((o) => o.type === "element");
     expect(elems).toHaveLength(1);
     expect(elems[0]).toMatchObject({ type: "element", value: "dot" });
   });
@@ -55,7 +54,7 @@ describe("element output", () => {
   it("a dash press emits an element output of kind 'dash' at the up event", () => {
     const r1 = reduce(initialKeyerState(), { type: "down", timestamp: 0 }, CONFIG, null);
     const r2 = reduce(r1.state, { type: "up", timestamp: 300 }, CONFIG, null); // 300ms ≥ 200ms, < 700ms → dash
-    const elems = outputs(r2).filter(o => o.type === "element");
+    const elems = outputs(r2).filter((o) => o.type === "element");
     expect(elems).toHaveLength(1);
     expect(elems[0]).toMatchObject({ type: "element", value: "dash" });
   });
@@ -64,13 +63,16 @@ describe("element output", () => {
     // Key dot then dash; second element output should carry ["dot","dash"]
     const { outputs: allOut } = runEvents([
       { type: "down", timestamp: 0 },
-      { type: "up",   timestamp: 80 },   // dot
+      { type: "up", timestamp: 80 }, // dot
       { type: "down", timestamp: 200 },
-      { type: "up",   timestamp: 500 },  // dash
+      { type: "up", timestamp: 500 }, // dash
     ]);
-    const elems = allOut.filter(o => o.type === "element");
+    const elems = allOut.filter((o) => o.type === "element");
     expect(elems).toHaveLength(2);
-    expect((elems[1] as Extract<KeyerOutput, { type: "element" }>).sequence).toEqual(["dot", "dash"]);
+    expect((elems[1] as Extract<KeyerOutput, { type: "element" }>).sequence).toEqual([
+      "dot",
+      "dash",
+    ]);
   });
 });
 
@@ -83,12 +85,12 @@ describe("character emission", () => {
     // Key 'A' (.-) then wait for letter pause
     const { outputs: allOut } = runEvents([
       { type: "down", timestamp: 0 },
-      { type: "up",   timestamp: 80 },   // dot
+      { type: "up", timestamp: 80 }, // dot
       { type: "down", timestamp: 200 },
-      { type: "up",   timestamp: 500 },  // dash
+      { type: "up", timestamp: 500 }, // dash
       { type: "tick", timestamp: 1000 }, // 500ms gap ≥ 400ms letter pause
     ]);
-    const chars = allOut.filter(o => o.type === "character");
+    const chars = allOut.filter((o) => o.type === "character");
     expect(chars).toHaveLength(1);
     expect((chars[0] as Extract<KeyerOutput, { type: "character" }>).value).toBe("A");
   });
@@ -122,7 +124,7 @@ describe("character emission", () => {
     events.push({ type: "tick", timestamp: t + 500 });
 
     const { outputs: allOut } = runEvents(events);
-    const cmds = allOut.filter(o => o.type === "command");
+    const cmds = allOut.filter((o) => o.type === "command");
     expect(cmds).toHaveLength(1);
     expect((cmds[0] as Extract<KeyerOutput, { type: "command" }>).value).toBe("cmd:alarm");
   });
@@ -140,11 +142,11 @@ describe("character emission", () => {
     events.push({ type: "tick", timestamp: t + 500 });
 
     const { outputs: allOut } = runEvents(events);
-    const rejected = allOut.filter(o => o.type === "rejected");
+    const rejected = allOut.filter((o) => o.type === "rejected");
     expect(rejected).toHaveLength(1);
     const rej = rejected[0] as Extract<KeyerOutput, { type: "rejected" }>;
     expect(rej.sequence).toHaveLength(6);
-    expect(rej.sequence.every(e => e === "dash")).toBe(true);
+    expect(rej.sequence.every((e) => e === "dash")).toBe(true);
   });
 });
 
@@ -156,7 +158,7 @@ describe("long hold", () => {
   it("long hold emits long-hold output", () => {
     const r1 = reduce(initialKeyerState(), { type: "down", timestamp: 0 }, CONFIG, null);
     const r2 = reduce(r1.state, { type: "up", timestamp: 800 }, CONFIG, null); // ≥ 700ms
-    const lh = outputs(r2).filter(o => o.type === "long-hold");
+    const lh = outputs(r2).filter((o) => o.type === "long-hold");
     expect(lh).toHaveLength(1);
   });
 
@@ -164,12 +166,12 @@ describe("long hold", () => {
     // Key a dot, then long-hold
     const { outputs: allOut } = runEvents([
       { type: "down", timestamp: 0 },
-      { type: "up",   timestamp: 80 },   // dot → E (single dot)
+      { type: "up", timestamp: 80 }, // dot → E (single dot)
       { type: "down", timestamp: 200 },
-      { type: "up",   timestamp: 1000 }, // 800ms ≥ 700ms → long-hold
+      { type: "up", timestamp: 1000 }, // 800ms ≥ 700ms → long-hold
     ]);
     // Should see: element(dot), then either character or rejected, then long-hold
-    const types = allOut.map(o => o.type);
+    const types = allOut.map((o) => o.type);
     expect(types).toContain("long-hold");
     // long-hold must come after any character/rejected
     const lhIdx = types.lastIndexOf("long-hold");
@@ -185,7 +187,7 @@ describe("long hold", () => {
     const r1 = reduce(initialKeyerState(), { type: "down", timestamp: 0 }, CONFIG, null);
     const r2 = reduce(r1.state, { type: "up", timestamp: 800 }, CONFIG, null);
     const out = outputs(r2);
-    expect(out.map(o => o.type)).toEqual(["long-hold"]);
+    expect(out.map((o) => o.type)).toEqual(["long-hold"]);
   });
 });
 
@@ -222,20 +224,18 @@ describe("word pause", () => {
     // Key 'E' (single dot), wait for letter pause, then wait for word pause
     const { outputs: allOut } = runEvents([
       { type: "down", timestamp: 0 },
-      { type: "up",   timestamp: 80 },
+      { type: "up", timestamp: 80 },
       { type: "tick", timestamp: 500 }, // letter pause fires (≥400ms) and commits 'E'
       { type: "tick", timestamp: 1000 }, // word pause fires (≥900ms from last up)
     ]);
-    const spaces = allOut.filter(o => o.type === "space");
+    const spaces = allOut.filter((o) => o.type === "space");
     expect(spaces).toHaveLength(1);
   });
 
   it("no space emitted before the first character", () => {
     // Start fresh, tick immediately at word pause interval
-    const { outputs: allOut } = runEvents([
-      { type: "tick", timestamp: 2000 },
-    ]);
-    const spaces = allOut.filter(o => o.type === "space");
+    const { outputs: allOut } = runEvents([{ type: "tick", timestamp: 2000 }]);
+    const spaces = allOut.filter((o) => o.type === "space");
     expect(spaces).toHaveLength(0);
   });
 
@@ -243,13 +243,13 @@ describe("word pause", () => {
     // Key 'E', commit it, then send multiple ticks past word pause
     const { outputs: allOut } = runEvents([
       { type: "down", timestamp: 0 },
-      { type: "up",   timestamp: 80 },
-      { type: "tick", timestamp: 500 },   // commits 'E'
-      { type: "tick", timestamp: 1000 },  // word pause fires → space
-      { type: "tick", timestamp: 1500 },  // already emitted space; no second one
+      { type: "up", timestamp: 80 },
+      { type: "tick", timestamp: 500 }, // commits 'E'
+      { type: "tick", timestamp: 1000 }, // word pause fires → space
+      { type: "tick", timestamp: 1500 }, // already emitted space; no second one
       { type: "tick", timestamp: 2000 },
     ]);
-    const spaces = allOut.filter(o => o.type === "space");
+    const spaces = allOut.filter((o) => o.type === "space");
     expect(spaces).toHaveLength(1);
   });
 });
@@ -263,34 +263,54 @@ describe("two-switch mode", () => {
 
   it("dot switch always produces a dot element regardless of duration", () => {
     // Press dot switch for 400ms (longer than dash threshold) — should still be dot
-    const r1 = reduce(twoSwitchState, { type: "down", timestamp: 0, switchId: "left" }, CONFIG, null);
+    const r1 = reduce(
+      twoSwitchState,
+      { type: "down", timestamp: 0, switchId: "left" },
+      CONFIG,
+      null,
+    );
     const r2 = reduce(r1.state, { type: "up", timestamp: 400, switchId: "left" }, CONFIG, null);
-    const elems = outputs(r2).filter(o => o.type === "element");
+    const elems = outputs(r2).filter((o) => o.type === "element");
     expect(elems).toHaveLength(1);
     expect((elems[0] as Extract<KeyerOutput, { type: "element" }>).value).toBe("dot");
   });
 
   it("dash switch always produces a dash element regardless of duration", () => {
     // Press dash switch for 80ms (shorter than dot threshold) — should still be dash
-    const r1 = reduce(twoSwitchState, { type: "down", timestamp: 0, switchId: "right" }, CONFIG, null);
+    const r1 = reduce(
+      twoSwitchState,
+      { type: "down", timestamp: 0, switchId: "right" },
+      CONFIG,
+      null,
+    );
     const r2 = reduce(r1.state, { type: "up", timestamp: 80, switchId: "right" }, CONFIG, null);
-    const elems = outputs(r2).filter(o => o.type === "element");
+    const elems = outputs(r2).filter((o) => o.type === "element");
     expect(elems).toHaveLength(1);
     expect((elems[0] as Extract<KeyerOutput, { type: "element" }>).value).toBe("dash");
   });
 
   it("long-hold applies to dot switch when duration meets threshold", () => {
     // Press dot switch for 800ms ≥ 700ms long-hold threshold
-    const r1 = reduce(twoSwitchState, { type: "down", timestamp: 0, switchId: "left" }, CONFIG, null);
+    const r1 = reduce(
+      twoSwitchState,
+      { type: "down", timestamp: 0, switchId: "left" },
+      CONFIG,
+      null,
+    );
     const r2 = reduce(r1.state, { type: "up", timestamp: 800, switchId: "left" }, CONFIG, null);
-    const lh = outputs(r2).filter(o => o.type === "long-hold");
+    const lh = outputs(r2).filter((o) => o.type === "long-hold");
     expect(lh).toHaveLength(1);
   });
 
   it("long-hold applies to dash switch when duration meets threshold", () => {
-    const r1 = reduce(twoSwitchState, { type: "down", timestamp: 0, switchId: "right" }, CONFIG, null);
+    const r1 = reduce(
+      twoSwitchState,
+      { type: "down", timestamp: 0, switchId: "right" },
+      CONFIG,
+      null,
+    );
     const r2 = reduce(r1.state, { type: "up", timestamp: 800, switchId: "right" }, CONFIG, null);
-    const lh = outputs(r2).filter(o => o.type === "long-hold");
+    const lh = outputs(r2).filter((o) => o.type === "long-hold");
     expect(lh).toHaveLength(1);
   });
 });
@@ -321,7 +341,7 @@ describe("regression: no timing space after a command", () => {
       ...del.events,
       { type: "tick", timestamp: del.end + 3000 },
     ]);
-    expect(out.filter(o => o.type !== "element").map(o => o.type)).toEqual([
+    expect(out.filter((o) => o.type !== "element").map((o) => o.type)).toEqual([
       "character",
       "command",
     ]);
@@ -335,8 +355,8 @@ describe("regression: no timing space after a command", () => {
       ...sp.events,
       { type: "tick", timestamp: sp.end + 3000 },
     ]);
-    expect(out.filter(o => o.type === "space")).toHaveLength(0);
-    expect(out.filter(o => o.type === "command")).toHaveLength(1);
+    expect(out.filter((o) => o.type === "space")).toHaveLength(0);
+    expect(out.filter((o) => o.type === "command")).toHaveLength(1);
   });
 });
 
@@ -349,7 +369,7 @@ describe("regression: an ignored press leaves timing alone", () => {
       { type: "up", timestamp: 310 }, // 10 ms bounce, ignored
       { type: "tick", timestamp: 500 }, // 420 ms after the dot: letter pause has passed
     ]);
-    const chars = out.filter(o => o.type === "character");
+    const chars = out.filter((o) => o.type === "character");
     expect(chars).toHaveLength(1);
     expect(chars[0]).toMatchObject({ value: "E", timestamp: 480 });
   });
@@ -369,8 +389,8 @@ describe("word pause off", () => {
     step({ type: "up", timestamp: 80 }, off);
     step({ type: "tick", timestamp: 5000 }, off); // commits E, no space
     step({ type: "tick", timestamp: 6000 }, CONFIG); // word pause back on
-    expect(all.filter(o => o.type === "character")).toHaveLength(1);
-    expect(all.filter(o => o.type === "space")).toHaveLength(0);
+    expect(all.filter((o) => o.type === "character")).toHaveLength(1);
+    expect(all.filter((o) => o.type === "space")).toHaveLength(0);
   });
 });
 
@@ -381,7 +401,7 @@ describe("two-switch boundaries", () => {
     for (const switchId of ["left", "right"]) {
       const r1 = reduce(twoSwitch, { type: "down", timestamp: 1000, switchId }, CONFIG, null);
       const r2 = reduce(r1.state, { type: "up", timestamp: 1700, switchId }, CONFIG, null);
-      expect(outputs(r2).map(o => o.type)).toEqual(["long-hold"]);
+      expect(outputs(r2).map((o) => o.type)).toEqual(["long-hold"]);
     }
   });
 
@@ -405,7 +425,13 @@ describe("two-switch boundaries", () => {
 
 describe("regression: Farnsworth spacing", () => {
   const MORSE: Record<string, string> = {
-    M: "--", O: "---", R: ".-.", S: "...", E: ".", H: "....", L: ".-..",
+    M: "--",
+    O: "---",
+    R: ".-.",
+    S: "...",
+    E: ".",
+    H: "....",
+    L: ".-..",
   };
 
   /**

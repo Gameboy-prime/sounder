@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["src/engine/**", "src/input/**", "src/compose/**", "tools/ghost-operator/**"]
+fileMatchPattern: ["src/engine/**", "src/input/**", "src/compose/**"]
 ---
 
 # Morse engine rules

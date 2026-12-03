@@ -1,6 +1,12 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ALARM_HIGH_HZ, ALARM_LOW_HZ, ALARM_RAMP_SECONDS, ALARM_TONE_SECONDS, renderAlarmCycle } from "./alarm-sound";
+import {
+  ALARM_HIGH_HZ,
+  ALARM_LOW_HZ,
+  ALARM_RAMP_SECONDS,
+  ALARM_TONE_SECONDS,
+  renderAlarmCycle,
+} from "./alarm-sound";
 
 /** Float32 storage rounds each sample; allow for it in the bounds. */
 const EPSILON = 1e-6;
@@ -61,10 +67,12 @@ describe("renderAlarmCycle", () => {
             if (!inRamp(i)) continue;
             const value = samples[tone.start + i] as number;
             const fade = Math.min(1, i / ramp, (last - i) / ramp);
-            if (Math.abs(value) > fade + EPSILON) rampViolations.push(`amplitude at ${tone.start + i}`);
+            if (Math.abs(value) > fade + EPSILON)
+              rampViolations.push(`amplitude at ${tone.start + i}`);
             if (i < last && inRamp(i + 1)) {
               const next = samples[tone.start + i + 1] as number;
-              if (Math.abs(next - value) > stepBound) rampViolations.push(`step at ${tone.start + i}`);
+              if (Math.abs(next - value) > stepBound)
+                rampViolations.push(`step at ${tone.start + i}`);
             }
           }
         }

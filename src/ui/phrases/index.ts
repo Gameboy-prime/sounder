@@ -8,7 +8,11 @@
 
 export { PhrasesScreen } from "./PhrasesScreen";
 export { createPhrasesController } from "./phrases-controller";
-export type { PhrasesController, PhrasesControllerDeps, PhrasesSnapshot } from "./phrases-controller";
+export type {
+  PhrasesController,
+  PhrasesControllerDeps,
+  PhrasesSnapshot,
+} from "./phrases-controller";
 export { usePhrasesController } from "./usePhrasesController";
 export { INITIAL_VIEW, addReasonText, navItems, navReduce, navTitle } from "./phrases-nav";
 export type { NavContext, NavEffect, NavResult, PhrasesView } from "./phrases-nav";

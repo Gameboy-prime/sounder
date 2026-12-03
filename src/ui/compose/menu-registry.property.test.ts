@@ -15,7 +15,9 @@ import type { SuggestionView } from "./suggestion-view";
 
 const itemsArb = fc
   .array(fc.integer({ min: 0, max: 5 }), { maxLength: 20 })
-  .map((orders): MenuItem[] => orders.map((order, i) => ({ id: `item-${i}`, label: `Item ${i}`, order, action: () => {} })));
+  .map((orders): MenuItem[] =>
+    orders.map((order, i) => ({ id: `item-${i}`, label: `Item ${i}`, order, action: () => {} })),
+  );
 
 describe("buildMenuItems", () => {
   // Feature: compose-screen, Property 19: The Action_Menu list matches the registry, ordered and extensible
@@ -48,7 +50,8 @@ describe("buildMenuItems", () => {
         const position = after.indexOf("extra");
         const built = buildMenuItems([...items, extra]);
         for (const item of built.slice(0, position)) expect(item.order).toBeLessThanOrEqual(order);
-        for (const item of built.slice(position + 1)) expect(item.order).toBeGreaterThanOrEqual(order);
+        for (const item of built.slice(position + 1))
+          expect(item.order).toBeGreaterThanOrEqual(order);
       }),
       { numRuns: 300 },
     );
@@ -57,17 +60,33 @@ describe("buildMenuItems", () => {
 
 describe("suggestion menu items", () => {
   const viewArb = fc
-    .tuple(fc.constantFrom("water", "want", "thank you", "was"), fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"))
+    .tuple(
+      fc.constantFrom("water", "want", "thank you", "was"),
+      fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"),
+    )
     .map(([text, kind]) => ({ text, kind }));
-  const listArb = fc.uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 }).map((list): SuggestionView[] =>
-    list.map((s, i) => ({ id: `suggestion-${i}`, kind: s.kind, text: s.text, display: s.text, label: s.text, spokenLabel: s.text })),
-  );
+  const listArb = fc
+    .uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 })
+    .map((list): SuggestionView[] =>
+      list.map((s, i) => ({
+        id: `suggestion-${i}`,
+        kind: s.kind,
+        text: s.text,
+        display: s.text,
+        label: s.text,
+        spokenLabel: s.text,
+      })),
+    );
 
   // Feature: suggestions-and-shorthand, Property 21: Suggestion menu items come first, in rank order
   it("come first, in rank order, before the App registry", () => {
     fc.assert(
       fc.property(listArb, fc.nat({ max: 40 }), (list, taps) => {
-        const built = buildMenuItems([...coreMenuItems, ...vocabularyMenuItems, ...suggestionMenuItems(list)]);
+        const built = buildMenuItems([
+          ...coreMenuItems,
+          ...vocabularyMenuItems,
+          ...suggestionMenuItems(list),
+        ]);
         expect(built.map((i) => i.label)).toEqual([
           ...list.map((s) => s.label),
           "Space",
@@ -90,18 +109,37 @@ describe("suggestion menu items", () => {
 });
 
 describe("Update_Item placement", () => {
-  const appRegistry = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const appRegistry = [
+    ...coreMenuItems,
+    ...vocabularyMenuItems,
+    ...phrasesMenuItems,
+    ...alarmMenuItems,
+  ];
   const viewArb = fc
-    .tuple(fc.constantFrom("water", "want", "thank you", "was"), fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"))
+    .tuple(
+      fc.constantFrom("water", "want", "thank you", "was"),
+      fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"),
+    )
     .map(([text, kind]) => ({ text, kind }));
-  const listArb = fc.uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 }).map((list): SuggestionView[] =>
-    list.map((s, i) => ({ id: `suggestion-${i}`, kind: s.kind, text: s.text, display: s.text, label: s.text, spokenLabel: s.text })),
-  );
+  const listArb = fc
+    .uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 })
+    .map((list): SuggestionView[] =>
+      list.map((s, i) => ({
+        id: `suggestion-${i}`,
+        kind: s.kind,
+        text: s.text,
+        display: s.text,
+        label: s.text,
+        spokenLabel: s.text,
+      })),
+    );
   /** As the controller builds it at menu open: registry, then dynamic items, then suggestions. */
   const build = (list: readonly SuggestionView[], updateWaiting: boolean) =>
-    buildMenuItems([...appRegistry, ...(updateWaiting ? updateMenuItems(() => {}) : []), ...suggestionMenuItems(list)]).map(
-      (item) => item.label,
-    );
+    buildMenuItems([
+      ...appRegistry,
+      ...(updateWaiting ? updateMenuItems(() => {}) : []),
+      ...suggestionMenuItems(list),
+    ]).map((item) => item.label);
 
   // Feature: offline-and-deploy, Property 5: The Update_Item sits after Alarm and before Close, and only while an update waits
   it("Property 5: sits after Alarm and before Close, and only while an update waits", () => {
@@ -110,7 +148,9 @@ describe("Update_Item placement", () => {
         const labels = build(list, updateWaiting);
         const at = labels.indexOf("Update ready");
         expect(at >= 0).toBe(updateWaiting);
-        expect(labels.filter((label) => label === "Update ready").length).toBe(updateWaiting ? 1 : 0);
+        expect(labels.filter((label) => label === "Update ready").length).toBe(
+          updateWaiting ? 1 : 0,
+        );
         if (updateWaiting) {
           expect(labels[at - 1]).toBe("Alarm");
           expect(labels[at + 1]).toBe("Close");

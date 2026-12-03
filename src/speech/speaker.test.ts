@@ -8,7 +8,12 @@ function voice(uri: string): SpeechSynthesisVoice {
 
 function fakeSynth(initialVoices: SpeechSynthesisVoice[] = [voice("a")]) {
   const calls: string[] = [];
-  const utterances: { text: string; voice?: SpeechSynthesisVoice }[] = [];
+  const utterances: {
+    text: string;
+    voice?: SpeechSynthesisVoice;
+    rate?: number;
+    pitch?: number;
+  }[] = [];
   let listener: (() => void) | null = null;
   let voices = initialVoices;
   const synth: SpeechSynthesisLike = {
@@ -77,6 +82,15 @@ describe("createSpeaker", () => {
     speaker.setVoiceURI("b");
     speaker.speak("Hi");
     expect(f.utterances[0]?.voice?.voiceURI).toBe("b");
+  });
+
+  it("speaks at the chosen rate and pitch", () => {
+    const f = fakeSynth([voice("a")]);
+    const speaker = createSpeaker(f.synth, makeUtterance);
+    speaker.setVoiceOptions({ rate: 1.4, pitch: 0.8 });
+    speaker.speak("Hi");
+    expect(f.utterances[0]?.rate).toBe(1.4);
+    expect(f.utterances[0]?.pitch).toBe(0.8);
   });
 
   it("is unavailable and silent without speechSynthesis", () => {

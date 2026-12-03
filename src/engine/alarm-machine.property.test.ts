@@ -42,7 +42,11 @@ function toEvent(s: Step, timestamp: number): AlarmEvent {
 }
 
 /** Events with timestamps from a running sum of deltas (equal, decreasing or far apart). */
-const events = (kinds: readonly Kind[] = ALL_KINDS, maxLength = 60, start = 0): fc.Arbitrary<AlarmEvent[]> =>
+const events = (
+  kinds: readonly Kind[] = ALL_KINDS,
+  maxLength = 60,
+  start = 0,
+): fc.Arbitrary<AlarmEvent[]> =>
   fc.array(step(kinds), { maxLength }).map((steps) => {
     let t = start;
     return steps.map((s) => {
@@ -51,7 +55,10 @@ const events = (kinds: readonly Kind[] = ALL_KINDS, maxLength = 60, start = 0): 
     });
   });
 
-function run(list: readonly AlarmEvent[], start: AlarmState = initialAlarmState): { results: AlarmResult[]; state: AlarmState } {
+function run(
+  list: readonly AlarmEvent[],
+  start: AlarmState = initialAlarmState,
+): { results: AlarmResult[]; state: AlarmState } {
   const results: AlarmResult[] = [];
   let state = start;
   for (const event of list) {
@@ -73,7 +80,8 @@ function expectValidState(state: AlarmState): void {
   }
 }
 
-const isSwitchEvent = (e: AlarmEvent) => e.type === "down" || e.type === "up" || e.type === "cancel-press";
+const isSwitchEvent = (e: AlarmEvent) =>
+  e.type === "down" || e.type === "up" || e.type === "cancel-press";
 const isRaiseOrStop = (o: AlarmOutput) => o.type === "raised" || o.type === "stopped";
 
 // ---------------------------------------------------------------------------
@@ -168,7 +176,8 @@ describe("Alarm_Machine properties", () => {
               press = { downAt: e.timestamp, hold: e.longHoldMs };
             }
           } else if (e.type === "up" || e.type === "tick") {
-            const held = press !== null && press !== "pre" && e.timestamp - press.downAt >= press.hold;
+            const held =
+              press !== null && press !== "pre" && e.timestamp - press.downAt >= press.hold;
             if (held) expectedStop = { index: i, by: e.type };
             else if (e.type === "up") press = null;
           } else if (e.type === "cancel-press") {
@@ -176,7 +185,11 @@ describe("Alarm_Machine properties", () => {
           }
         }
 
-        const raised = alarmReduce(initialAlarmState, { type: "raise", timestamp: 1000, pressInProgress });
+        const raised = alarmReduce(initialAlarmState, {
+          type: "raise",
+          timestamp: 1000,
+          pressInProgress,
+        });
         let state = raised.state;
         let actualStop: number | null = null;
         for (let i = 0; i < after.length; i++) {
@@ -200,18 +213,27 @@ describe("Alarm_Machine properties", () => {
   it("Property 20: a pre-alarm press and ticks with no press never stop the Alarm", () => {
     // Feature: phrases-and-alarm, Property 20: Only a long hold begun during the Alarm stops it from the switch
     fc.assert(
-      fc.property(fc.boolean(), fc.array(fc.integer({ min: -50, max: 100000 }), { maxLength: 40 }), validLongHold, (pre, ticks, hold) => {
-        let state = alarmReduce(initialAlarmState, { type: "raise", timestamp: 0, pressInProgress: pre }).state;
-        for (const t of ticks) {
-          const r = alarmReduce(state, { type: "tick", timestamp: t });
+      fc.property(
+        fc.boolean(),
+        fc.array(fc.integer({ min: -50, max: 100000 }), { maxLength: 40 }),
+        validLongHold,
+        (pre, ticks, hold) => {
+          let state = alarmReduce(initialAlarmState, {
+            type: "raise",
+            timestamp: 0,
+            pressInProgress: pre,
+          }).state;
+          for (const t of ticks) {
+            const r = alarmReduce(state, { type: "tick", timestamp: t });
+            expect(r.outputs).toEqual([]);
+            state = r.state;
+          }
+          // The pre-alarm press's up (or an unmatched up) ends nothing but the press.
+          const r = alarmReduce(state, { type: "up", timestamp: hold * 10 });
           expect(r.outputs).toEqual([]);
-          state = r.state;
-        }
-        // The pre-alarm press's up (or an unmatched up) ends nothing but the press.
-        const r = alarmReduce(state, { type: "up", timestamp: hold * 10 });
-        expect(r.outputs).toEqual([]);
-        expect(r.state).toEqual({ kind: "active", press: { kind: "none" } });
-      }),
+          expect(r.state).toEqual({ kind: "active", press: { kind: "none" } });
+        },
+      ),
       { numRuns: 200 },
     );
   });
@@ -232,11 +254,17 @@ describe("Alarm_Machine properties", () => {
           let { state } = run(prefix);
           let t = prefix.length > 0 ? (prefix[prefix.length - 1] as AlarmEvent).timestamp : 0;
           // Bring the machine to an active state with a press down.
-          if (state.kind !== "active") state = alarmReduce(state, { type: "raise", timestamp: t, pressInProgress: !preferLive || state.kind === "draining" }).state;
+          if (state.kind !== "active")
+            state = alarmReduce(state, {
+              type: "raise",
+              timestamp: t,
+              pressInProgress: !preferLive || state.kind === "draining",
+            }).state;
           if (state.kind === "active" && state.press.kind === "none") {
             state = alarmReduce(state, { type: "down", timestamp: t, longHoldMs: hold }).state;
           }
-          if (state.kind !== "active" || state.press.kind === "none") throw new Error("setup failed");
+          if (state.kind !== "active" || state.press.kind === "none")
+            throw new Error("setup failed");
 
           let stop: AlarmResult;
           if (byTick && state.press.kind === "live") {
@@ -258,7 +286,11 @@ describe("Alarm_Machine properties", () => {
             draining = r.state;
           }
           const upResult = alarmReduce(draining, { type: "up", timestamp: t + 1 });
-          expect(upResult).toEqual({ state: { kind: "idle" }, outputs: [{ type: "up-consumed" }], consumed: true });
+          expect(upResult).toEqual({
+            state: { kind: "idle" },
+            outputs: [{ type: "up-consumed" }],
+            consumed: true,
+          });
 
           const finalEvent: AlarmEvent =
             finalKind === "down"
@@ -278,14 +310,31 @@ describe("Alarm_Machine properties", () => {
   it("Property 21: a stop on the up itself consumes that up and is idle at once", () => {
     // Feature: phrases-and-alarm, Property 21: The release of a stopping press is swallowed
     fc.assert(
-      fc.property(fc.integer({ min: -100000, max: 100000 }), validLongHold, fc.integer({ min: 0, max: 50000 }), (downAt, hold, extra) => {
-        let state = alarmReduce(initialAlarmState, { type: "raise", timestamp: downAt - 1, pressInProgress: false }).state;
-        state = alarmReduce(state, { type: "down", timestamp: downAt, longHoldMs: hold }).state;
-        const r = alarmReduce(state, { type: "up", timestamp: downAt + hold + extra });
-        expect(r).toEqual({ state: { kind: "idle" }, outputs: [{ type: "stopped", by: "long-hold" }], consumed: true });
-        const next = alarmReduce(r.state, { type: "down", timestamp: downAt + hold + extra + 1, longHoldMs: hold });
-        expect(next.consumed).toBe(false);
-      }),
+      fc.property(
+        fc.integer({ min: -100000, max: 100000 }),
+        validLongHold,
+        fc.integer({ min: 0, max: 50000 }),
+        (downAt, hold, extra) => {
+          let state = alarmReduce(initialAlarmState, {
+            type: "raise",
+            timestamp: downAt - 1,
+            pressInProgress: false,
+          }).state;
+          state = alarmReduce(state, { type: "down", timestamp: downAt, longHoldMs: hold }).state;
+          const r = alarmReduce(state, { type: "up", timestamp: downAt + hold + extra });
+          expect(r).toEqual({
+            state: { kind: "idle" },
+            outputs: [{ type: "stopped", by: "long-hold" }],
+            consumed: true,
+          });
+          const next = alarmReduce(r.state, {
+            type: "down",
+            timestamp: downAt + hold + extra + 1,
+            longHoldMs: hold,
+          });
+          expect(next.consumed).toBe(false);
+        },
+      ),
       { numRuns: 300 },
     );
   });

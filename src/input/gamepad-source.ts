@@ -35,7 +35,9 @@ function validate(config: GamepadConfig): void {
   for (const [name, list] of Object.entries(config)) {
     for (const button of list ?? []) {
       if (!Number.isInteger(button) || button < 0) {
-        throw new Error(`Gamepad ${name} must hold button indices of 0 or more, got ${String(button)}.`);
+        throw new Error(
+          `Gamepad ${name} must hold button indices of 0 or more, got ${String(button)}.`,
+        );
       }
     }
   }

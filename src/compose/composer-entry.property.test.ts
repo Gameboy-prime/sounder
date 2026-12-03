@@ -17,7 +17,11 @@ describe("composer entry", () => {
           expect(result.state.message).toBe(state.message);
           expect(result.state.log).toEqual(state.log);
           expect(result.state.tape).toHaveLength(state.tape.length + 1);
-          expect(result.state.tape.at(-1)).toMatchObject({ kind: "element", element: value, timestamp });
+          expect(result.state.tape.at(-1)).toMatchObject({
+            kind: "element",
+            element: value,
+            timestamp,
+          });
           expect(result.events).toEqual([]);
         },
       ),
@@ -32,7 +36,11 @@ describe("composer entry", () => {
         const result = composerReduce(state, { type: "character", value, timestamp });
         expect(result.state.message).toBe(sentenceCase(state.message + value));
         expect(result.state.message.toLowerCase()).toBe((state.message + value).toLowerCase());
-        expect(result.state.tape.at(-1)).toEqual({ kind: "letter", letter: value.toUpperCase(), timestamp });
+        expect(result.state.tape.at(-1)).toEqual({
+          kind: "letter",
+          letter: value.toUpperCase(),
+          timestamp,
+        });
         expect(result.state.tape).toHaveLength(state.tape.length + 1);
       }),
       { numRuns: 200 },

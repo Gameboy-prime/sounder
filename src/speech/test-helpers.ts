@@ -40,6 +40,8 @@ export function createFakeSound(): SoundCalls {
     playRejected: record("rejected"),
     playMenuOpened: record("menuOpened"),
     playItemChosen: record("itemChosen"),
+    setVolume: (volume) => void calls.push(`volume:${volume}`),
+    playSample: (mode) => void calls.push(`sample:${mode}`),
     startAlarm() {
       calls.push("startAlarm");
       if (alarmOn) return;

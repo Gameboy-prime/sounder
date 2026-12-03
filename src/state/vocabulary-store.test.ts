@@ -28,7 +28,12 @@ describe("vocabulary store", () => {
     first.learnFromSpoken("Need nurse");
     first.addShorthand("pcd", "please call my daughter");
     const second = createVocabularyStore(storage);
-    expect(second.getView().learned).toEqual(new Map([["need", 1], ["nurse", 1]]));
+    expect(second.getView().learned).toEqual(
+      new Map([
+        ["need", 1],
+        ["nurse", 1],
+      ]),
+    );
     expect(second.getView().pairs.get("need")).toEqual(new Map([["nurse", 1]]));
     expect(second.listShorthand()).toEqual([["pcd", "please call my daughter"]]);
   });
@@ -37,7 +42,12 @@ describe("vocabulary store", () => {
     const storage = memoryStorage({
       [VOCABULARY_KEY]: JSON.stringify({
         version: 0,
-        state: { words: [["water", 2, 3], ["bad tuple"], ["911", 1, 1]], pairs: "nope", shorthand: [["ty", "thanks"]], tick: 3 },
+        state: {
+          words: [["water", 2, 3], ["bad tuple"], ["911", 1, 1]],
+          pairs: "nope",
+          shorthand: [["ty", "thanks"]],
+          tick: 3,
+        },
       }),
     });
     const store = createVocabularyStore(storage);

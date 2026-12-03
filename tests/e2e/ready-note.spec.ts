@@ -32,8 +32,15 @@ function layout(page: Page) {
 }
 
 test.describe("Ready offline note", () => {
-  test("shows once without moving or covering anything, and the next press release hides it", async ({ page }) => {
+  test("shows once without moving or covering anything, and the next press release hides it", async ({
+    page,
+  }) => {
     await installFakeSpeech(page);
+    // A returning operator, so the first press opens Compose at once (settings-and-learn
+    // Requirement 23.4): the note must appear after that press, not during Welcome_Choices.
+    await page.addInitScript(() =>
+      localStorage.setItem("sounder:v1:welcome", JSON.stringify({ version: 1, chosen: "start" })),
+    );
     await openApp(page);
     await wake(page);
     await expect(page.getByTestId("compose")).toBeVisible();
@@ -42,7 +49,9 @@ test.describe("Ready offline note", () => {
     await waitForOfflineReady(page);
     const note = page.getByTestId("ready-note");
     await expect(note).toHaveText("Ready offline");
-    await expect(page.getByTestId("live-region").filter({ hasText: "Ready offline" })).toHaveCount(1);
+    await expect(page.getByTestId("live-region").filter({ hasText: "Ready offline" })).toHaveCount(
+      1,
+    );
     // It did not take focus.
     expect(await note.evaluate((element) => document.activeElement === element)).toBe(false);
 
@@ -64,7 +73,9 @@ test.describe("Ready offline note", () => {
     await tap(page);
     await wait(page, 30_000);
     await expect(note).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem("sounder:v1:offline-ready-seen"))).toBe("1");
+    expect(await page.evaluate(() => localStorage.getItem("sounder:v1:offline-ready-seen"))).toBe(
+      "1",
+    );
     await page.reload();
     await page.clock.runFor(5_000);
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();

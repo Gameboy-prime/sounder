@@ -2,3 +2,11 @@ dist
 node_modules
 .kiro
 sounder-kickoff
+test-results
+playwright-report
+.playwright-mcp
+# Prose is formatted by hand: Prettier pads Markdown tables to the widest cell, which makes the
+# raw tables unreadable and fails every row the build-log hook appends.
+*.md
+# The push token cannot change workflow files, so formatting must never rewrite them.
+.github/workflows

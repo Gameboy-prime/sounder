@@ -25,16 +25,22 @@ export interface SuggestionView {
 }
 
 /** Builds the views for a list, labelled with what one accept would add to `message`. */
-export function suggestionViews(message: string, list: readonly Suggestion[]): readonly SuggestionView[] {
+export function suggestionViews(
+  message: string,
+  list: readonly Suggestion[],
+): readonly SuggestionView[] {
   return list.map((suggestion, i) => {
     const after = acceptText(message, suggestion.text, suggestion.replaces);
     // The part of the message that accepting keeps: before the Finished_Word for a
     // finished-word suggestion, otherwise before the Current_Token.
     const finished = suggestion.replaces === "finished-word" ? finishedWord(message) : null;
     const head =
-      finished === null ? message.slice(0, message.lastIndexOf(" ") + 1) : message.slice(0, message.length - finished.length - 1);
+      finished === null
+        ? message.slice(0, message.lastIndexOf(" ") + 1)
+        : message.slice(0, message.length - finished.length - 1);
     const display = after.slice(head.length).trimEnd();
-    const trigger = suggestion.kind === "expansion" ? (suggestion.trigger ?? "").toLowerCase() : undefined;
+    const trigger =
+      suggestion.kind === "expansion" ? (suggestion.trigger ?? "").toLowerCase() : undefined;
     const base: SuggestionView = {
       id: `suggestion-${i}`,
       kind: suggestion.kind,

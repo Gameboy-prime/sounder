@@ -46,7 +46,12 @@ describe("StatusLine", () => {
   });
 
   it("shows a persistent notice in place of the last announcement", () => {
-    render(<StatusLine announcement={{ id: 4, text: "Learned words cleared. Menu closed." }} notice="Learned words cleared" />);
+    render(
+      <StatusLine
+        announcement={{ id: 4, text: "Learned words cleared. Menu closed." }}
+        notice="Learned words cleared"
+      />,
+    );
     expect(screen.getByTestId("status").textContent).toBe("Learned words cleared");
   });
 

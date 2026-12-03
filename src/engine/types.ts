@@ -33,11 +33,7 @@ export type SwitchSource = "keyboard" | "pointer" | "gamepad" | "blink";
  * callers can narrow with a simple startsWith("cmd:") check.
  */
 export type CommandCode =
-  | "cmd:space"
-  | "cmd:delete-char"
-  | "cmd:delete-word"
-  | "cmd:speak"
-  | "cmd:alarm";
+  "cmd:space" | "cmd:delete-char" | "cmd:delete-word" | "cmd:speak" | "cmd:alarm";
 
 /**
  * The result of decoding an Element sequence.
@@ -223,10 +219,7 @@ export interface ScanState {
 }
 
 /** Actions the scan reducer accepts. */
-export type ScanEvent =
-  | { type: "next" }
-  | { type: "choose" }
-  | { type: "back" };
+export type ScanEvent = { type: "next" } | { type: "choose" } | { type: "back" };
 
 /** Output of the scan reducer. */
 export interface ScanResult {

@@ -9,7 +9,11 @@ describe("composer speak", () => {
     fc.assert(
       fc.property(stateArb, fc.nat(), fc.nat(), (state, timestamp, spokenAt) => {
         fc.pre(state.message.trim() !== "");
-        const result = composerReduce(state, { type: "command", value: "cmd:speak", timestamp }, spokenAt);
+        const result = composerReduce(
+          state,
+          { type: "command", value: "cmd:speak", timestamp },
+          spokenAt,
+        );
         const text = state.message.trim();
         expect(result.state.message).toBe("");
         expect(result.state.log).toEqual([...state.log, { text, timestamp, spokenAt }]);
@@ -57,7 +61,11 @@ describe("composer speak", () => {
   it("Property 10: clear empties the message without touching the log", () => {
     fc.assert(
       fc.property(stateArb, fc.nat(), (state, timestamp) => {
-        const result = composerReduce(state, { type: "menu-command", command: "clear-confirmed", timestamp });
+        const result = composerReduce(state, {
+          type: "menu-command",
+          command: "clear-confirmed",
+          timestamp,
+        });
         expect(result.state.message).toBe("");
         expect(result.state.log).toEqual(state.log);
         expect(result.state.tape).toEqual(state.tape);

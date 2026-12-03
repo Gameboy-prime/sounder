@@ -40,11 +40,7 @@ const DEFAULT_MINIMUM_PRESS_MS_BLINK = 250;
  *   minimumPressMs      → [0, 500]
  */
 export function clampTimingConfig(config: Partial<TimingConfig>): TimingConfig {
-  const unitMs = clamp(
-    config.unitMs ?? DEFAULT_UNIT_MS,
-    60,
-    1200,
-  );
+  const unitMs = clamp(config.unitMs ?? DEFAULT_UNIT_MS, 60, 1200);
 
   const longHoldThresholdUnits = clamp(
     config.longHoldThresholdUnits ?? DEFAULT_LONG_HOLD_THRESHOLD_UNITS,
@@ -56,22 +52,14 @@ export function clampTimingConfig(config: Partial<TimingConfig>): TimingConfig {
   // Must be > 0 and < longHoldThresholdUnits
   const dotDashThresholdUnits = clamp(rawDotDash, 0.01, longHoldThresholdUnits - 0.01);
 
-  const letterPauseUnits = clamp(
-    config.letterPauseUnits ?? DEFAULT_LETTER_PAUSE_UNITS,
-    2,
-    12,
-  );
+  const letterPauseUnits = clamp(config.letterPauseUnits ?? DEFAULT_LETTER_PAUSE_UNITS, 2, 12);
 
   const wordPauseUnits =
     config.wordPauseUnits === null
       ? null
       : clamp(config.wordPauseUnits ?? DEFAULT_WORD_PAUSE_UNITS, 6, 30);
 
-  const minimumPressMs = clamp(
-    config.minimumPressMs ?? DEFAULT_MINIMUM_PRESS_MS_FAST,
-    0,
-    500,
-  );
+  const minimumPressMs = clamp(config.minimumPressMs ?? DEFAULT_MINIMUM_PRESS_MS_FAST, 0, 500);
 
   return {
     unitMs,
@@ -100,9 +88,7 @@ export function defaultTimingConfig(source: SwitchSource): TimingConfig {
     letterPauseUnits: DEFAULT_LETTER_PAUSE_UNITS,
     wordPauseUnits: DEFAULT_WORD_PAUSE_UNITS,
     minimumPressMs:
-      source === "blink"
-        ? DEFAULT_MINIMUM_PRESS_MS_BLINK
-        : DEFAULT_MINIMUM_PRESS_MS_FAST,
+      source === "blink" ? DEFAULT_MINIMUM_PRESS_MS_BLINK : DEFAULT_MINIMUM_PRESS_MS_FAST,
   };
 }
 

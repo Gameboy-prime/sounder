@@ -2,7 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { PRESS, keyLetters, keyPattern, longHold, openApp, press, wait, wake } from "./helpers/switch";
+import {
+  PRESS,
+  keyLetters,
+  keyPattern,
+  longHold,
+  openApp,
+  press,
+  wait,
+  wake,
+} from "./helpers/switch";
 
 /**
  * The Compose design pass, checked with the switch key only (Space down and up).
@@ -120,7 +129,9 @@ test.describe("Compose design: layout", () => {
       expect(overflow.sideways).toBeLessThanOrEqual(0);
     });
 
-    test(`menu and scrim leave the meter row and the key on top at ${width}x${height}`, async ({ page }) => {
+    test(`menu and scrim leave the meter row and the key on top at ${width}x${height}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       await openApp(page);
       await wake(page);
@@ -148,7 +159,9 @@ test.describe("Compose design: layout", () => {
       expect(top).toEqual({ key: true, meter: true });
     });
 
-    test(`a long message keeps the caret inside the message box at ${width}x${height}`, async ({ page }) => {
+    test(`a long message keeps the caret inside the message box at ${width}x${height}`, async ({
+      page,
+    }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width, height });
       await openApp(page);
@@ -162,7 +175,9 @@ test.describe("Compose design: layout", () => {
       expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
     });
 
-    test(`the tree stays inside its box with the path lit past four elements at ${width}x${height}`, async ({ page }) => {
+    test(`the tree stays inside its box with the path lit past four elements at ${width}x${height}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       await openApp(page);
       await wake(page);

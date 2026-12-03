@@ -47,7 +47,8 @@ describe("Property 6: the precache check reports exactly the missing Offline_Ass
 
           const expected: string[] = [];
           for (const file of files) {
-            if (isOffline(file) && !precache.includes(file) && !expected.includes(file)) expected.push(file);
+            if (isOffline(file) && !precache.includes(file) && !expected.includes(file))
+              expected.push(file);
           }
           expect(missing).toEqual(expected);
           expect(new Set(missing).size).toBe(missing.length);

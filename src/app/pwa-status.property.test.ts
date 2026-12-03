@@ -2,7 +2,12 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createOfflineNoteStore } from "../state";
-import { alarmMenuItems, coreMenuItems, phrasesMenuItems, vocabularyMenuItems } from "../ui/compose/menu-registry";
+import {
+  alarmMenuItems,
+  coreMenuItems,
+  phrasesMenuItems,
+  vocabularyMenuItems,
+} from "../ui/compose/menu-registry";
 import { createRig } from "../ui/compose/test-helpers";
 import type { Rig } from "../ui/compose/test-helpers";
 import { createPwaStatus } from "./pwa-status";
@@ -88,7 +93,12 @@ describe("Property 4: the PWA status does not change how presses are processed",
           if (pwa.status.getSnapshot().readyNote === "shown") shownSeen = true;
         };
         const emit = (type: "down" | "up") => (rig: Rig) =>
-          rig.hub.emit({ type, switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+          rig.hub.emit({
+            type,
+            switchId: "primary",
+            source: "keyboard",
+            timestamp: rig.clock.now(),
+          });
 
         for (const [hold, gap] of presses) {
           both(emit("down"));

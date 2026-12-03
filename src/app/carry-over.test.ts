@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ComposerState } from "../compose";
 import { memoryStorage, throwingStorage } from "../state/test-helpers";
-import { CARRY_OVER_KEY, decodeCarryOver, encodeCarryOver, saveCarryOver, takeCarryOver } from "./carry-over";
+import {
+  CARRY_OVER_KEY,
+  decodeCarryOver,
+  encodeCarryOver,
+  saveCarryOver,
+  takeCarryOver,
+} from "./carry-over";
 
 const state: ComposerState = {
   message: "I need ",
@@ -20,7 +26,10 @@ describe("carry-over", () => {
   it("saves, then takes once and deletes the key", () => {
     const storage = memoryStorage();
     saveCarryOver(storage, state);
-    expect(JSON.parse(storage.getItem(CARRY_OVER_KEY) ?? "null")).toMatchObject({ v: 1, message: "I need " });
+    expect(JSON.parse(storage.getItem(CARRY_OVER_KEY) ?? "null")).toMatchObject({
+      v: 1,
+      message: "I need ",
+    });
     const taken = takeCarryOver(storage);
     expect(taken?.message).toBe("I need ");
     expect(taken?.log.map((entry) => entry.text)).toEqual(["Hello", "Thank you"]);
@@ -50,7 +59,10 @@ describe("carry-over", () => {
   });
 
   it("does not carry the tape", () => {
-    const withTape = { ...state, tape: [{ marks: ".-", letter: "A", rejected: false }] } as unknown as ComposerState;
+    const withTape = {
+      ...state,
+      tape: [{ marks: ".-", letter: "A", rejected: false }],
+    } as unknown as ComposerState;
     expect(JSON.parse(encodeCarryOver(withTape))).not.toHaveProperty("tape");
   });
 });

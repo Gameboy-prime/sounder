@@ -287,7 +287,9 @@ describe("Alarm_Controller frames", () => {
 describe("Alarm_Controller forced release", () => {
   it("listens for blur and visibilitychange in the capture phase", () => {
     const rig = createAlarmRig();
-    expect(rig.windowTarget.registered).toEqual([expect.objectContaining({ type: "blur", capture: true })]);
+    expect(rig.windowTarget.registered).toEqual([
+      expect.objectContaining({ type: "blur", capture: true }),
+    ]);
     expect(rig.documentTarget.registered).toEqual([
       expect.objectContaining({ type: "visibilitychange", capture: true }),
     ]);
@@ -372,7 +374,12 @@ describe("Alarm_Controller timing state", () => {
 
   it("an up with no down is ignored and not forwarded", () => {
     const rig = createAlarmRig();
-    const up: SwitchEvent = { type: "up", switchId: "primary", source: "keyboard", timestamp: 1000 };
+    const up: SwitchEvent = {
+      type: "up",
+      switchId: "primary",
+      source: "keyboard",
+      timestamp: 1000,
+    };
     rig.hub.emit(up);
     expect(rig.screenEvents).toEqual([]);
     expect(rig.controller.getSnapshot().active).toBe(false);

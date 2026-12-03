@@ -18,7 +18,14 @@ function setup(overrides: Partial<PwaStatusDeps> = {}) {
     saveCarryOver,
     ...overrides,
   });
-  return { status, hub, fake, seen, saveCarryOver, setAlarm: (value: boolean) => (alarmActive = value) };
+  return {
+    status,
+    hub,
+    fake,
+    seen,
+    saveCarryOver,
+    setAlarm: (value: boolean) => (alarmActive = value),
+  };
 }
 
 describe("createPwaStatus", () => {
@@ -53,7 +60,11 @@ describe("createPwaStatus", () => {
     const { status, fake } = setup({ seen });
     status.start();
     fake.offlineReady();
-    expect(status.getSnapshot()).toMatchObject({ readyNote: "hidden", offlineReady: true, announcement: null });
+    expect(status.getSnapshot()).toMatchObject({
+      readyNote: "hidden",
+      offlineReady: true,
+      announcement: null,
+    });
   });
 
   it("saves the carry-over before applying the update, once", async () => {
@@ -85,7 +96,11 @@ describe("createPwaStatus", () => {
     const { status, fake } = setup();
     status.start();
     fake.registerError(new Error("blocked"));
-    expect(status.getSnapshot()).toMatchObject({ registration: "failed", readyNote: "hidden", announcement: null });
+    expect(status.getSnapshot()).toMatchObject({
+      registration: "failed",
+      readyNote: "hidden",
+      announcement: null,
+    });
   });
 
   it("stop unsubscribes from the hub", () => {

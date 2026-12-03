@@ -21,7 +21,11 @@ describe("createBrowserEnvironment", () => {
     vi.stubGlobal("navigator", {
       getGamepads: () => [
         null,
-        { index: 1, connected: true, buttons: [{ pressed: true, touched: true, value: 1 }, { pressed: false }] },
+        {
+          index: 1,
+          connected: true,
+          buttons: [{ pressed: true, touched: true, value: 1 }, { pressed: false }],
+        },
         { index: 2, connected: false, buttons: [] },
       ],
     });
@@ -65,7 +69,9 @@ describe("input layer source scan", () => {
       .map(([path, text]) => [path.replace("./", ""), text] as const)
       .filter(
         ([name]) =>
-          !name.endsWith(".test.ts") && name !== "test-helpers.ts" && name !== "browser-environment.ts",
+          !name.endsWith(".test.ts") &&
+          name !== "test-helpers.ts" &&
+          name !== "browser-environment.ts",
       ),
   );
   const sources = [...files.keys()];
@@ -79,18 +85,23 @@ describe("input layer source scan", () => {
   }
 
   it("finds the module files", () => {
-    expect(sources).toEqual(expect.arrayContaining(["hub.ts", "keyboard-source.ts", "pointer-source.ts"]));
+    expect(sources).toEqual(
+      expect.arrayContaining(["hub.ts", "keyboard-source.ts", "pointer-source.ts"]),
+    );
   });
 
   it.each(sources)("%s uses no browser global, timer or clock", (name) => {
-    const text = code((files.get(name) ?? ""));
+    const text = code(files.get(name) ?? "");
     for (const word of FORBIDDEN) {
-      expect(new RegExp(`(?<![\\w.])${word.replace(".", "\\.")}\\b`).test(text), `${name} uses ${word}`).toBe(false);
+      expect(
+        new RegExp(`(?<![\\w.])${word.replace(".", "\\.")}\\b`).test(text),
+        `${name} uses ${word}`,
+      ).toBe(false);
     }
   });
 
   it.each(sources)("%s imports only from this folder", (name) => {
-    const text = (files.get(name) ?? "");
+    const text = files.get(name) ?? "";
     const imports = [...text.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1] as string);
     for (const spec of imports) expect(spec.startsWith("./"), `${name} imports ${spec}`).toBe(true);
   });

@@ -18,7 +18,14 @@ import {
   wordArb,
   wordListArb,
 } from "./test-helpers";
-import { currentToken, endsSentence, finishedWord, normaliseWord, previousRaw, suggestMode } from "./tokens";
+import {
+  currentToken,
+  endsSentence,
+  finishedWord,
+  normaliseWord,
+  previousRaw,
+  suggestMode,
+} from "./tokens";
 import { buildWordIndex } from "./word-index";
 import type { WordIndex } from "./word-index";
 
@@ -26,7 +33,10 @@ const RUNS = { numRuns: 300 };
 
 const indexArb: fc.Arbitrary<{ list: string[]; index: WordIndex | null }> = fc
   .tuple(wordListArb, fc.boolean())
-  .map(([list, present]) => ({ list, index: present ? buildWordIndex(list.join("\n"), TEST_BLOCKLIST_SET) : null }));
+  .map(([list, present]) => ({
+    list,
+    index: present ? buildWordIndex(list.join("\n"), TEST_BLOCKLIST_SET) : null,
+  }));
 
 const expandersArb: fc.Arbitrary<Expander[]> = fc
   .tuple(shorthandArb, fc.array(expanderArb, { maxLength: 2 }))
@@ -105,7 +115,8 @@ describe("computeSuggestions", () => {
               expect(s.replaces).toBe("finished-word");
             }
           }
-          if (finishedWord(input.message) === null) for (const s of list) expect(s.kind).toBe("next-word");
+          if (finishedWord(input.message) === null)
+            for (const s of list) expect(s.kind).toBe("next-word");
           const raw = previousRaw(input.message) ?? "";
           if (endsSentence(raw)) {
             expect(list).toEqual([]);
@@ -133,7 +144,8 @@ describe("computeSuggestions", () => {
         expect(new Set(lower).size).toBe(lower.length);
         for (const s of list) {
           if (s.kind !== "completion") continue;
-          if (TEST_BLOCKLIST_SET.has(s.text)) expect(input.learned.get(s.text) ?? 0).toBeGreaterThan(0);
+          if (TEST_BLOCKLIST_SET.has(s.text))
+            expect(input.learned.get(s.text) ?? 0).toBeGreaterThan(0);
         }
         // The index was built with the Blocklist; the `blocklist` field changes nothing more.
         expect(computeSuggestions({ ...input, blocklist: new Set() })).toEqual(list);
@@ -145,14 +157,24 @@ describe("computeSuggestions", () => {
   it("offers a learned Blocklist word and a Blocklist expansion, but not an unlearned list word", () => {
     const index = buildWordIndex(["bad", "badge"].join("\n"), TEST_BLOCKLIST_SET);
     const base = { index, pairs: new Map(), blocklist: TEST_BLOCKLIST_SET };
-    expect(texts(computeSuggestions({ ...base, message: "Ba", learned: new Map(), expanders: [] }))).toEqual(["badge"]);
+    expect(
+      texts(computeSuggestions({ ...base, message: "Ba", learned: new Map(), expanders: [] })),
+    ).toEqual(["badge"]);
     // "bad" is not in the index (it was dropped at build time), so it ranks as an absent word.
-    expect(texts(computeSuggestions({ ...base, message: "Ba", learned: new Map([["bad", 1]]), expanders: [] }))).toEqual([
-      "badge",
-      "bad",
-    ]);
+    expect(
+      texts(
+        computeSuggestions({
+          ...base,
+          message: "Ba",
+          learned: new Map([["bad", 1]]),
+          expanders: [],
+        }),
+      ),
+    ).toEqual(["badge", "bad"]);
     const expanders = [createShorthandExpander(mergeShorthand([["bd", "bad"]], []))];
-    expect(computeSuggestions({ ...base, message: "Bd", learned: new Map(), expanders })[0]).toMatchObject({
+    expect(
+      computeSuggestions({ ...base, message: "Bd", learned: new Map(), expanders })[0],
+    ).toMatchObject({
       kind: "expansion",
       text: "bad",
     });
@@ -161,50 +183,71 @@ describe("computeSuggestions", () => {
   // Feature: suggestions-and-shorthand, Property 7: Completion ranking matches a brute-force model
   it("ranks completions like a brute-force model", () => {
     fc.assert(
-      fc.property(indexArb, learnedArb, expandersArb, completionMessageArb, ({ list, index }, learned, expanders, message) => {
-        const token = currentToken(message);
-        const t = token.toLowerCase();
-        const actual = computeSuggestions({ message, index, learned, pairs: new Map(), expanders, blocklist: TEST_BLOCKLIST_SET });
+      fc.property(
+        indexArb,
+        learnedArb,
+        expandersArb,
+        completionMessageArb,
+        ({ list, index }, learned, expanders, message) => {
+          const token = currentToken(message);
+          const t = token.toLowerCase();
+          const actual = computeSuggestions({
+            message,
+            index,
+            learned,
+            pairs: new Map(),
+            expanders,
+            blocklist: TEST_BLOCKLIST_SET,
+          });
 
-        const expansions: Suggestion[] = expanders.flatMap((e) =>
-          e
-            .expand({ message, token })
-            .filter((c) => c.text.trim() !== "")
-            .map((c): Suggestion => ({ kind: "expansion", text: c.text })),
-        );
-        const words = filteredList(list);
-        const position = new Map(words.map((w, i) => [w, i]));
-        const pool = new Set<string>();
-        if (/^[A-Za-z']+$/.test(token)) {
-          if (index) for (const w of words) if (w.startsWith(t) && w.length > t.length) pool.add(w);
-          for (const [w, c] of learned) if (c > 0 && /^[a-z']+$/.test(w) && w.startsWith(t) && w.length > t.length) pool.add(w);
-        }
-        const scored = [...pool].map((w) => ({
-          w,
-          rank: BigInt((index ? position.get(w) : undefined) ?? ABSENT_RANK),
-          count: BigInt(Math.min(COUNT_CAP, learned.get(w) ?? 0)),
-        }));
-        scored.sort((a, b) => {
-          const left = (a.rank + 1n) * (1n + b.count) ** 2n;
-          const right = (b.rank + 1n) * (1n + a.count) ** 2n;
-          if (left !== right) return left < right ? -1 : 1;
-          if (a.rank !== b.rank) return a.rank < b.rank ? -1 : 1;
-          return a.w < b.w ? -1 : a.w > b.w ? 1 : 0;
-        });
-        const seen = new Set<string>();
-        const expected: Suggestion[] = [];
-        // Follow-up (item 5), requirement-driven: no Blocklist filter on learned words or
-        // expansions. List words are already absent from the index (`filteredList`).
-        for (const s of [...expansions, ...scored.map((x): Suggestion => ({ kind: "completion", text: x.w }))]) {
-          if (seen.has(s.text.toLowerCase())) continue;
-          seen.add(s.text.toLowerCase());
-          expected.push(s);
-          if (expected.length === MAX_SUGGESTIONS) break;
-        }
-        const completionsOf = (l: readonly Suggestion[]) => l.filter((s) => s.kind === "completion").map((s) => s.text);
-        expect(completionsOf(actual)).toEqual(completionsOf(expected));
-        if (index === null) for (const w of completionsOf(actual)) expect((learned.get(w) ?? 0) > 0).toBe(true);
-      }),
+          const expansions: Suggestion[] = expanders.flatMap((e) =>
+            e
+              .expand({ message, token })
+              .filter((c) => c.text.trim() !== "")
+              .map((c): Suggestion => ({ kind: "expansion", text: c.text })),
+          );
+          const words = filteredList(list);
+          const position = new Map(words.map((w, i) => [w, i]));
+          const pool = new Set<string>();
+          if (/^[A-Za-z']+$/.test(token)) {
+            if (index)
+              for (const w of words) if (w.startsWith(t) && w.length > t.length) pool.add(w);
+            for (const [w, c] of learned)
+              if (c > 0 && /^[a-z']+$/.test(w) && w.startsWith(t) && w.length > t.length)
+                pool.add(w);
+          }
+          const scored = [...pool].map((w) => ({
+            w,
+            rank: BigInt((index ? position.get(w) : undefined) ?? ABSENT_RANK),
+            count: BigInt(Math.min(COUNT_CAP, learned.get(w) ?? 0)),
+          }));
+          scored.sort((a, b) => {
+            const left = (a.rank + 1n) * (1n + b.count) ** 2n;
+            const right = (b.rank + 1n) * (1n + a.count) ** 2n;
+            if (left !== right) return left < right ? -1 : 1;
+            if (a.rank !== b.rank) return a.rank < b.rank ? -1 : 1;
+            return a.w < b.w ? -1 : a.w > b.w ? 1 : 0;
+          });
+          const seen = new Set<string>();
+          const expected: Suggestion[] = [];
+          // Follow-up (item 5), requirement-driven: no Blocklist filter on learned words or
+          // expansions. List words are already absent from the index (`filteredList`).
+          for (const s of [
+            ...expansions,
+            ...scored.map((x): Suggestion => ({ kind: "completion", text: x.w })),
+          ]) {
+            if (seen.has(s.text.toLowerCase())) continue;
+            seen.add(s.text.toLowerCase());
+            expected.push(s);
+            if (expected.length === MAX_SUGGESTIONS) break;
+          }
+          const completionsOf = (l: readonly Suggestion[]) =>
+            l.filter((s) => s.kind === "completion").map((s) => s.text);
+          expect(completionsOf(actual)).toEqual(completionsOf(expected));
+          if (index === null)
+            for (const w of completionsOf(actual)) expect((learned.get(w) ?? 0) > 0).toBe(true);
+        },
+      ),
       RUNS,
     );
   });
@@ -221,10 +264,20 @@ describe("computeSuggestions", () => {
         fc.boolean(),
         (pairs, { list, index }, head, mark, pick, useKey) => {
           const keys = [...pairs.keys()];
-          const last = useKey && keys.length > 0 ? (keys[pick % keys.length] as string) : (head.at(-1) ?? "hello");
+          const last =
+            useKey && keys.length > 0
+              ? (keys[pick % keys.length] as string)
+              : (head.at(-1) ?? "hello");
           const message = sentenceCase([...head.slice(0, -1), last + mark].join(" ") + " ");
           const raw = previousRaw(message) ?? "";
-          const actual = computeSuggestions({ message, index, learned: new Map(), pairs, expanders: [], blocklist: TEST_BLOCKLIST_SET });
+          const actual = computeSuggestions({
+            message,
+            index,
+            learned: new Map(),
+            pairs,
+            expanders: [],
+            blocklist: TEST_BLOCKLIST_SET,
+          });
           if (endsSentence(raw)) {
             expect(actual).toEqual([]);
             return;
@@ -239,12 +292,16 @@ describe("computeSuggestions", () => {
           // With no expanders and no learned words, the only Finished_Word_Suggestions are
           // completions of a Finished_Word that is not in the index.
           const fw = finishedWord(message);
-          if (fw === null || (index !== null && position.has(fw.toLowerCase()))) expect(finishedTexts).toEqual([]);
+          if (fw === null || (index !== null && position.has(fw.toLowerCase())))
+            expect(finishedTexts).toEqual([]);
           for (const s of finishedTexts) expect(s.kind).toBe("completion");
           expect(actual.slice(0, prefixLength)).toEqual(finishedTexts);
           const offered = new Set(finishedTexts.map((s) => s.text.toLowerCase()));
           const expected = [...(pairs.get(normaliseWord(raw)) ?? new Map<string, number>())]
-            .sort(([wa, ca], [wb, cb]) => cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0))
+            .sort(
+              ([wa, ca], [wb, cb]) =>
+                cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0),
+            )
             .map(([w]) => w)
             .filter((w) => !offered.has(w))
             .slice(0, MAX_SUGGESTIONS - prefixLength);
@@ -253,7 +310,14 @@ describe("computeSuggestions", () => {
           for (const s of nextWords) expect(s).toEqual({ kind: "next-word", text: s.text });
           // No history: no next words, over any index; only the Finished_Word_Suggestions remain.
           expect(
-            computeSuggestions({ message, index, learned: new Map(), pairs: new Map(), expanders: [], blocklist: TEST_BLOCKLIST_SET }),
+            computeSuggestions({
+              message,
+              index,
+              learned: new Map(),
+              pairs: new Map(),
+              expanders: [],
+              blocklist: TEST_BLOCKLIST_SET,
+            }),
           ).toEqual(finishedTexts);
         },
       ),
@@ -276,11 +340,20 @@ describe("computeSuggestions", () => {
           let message = message0;
           if (useKey && shorthand.length > 0) {
             const key = (shorthand[pick % shorthand.length] as [string, string])[0];
-            message = sentenceCase(`${message0.slice(0, message0.length - currentToken(message0).length)}${key}`);
+            message = sentenceCase(
+              `${message0.slice(0, message0.length - currentToken(message0).length)}${key}`,
+            );
           }
           const shorthandExpander = createShorthandExpander(mergeShorthand(shorthand, []));
           const expanders = [shorthandExpander, ...fakes];
-          const actual = computeSuggestions({ message, index, learned, pairs: new Map(), expanders, blocklist: TEST_BLOCKLIST_SET });
+          const actual = computeSuggestions({
+            message,
+            index,
+            learned,
+            pairs: new Map(),
+            expanders,
+            blocklist: TEST_BLOCKLIST_SET,
+          });
           const firstCompletion = actual.findIndex((s) => s.kind === "completion");
           const lastExpansion = actual.map((s) => s.kind).lastIndexOf("expansion");
           if (firstCompletion !== -1) expect(lastExpansion).toBeLessThan(firstCompletion);
@@ -301,8 +374,17 @@ describe("computeSuggestions", () => {
 
           const expansion = mergeShorthand(shorthand, []).get(token.toLowerCase());
           if (expansion !== undefined) {
-            expect(actual[0]).toMatchObject({ kind: "expansion", text: expansion, trigger: token, source: "shorthand" });
-            expect(actual.filter((s) => s.kind === "completion" && s.text.toLowerCase() === expansion.toLowerCase())).toEqual([]);
+            expect(actual[0]).toMatchObject({
+              kind: "expansion",
+              text: expansion,
+              trigger: token,
+              source: "shorthand",
+            });
+            expect(
+              actual.filter(
+                (s) => s.kind === "completion" && s.text.toLowerCase() === expansion.toLowerCase(),
+              ),
+            ).toEqual([]);
           }
         },
       ),
@@ -312,12 +394,21 @@ describe("computeSuggestions", () => {
 
   // Feature: suggestions-and-shorthand, Property 12: Suggestions are deterministic and independent of insertion order
   it("is deterministic and independent of insertion order", () => {
-    const uniqueLearned = fc.uniqueArray(fc.tuple(wordArb, fc.integer({ min: 1, max: 30 })), { selector: ([w]) => w, maxLength: 30 });
-    const uniquePairs = fc.uniqueArray(fc.tuple(wordArb, wordArb, fc.integer({ min: 1, max: 30 })), {
-      selector: ([a, b]) => `${a} ${b}`,
-      maxLength: 40,
+    const uniqueLearned = fc.uniqueArray(fc.tuple(wordArb, fc.integer({ min: 1, max: 30 })), {
+      selector: ([w]) => w,
+      maxLength: 30,
     });
-    const uniqueShorthand = fc.uniqueArray(fc.tuple(wordArb, phraseArb), { selector: ([k]) => k, maxLength: 10 });
+    const uniquePairs = fc.uniqueArray(
+      fc.tuple(wordArb, wordArb, fc.integer({ min: 1, max: 30 })),
+      {
+        selector: ([a, b]) => `${a} ${b}`,
+        maxLength: 40,
+      },
+    );
+    const uniqueShorthand = fc.uniqueArray(fc.tuple(wordArb, phraseArb), {
+      selector: ([k]) => k,
+      maxLength: 10,
+    });
     fc.assert(
       fc.property(
         messageArb,
@@ -327,11 +418,16 @@ describe("computeSuggestions", () => {
         uniqueShorthand,
         fc.array(fc.nat(), { minLength: 80, maxLength: 80 }),
         (message, { index }, learnedEntries, pairEntries, shorthand, keys) => {
-          const shuffle = <T,>(items: readonly T[]) =>
-            items.map((item, i) => ({ item, key: keys[i % keys.length] as number, i }))
+          const shuffle = <T>(items: readonly T[]) =>
+            items
+              .map((item, i) => ({ item, key: keys[i % keys.length] as number, i }))
               .sort((a, b) => a.key - b.key || b.i - a.i)
               .map(({ item }) => item);
-          const build = (le: typeof learnedEntries, pe: typeof pairEntries, sh: typeof shorthand): SuggestInput => {
+          const build = (
+            le: typeof learnedEntries,
+            pe: typeof pairEntries,
+            sh: typeof shorthand,
+          ): SuggestInput => {
             const pairs = new Map<string, Map<string, number>>();
             for (const [a, b, c] of pe) {
               const inner = pairs.get(a) ?? new Map<string, number>();
@@ -350,8 +446,20 @@ describe("computeSuggestions", () => {
           const a = build(learnedEntries, pairEntries, shorthand);
           const first = computeSuggestions(a);
           expect(computeSuggestions(a)).toEqual(first);
-          expect(computeSuggestions(build(shuffle(learnedEntries), shuffle(pairEntries), shuffle(shorthand)))).toEqual(first);
-          expect(computeSuggestions(build([...learnedEntries].reverse(), [...pairEntries].reverse(), [...shorthand].reverse()))).toEqual(first);
+          expect(
+            computeSuggestions(
+              build(shuffle(learnedEntries), shuffle(pairEntries), shuffle(shorthand)),
+            ),
+          ).toEqual(first);
+          expect(
+            computeSuggestions(
+              build(
+                [...learnedEntries].reverse(),
+                [...pairEntries].reverse(),
+                [...shorthand].reverse(),
+              ),
+            ),
+          ).toEqual(first);
         },
       ),
       RUNS,
@@ -402,13 +510,23 @@ describe("computeSuggestions", () => {
           } else {
             const full = choices[pick % choices.length] as string;
             // Whole words for shorthand keys and pairs, prefixes (or whole words) otherwise.
-            word = source === "shorthand" || source === "pair" ? full : full.slice(0, Math.max(1, full.length - (cut % full.length)));
+            word =
+              source === "shorthand" || source === "pair"
+                ? full
+                : full.slice(0, Math.max(1, full.length - (cut % full.length)));
           }
           word = caseOf(word, flips);
           const head = head0 === "" || head0.endsWith(" ") ? head0 : `${head0} `;
           const message = sentenceCase(`${head}${word} `);
           const expanders = [createShorthandExpander(mergeShorthand(shorthand, [])), ...fakes];
-          const input: SuggestInput = { message, index, learned, pairs, expanders, blocklist: TEST_BLOCKLIST_SET };
+          const input: SuggestInput = {
+            message,
+            index,
+            learned,
+            pairs,
+            expanders,
+            blocklist: TEST_BLOCKLIST_SET,
+          };
           const actual = computeSuggestions(input);
           const raw = previousRaw(message) ?? "";
           if (endsSentence(raw)) {
@@ -426,7 +544,13 @@ describe("computeSuggestions", () => {
             for (const e of expanders) {
               for (const c of e.expand({ message, token: f })) {
                 if (c.text.trim() === "") continue;
-                forFinished.push({ kind: "expansion", text: c.text, trigger: f, source: e.id, replaces: "finished-word" });
+                forFinished.push({
+                  kind: "expansion",
+                  text: c.text,
+                  trigger: f,
+                  source: e.id,
+                  replaces: "finished-word",
+                });
               }
             }
             const lower = f.toLowerCase();
@@ -438,7 +562,10 @@ describe("computeSuggestions", () => {
             }
           }
           const next = [...(pairs.get(normaliseWord(raw)) ?? new Map<string, number>())]
-            .sort(([wa, ca], [wb, cb]) => cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0))
+            .sort(
+              ([wa, ca], [wb, cb]) =>
+                cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0),
+            )
             .map(([w]): Suggestion => ({ kind: "next-word", text: w }));
           const seen = new Set<string>();
           const expected: Suggestion[] = [];
@@ -451,12 +578,20 @@ describe("computeSuggestions", () => {
           expect(actual).toEqual(expected);
 
           // In particular: a shorthand key's expansion comes first.
-          const expansion = f === null ? undefined : mergeShorthand(shorthand, []).get(f.toLowerCase());
+          const expansion =
+            f === null ? undefined : mergeShorthand(shorthand, []).get(f.toLowerCase());
           if (expansion !== undefined) {
-            expect(actual[0]).toEqual({ kind: "expansion", text: expansion, trigger: f, source: "shorthand", replaces: "finished-word" });
+            expect(actual[0]).toEqual({
+              kind: "expansion",
+              text: expansion,
+              trigger: f,
+              source: "shorthand",
+              replaces: "finished-word",
+            });
           }
           // A Known_Word with no expansion gives next words only.
-          if (f !== null && forFinished.length === 0) for (const s of actual) expect(s.kind).toBe("next-word");
+          if (f !== null && forFinished.length === 0)
+            for (const s of actual) expect(s.kind).toBe("next-word");
         },
       ),
       RUNS,
@@ -465,8 +600,21 @@ describe("computeSuggestions", () => {
 
   it('offers the expansion of "wtr" first after the word pause, mid-sentence', () => {
     const expanders = [createShorthandExpander(mergeShorthand([["wtr", "water"]], []))];
-    const list = computeSuggestions({ message: "I need wtr ", index: null, learned: new Map(), pairs: new Map(), expanders, blocklist: TEST_BLOCKLIST_SET });
-    expect(list[0]).toEqual({ kind: "expansion", text: "water", trigger: "wtr", source: "shorthand", replaces: "finished-word" });
+    const list = computeSuggestions({
+      message: "I need wtr ",
+      index: null,
+      learned: new Map(),
+      pairs: new Map(),
+      expanders,
+      blocklist: TEST_BLOCKLIST_SET,
+    });
+    expect(list[0]).toEqual({
+      kind: "expansion",
+      text: "water",
+      trigger: "wtr",
+      source: "shorthand",
+      replaces: "finished-word",
+    });
   });
 
   it("phrases used in tests are well formed", () => {

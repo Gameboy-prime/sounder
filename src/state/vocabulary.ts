@@ -22,7 +22,10 @@ export interface VocabularyLimits {
   readonly maxPairs: number;
 }
 
-export const DEFAULT_LIMITS: VocabularyLimits = { maxWords: MAX_LEARNED_WORDS, maxPairs: MAX_WORD_PAIRS };
+export const DEFAULT_LIMITS: VocabularyLimits = {
+  maxWords: MAX_LEARNED_WORDS,
+  maxPairs: MAX_WORD_PAIRS,
+};
 
 export interface CountEntry {
   readonly count: number;
@@ -40,7 +43,12 @@ export interface VocabularyState {
 /** The persisted shape: canonical, sorted tuple arrays (no object keys, so no prototype clashes). */
 export interface VocabularyData {
   readonly words: readonly (readonly [word: string, count: number, tick: number])[];
-  readonly pairs: readonly (readonly [first: string, second: string, count: number, tick: number])[];
+  readonly pairs: readonly (readonly [
+    first: string,
+    second: string,
+    count: number,
+    tick: number,
+  ])[];
   readonly shorthand: readonly (readonly [key: string, expansion: string])[];
   readonly tick: number;
 }
@@ -55,29 +63,44 @@ export const EMPTY_VOCABULARY: VocabularyState = {
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** (count, tick, key) ascending: the first entries are evicted first. */
-function evictionOrder(a: { count: number; tick: number; key: string }, b: { count: number; tick: number; key: string }) {
+function evictionOrder(
+  a: { count: number; tick: number; key: string },
+  b: { count: number; tick: number; key: string },
+) {
   return a.count - b.count || a.tick - b.tick || byCode(a.key, b.key);
 }
 
 const PAIR_SEPARATOR = " ";
 
-export function enforceLimits(state: VocabularyState, limits: VocabularyLimits = DEFAULT_LIMITS): VocabularyState {
+export function enforceLimits(
+  state: VocabularyState,
+  limits: VocabularyLimits = DEFAULT_LIMITS,
+): VocabularyState {
   let { words, pairs } = state;
 
   if (words.size > limits.maxWords) {
     const entries = [...words].map(([key, e]) => ({ key, count: e.count, tick: e.tick }));
     entries.sort(evictionOrder);
-    const drop = new Set(entries.slice(0, words.size - Math.max(0, limits.maxWords)).map((e) => e.key));
+    const drop = new Set(
+      entries.slice(0, words.size - Math.max(0, limits.maxWords)).map((e) => e.key),
+    );
     words = new Map([...words].filter(([key]) => !drop.has(key)));
   }
 
   let pairCount = 0;
   for (const inner of pairs.values()) pairCount += inner.size;
   if (pairCount > limits.maxPairs) {
-    const entries: { key: string; first: string; second: string; count: number; tick: number }[] = [];
+    const entries: { key: string; first: string; second: string; count: number; tick: number }[] =
+      [];
     for (const [first, inner] of pairs) {
       for (const [second, e] of inner) {
-        entries.push({ key: first + PAIR_SEPARATOR + second, first, second, count: e.count, tick: e.tick });
+        entries.push({
+          key: first + PAIR_SEPARATOR + second,
+          first,
+          second,
+          count: e.count,
+          tick: e.tick,
+        });
       }
     }
     entries.sort(evictionOrder);
@@ -152,7 +175,9 @@ export function serialiseVocabulary(state: VocabularyState): VocabularyData {
       pairs.push([first, second, e.count, e.tick]);
     }
   }
-  const shorthand = [...state.shorthand].sort(([a], [b]) => byCode(a, b)).map(([k, v]) => [k, v] as const);
+  const shorthand = [...state.shorthand]
+    .sort(([a], [b]) => byCode(a, b))
+    .map(([k, v]) => [k, v] as const);
   return { words, pairs, shorthand, tick: state.tick };
 }
 
@@ -164,18 +189,27 @@ function list(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-const isCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
-const isTick = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-const isWord = (w: unknown): w is string => typeof w === "string" && normaliseWord(w) === w && hasLetter(w);
+const isCount = (n: unknown): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n > 0;
+const isTick = (n: unknown): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+const isWord = (w: unknown): w is string =>
+  typeof w === "string" && normaliseWord(w) === w && hasLetter(w);
 
 /** Keeps the higher count, then the higher tick. */
 function better(existing: CountEntry | undefined, candidate: CountEntry): boolean {
   if (!existing) return true;
-  return candidate.count > existing.count || (candidate.count === existing.count && candidate.tick > existing.tick);
+  return (
+    candidate.count > existing.count ||
+    (candidate.count === existing.count && candidate.tick > existing.tick)
+  );
 }
 
 /** Returns a valid state from any value. Malformed entries are dropped one by one. Never throws. */
-export function sanitiseVocabulary(value: unknown, limits: VocabularyLimits = DEFAULT_LIMITS): VocabularyState {
+export function sanitiseVocabulary(
+  value: unknown,
+  limits: VocabularyLimits = DEFAULT_LIMITS,
+): VocabularyState {
   try {
     const input = isRecord(value) ? value : {};
     let tick = isTick(input["tick"]) ? input["tick"] : 0;

@@ -23,14 +23,21 @@ import { composerReduce } from "../../compose";
 import type { Session } from "../../compose";
 import type { EffectiveTiming } from "../../engine";
 import type { Clock, Scheduler, SwitchEvent, SwitchSource } from "../../input";
-import type { ComposeSettings, ComposeSettingsStore, PhrasesPersistence, PhrasesStore } from "../../state";
+import type { Settings, SettingsStore, PhrasesPersistence, PhrasesStore } from "../../state";
 import type { SoundService, Speaker } from "../../speech";
 import type { LiveAnnouncement } from "../shared/LiveRegion";
 import type { ScanItemView } from "../shared/ScanList";
 import { scanGesture } from "../shared/scan-gesture";
 import type { ComposeHub, ScreenHub } from "../shared/screen-hub";
 import type { WallClock } from "../compose/compose-controller";
-import { INITIAL_VIEW, itemAnnouncement, navItems, navReduce, navTitle, normaliseView } from "./phrases-nav";
+import {
+  INITIAL_VIEW,
+  itemAnnouncement,
+  navItems,
+  navReduce,
+  navTitle,
+  normaliseView,
+} from "./phrases-nav";
 import type { NavContext, NavEffect, PhrasesView } from "./phrases-nav";
 
 export type { WallClock } from "../compose/compose-controller";
@@ -46,7 +53,7 @@ export interface PhrasesControllerDeps {
   scheduler: Scheduler;
   speaker: Speaker;
   sound: SoundService;
-  settings: ComposeSettingsStore;
+  settings: SettingsStore;
   session: Session;
   phrases: PhrasesStore;
 }
@@ -68,7 +75,7 @@ export interface PhrasesSnapshot {
   readonly persistence: PhrasesPersistence;
   /** True while the Phrase_List is empty. */
   readonly empty: boolean;
-  readonly settings: ComposeSettings;
+  readonly settings: Settings;
 }
 
 export interface PhrasesController {
@@ -259,7 +266,7 @@ export function createPhrasesController(deps: PhrasesControllerDeps): PhrasesCon
 
   // ── lifecycle ───────────────────────────────────────────────────────────
 
-  function applySettings(next: ComposeSettings): void {
+  function applySettings(next: Settings): void {
     sound.setMode(next.soundMode);
     speaker.setVoiceURI(next.voiceURI);
   }

@@ -9,11 +9,12 @@
  * Every data file is listed in NOTICE.md with source and licence.
  *
  *   default-phrases.ts the nine Default_Phrases, in the initial bundle
- *
- * Later specs: lessons.ts.
+ *   lessons.ts         the six lessons' letters and practice words, in the initial bundle
  */
 
 export { BUILT_IN_SHORTHAND } from "./shorthand";
 export { DEFAULT_PHRASES } from "./default-phrases";
 export { BLOCKLIST } from "./blocklist";
+export { LESSONS } from "./lessons";
+export type { LessonDefinition, PracticeItem } from "./lessons";
 export { loadWordListText } from "./load-word-list";

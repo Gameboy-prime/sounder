@@ -13,12 +13,19 @@ function files(dir: string): string[] {
   });
 }
 
-const NAMED = "white|black|red|blue|green|yellow|orange|purple|pink|gray|grey|silver|gold|brown|cyan|magenta";
+const NAMED =
+  "white|black|red|blue|green|yellow|orange|purple|pink|gray|grey|silver|gold|brown|cyan|magenta";
 const PATTERNS: readonly [string, RegExp][] = [
   ["hex colour", /#[0-9a-fA-F]{3,8}\b(?![-\w])/g],
   ["rgb()/rgba()", /\brgba?\(/g],
   ["hsl()/hsla()", /\bhsla?\(/g],
-  ["named colour", new RegExp(`(?:color|background|fill|stroke|border[\\w-]*|outline|shadow)\\s*[:=]\\s*["']?(?:${NAMED})\\b`, "gi")],
+  [
+    "named colour",
+    new RegExp(
+      `(?:color|background|fill|stroke|border[\\w-]*|outline|shadow)\\s*[:=]\\s*["']?(?:${NAMED})\\b`,
+      "gi",
+    ),
+  ],
 ];
 
 describe("design tokens", () => {

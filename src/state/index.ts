@@ -4,22 +4,43 @@
  * Uses Zustand with the persist middleware. All keys live under "sounder:v1:*" in
  * localStorage. Shape changes require a migration.
  *
- * Implemented: compose settings (sound mode, voice, text size, keying mode), vocabulary
- * (learned words, word pairs, operator shorthand), quick phrases (Phrase_Ops and the Phrases_Store),
- * and the "Ready offline" seen flag.
- * Later specs: the rest of Settings.
+ * Implemented: settings (every setting, version 2), vocabulary (learned words, word pairs,
+ * operator shorthand), quick phrases (Phrase_Ops and the Phrases_Store), the "Ready offline" seen
+ * flag, the Welcome_Choice and the Learn_Progress.
  */
 
-export type { ComposeSettings, ComposeSettingsStore, KeyingMode } from "./types";
+export type {
+  KeyboardKeys,
+  KeyingMode,
+  ReducedMotionSetting,
+  SettableSource,
+  Settings,
+  SettingsStore,
+  Theme,
+  TimingSettings,
+} from "./types";
+export type { Persistence } from "./guarded-storage";
 export {
-  COMPOSE_SETTINGS_KEY,
-  COMPOSE_SETTINGS_VERSION,
-  DEFAULT_COMPOSE_SETTINGS,
+  DEFAULT_KEYBOARD_KEYS,
+  DEFAULT_SETTINGS,
+  DEFAULT_TIMING,
+  MINIMUM_PRESS_STEP_MS,
+  RESERVED_KEYS,
+  SETTABLE_SOURCES,
+  SETTINGS_KEY,
+  SETTINGS_VERSION,
   TEXT_SCALE_MAX,
   TEXT_SCALE_MIN,
-  createComposeSettingsStore,
+  VOICE_RANGE,
+  dotDashThresholdMs,
+  isSafeTiming,
+  largestSafeMinimumPress,
+  migrateSettings,
   sanitiseSettings,
-} from "./settings-store";
+  sanitiseTiming,
+  timingConfigOf,
+} from "./settings";
+export { createSettingsStore } from "./settings-store";
 export {
   DEFAULT_LIMITS,
   EMPTY_VOCABULARY,
@@ -59,3 +80,13 @@ export { createPhrasesStore } from "./phrases-store";
 export type { PhrasesPersistence, PhrasesStore } from "./phrases-store";
 export { OFFLINE_READY_SEEN_KEY, createOfflineNoteStore } from "./offline-note-store";
 export type { OfflineNoteStore } from "./offline-note-store";
+export {
+  WELCOME_CHOICE_KEY,
+  createWelcomeChoiceStore,
+  parseWelcomeChoice,
+} from "./welcome-choice-store";
+export type { WelcomeChoice, WelcomeChoiceStore } from "./welcome-choice-store";
+export { EMPTY_PROGRESS, LEARN_PROGRESS_KEY, sanitiseProgress } from "./learn-progress";
+export type { LearnProgress, LessonLengths } from "./learn-progress";
+export { createLearnProgressStore } from "./learn-progress-store";
+export type { LearnProgressStore } from "./learn-progress-store";

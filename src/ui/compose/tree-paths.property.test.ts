@@ -1,7 +1,14 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_CHARS, encode } from "../../engine";
-import { isPrefixOfAnyCode, letterAt, litPath, pathKey, treeNodes, visibleNodes } from "./tree-paths";
+import {
+  isPrefixOfAnyCode,
+  letterAt,
+  litPath,
+  pathKey,
+  treeNodes,
+  visibleNodes,
+} from "./tree-paths";
 
 const codes = [...SUPPORTED_CHARS].map((char) => ({ char, code: encode(char)[0] ?? [] }));
 
@@ -26,7 +33,9 @@ describe("tree paths", () => {
       fc.property(fc.array(fc.constantFrom("dot", "dash"), { maxLength: 10 }), (sequence) => {
         const lit = litPath(sequence);
         expect(lit.at(-1)).toEqual(sequence);
-        const onTree = codes.some(({ code }) => code.length >= sequence.length && sequence.every((e, i) => code[i] === e));
+        const onTree = codes.some(
+          ({ code }) => code.length >= sequence.length && sequence.every((e, i) => code[i] === e),
+        );
         expect(isPrefixOfAnyCode(sequence)).toBe(onTree);
       }),
       { numRuns: 300 },

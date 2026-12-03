@@ -46,3 +46,6 @@ export { createGamepadSource } from "./gamepad-source";
 
 export type { SwitchHub, SwitchHubEnvironment } from "./hub";
 export { createSwitchHub } from "./hub";
+
+export type { Haptics, VibrationApi } from "./haptics";
+export { createHaptics } from "./haptics";

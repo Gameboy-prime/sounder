@@ -12,7 +12,8 @@ describe("visiblePillCount", () => {
         fc.array(fc.integer({ min: 1, max: 400 }), { maxLength: 3 }),
         (rowWidth, gap, widths) => {
           const k = visiblePillCount(rowWidth, widths, gap);
-          const fits = (n: number) => n === 0 || widths.slice(0, n).reduce((a, b) => a + b, 0) + (n - 1) * gap <= rowWidth;
+          const fits = (n: number) =>
+            n === 0 || widths.slice(0, n).reduce((a, b) => a + b, 0) + (n - 1) * gap <= rowWidth;
           expect(fits(k)).toBe(true);
           for (let n = k + 1; n <= widths.length; n++) expect(fits(n)).toBe(false);
           expect(k).toBeGreaterThanOrEqual(0);

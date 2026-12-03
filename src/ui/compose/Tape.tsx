@@ -55,12 +55,20 @@ function groupEntries(entries: readonly TapeEntry[]): Group[] {
 export function Tape({ entries, now, reducedMotion }: TapeProps) {
   const groups = groupEntries(visibleTapeEntries(entries, now));
   return (
-    <section aria-label="Paper tape" className={`tape${reducedMotion ? " tape--steps" : ""}`} data-testid="tape">
+    <section
+      aria-label="Paper tape"
+      className={`tape${reducedMotion ? " tape--steps" : ""}`}
+      data-testid="tape"
+    >
       {groups.length === 0 ? <p className="tape__empty">The tape shows what you key.</p> : null}
       <span className="tape__head" aria-hidden="true" data-testid="tape-head" />
       <ol className="tape__strip">
         {groups.map((group) => (
-          <li key={group.key} className={`tape__group${group.rejected ? " is-rejected" : ""}`} data-testid="tape-group">
+          <li
+            key={group.key}
+            className={`tape__group${group.rejected ? " is-rejected" : ""}`}
+            data-testid="tape-group"
+          >
             <MorseMarks sequence={group.elements} struck={group.rejected === true} />
             <span className="tape__letter" data-testid="tape-letter">
               {group.letter ?? (group.rejected ? "?" : "")}

@@ -43,7 +43,6 @@ export function reduce(state: ScanState, event: ScanEvent): ScanResult {
  * switch-driven actions.
  */
 export function updateListLength(state: ScanState, newLength: number): ScanState {
-  const clampedIndex =
-    newLength === 0 ? 0 : Math.min(state.index, newLength - 1);
+  const clampedIndex = newLength === 0 ? 0 : Math.min(state.index, newLength - 1);
   return { listLength: newLength, index: clampedIndex };
 }

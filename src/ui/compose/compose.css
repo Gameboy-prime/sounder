@@ -903,6 +903,15 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+  /* Twelve items (three suggestions, the commands, Phrases, More and Alarm): tighter rows,
+     so Close still shows in full above the key at 360 by 640. */
+  .action-menu--dense:has(.action-menu__item:nth-child(12)) .action-menu__item {
+    font-size: 1rem;
+    line-height: 1.05;
+  }
+  .action-menu--dense:has(.action-menu__item:nth-child(12)) .action-menu__list {
+    gap: 1px;
+  }
 }
 
 /* ── Tablets: the phone layout in a centred column ──────── */

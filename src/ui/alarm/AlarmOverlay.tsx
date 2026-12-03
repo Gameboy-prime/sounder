@@ -48,7 +48,11 @@ interface AlarmOverlayProps {
  * once a second, and none at all with reduced motion. Timing and stopping live in the
  * Alarm_Controller; this component only renders.
  */
-export function AlarmOverlay({ controller, snapshot, reducedMotion: reducedSetting = false }: AlarmOverlayProps) {
+export function AlarmOverlay({
+  controller,
+  snapshot,
+  reducedMotion: reducedSetting = false,
+}: AlarmOverlayProps) {
   const systemReduced = useReducedMotion();
   const reducedMotion = reducedSetting || systemReduced;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -58,7 +62,11 @@ export function AlarmOverlay({ controller, snapshot, reducedMotion: reducedSetti
     const previous = document.activeElement;
     dialogRef.current?.focus();
     return () => {
-      if (previous instanceof HTMLElement && previous !== document.body && document.contains(previous)) {
+      if (
+        previous instanceof HTMLElement &&
+        previous !== document.body &&
+        document.contains(previous)
+      ) {
         previous.focus();
       } else if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -107,7 +115,12 @@ export function AlarmOverlay({ controller, snapshot, reducedMotion: reducedSetti
         aria-hidden="true"
       />
       <div className="alarm-overlay__bar">
-        <button type="button" className="alarm-overlay__stop" onClick={onClick} onKeyDown={onKeyDown}>
+        <button
+          type="button"
+          className="alarm-overlay__stop"
+          onClick={onClick}
+          onKeyDown={onKeyDown}
+        >
           {ALARM_STOP_LABEL}
         </button>
       </div>
@@ -136,7 +149,11 @@ export function AlarmOverlay({ controller, snapshot, reducedMotion: reducedSetti
             {ALARM_LET_GO_TEXT}
           </p>
         ) : null}
-        <StopMeter elapsedMs={snapshot.holdElapsedMs} longHoldMs={snapshot.longHoldMs} reducedMotion={reducedMotion} />
+        <StopMeter
+          elapsedMs={snapshot.holdElapsedMs}
+          longHoldMs={snapshot.longHoldMs}
+          reducedMotion={reducedMotion}
+        />
       </div>
     </div>
   );

@@ -7,7 +7,13 @@ import type { Page } from "@playwright/test";
 export async function installFakeSpeech(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const spoken: string[] = [];
-    const voice = { voiceURI: "fake-voice", name: "Fake voice", lang: "en-US", default: true, localService: true };
+    const voice = {
+      voiceURI: "fake-voice",
+      name: "Fake voice",
+      lang: "en-US",
+      default: true,
+      localService: true,
+    };
     const fake = {
       speak(utterance: { text: string }) {
         spoken.push(utterance.text);

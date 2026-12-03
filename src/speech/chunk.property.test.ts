@@ -4,7 +4,10 @@ import { chunkForSpeech } from "./chunk";
 
 const wordArb = fc.stringMatching(/^[A-Za-z0-9.,!?']{1,12}$/);
 const textArb = fc
-  .array(fc.tuple(wordArb, fc.constantFrom(" ", "  ", "\n", " \t")), { minLength: 1, maxLength: 80 })
+  .array(fc.tuple(wordArb, fc.constantFrom(" ", "  ", "\n", " \t")), {
+    minLength: 1,
+    maxLength: 80,
+  })
   .map((parts) => parts.map(([w, sep]) => w + sep).join(""));
 
 describe("chunkForSpeech", () => {

@@ -3,7 +3,13 @@ import { defaultTimingConfig } from "../../engine";
 import { createComposeController } from "./compose-controller";
 import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
-import { alarmMenuItems, coreMenuItems, phrasesMenuItems, updateMenuItems, vocabularyMenuItems } from "./menu-registry";
+import {
+  alarmMenuItems,
+  coreMenuItems,
+  phrasesMenuItems,
+  updateMenuItems,
+  vocabularyMenuItems,
+} from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 
 const DOT = 100;
@@ -67,7 +73,13 @@ describe("compose controller", () => {
     rig.press(LONG);
     const menu = rig.controller.getSnapshot().menu;
     expect(menu.open).toBe(true);
-    expect(menu.items.map((i) => i.label)).toEqual(["Space", "Delete", "Speak", "Clear message", "Close"]);
+    expect(menu.items.map((i) => i.label)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Clear message",
+      "Close",
+    ]);
     expect(menu.index).toBe(0);
     expect(rig.sound.calls).toContain("menuOpened");
     expect(rig.controller.getSnapshot().sequence).toEqual([]);
@@ -174,7 +186,13 @@ describe("compose controller", () => {
   it("gives immediate sound feedback on down and up", () => {
     const rig = createRig();
     rig.press(DOT);
-    expect(rig.sound.calls.filter((c) => !c.startsWith("mode:")).slice(0, 5)).toEqual(["ensureRunning", "startSidetone", "sounderDown", "stopSidetone", "sounderUp"]);
+    expect(rig.sound.calls.filter((c) => !c.startsWith("mode:")).slice(0, 5)).toEqual([
+      "ensureRunning",
+      "startSidetone",
+      "sounderDown",
+      "stopSidetone",
+      "sounderUp",
+    ]);
   });
 
   it("ignores an up it never saw a down for (the press that left Welcome)", () => {
@@ -254,7 +272,8 @@ describe("compose controller with suggestions", () => {
   async function readyRig(options?: Parameters<typeof createRig>[0]): Promise<Rig> {
     const rig = createRig({ suggestions: true, ...options });
     await flush();
-    for (let i = 0; i < 20 && rig.controller.getSnapshot().wordListStatus === "loading"; i++) rig.scheduler.runFrame();
+    for (let i = 0; i < 20 && rig.controller.getSnapshot().wordListStatus === "loading"; i++)
+      rig.scheduler.runFrame();
     expect(rig.controller.getSnapshot().wordListStatus).toBe("ready");
     return rig;
   }
@@ -271,7 +290,12 @@ describe("compose controller with suggestions", () => {
   }
 
   function scanTo(rig: Rig, label: string): void {
-    for (let i = 0; i < 12 && menuLabels(rig)[rig.controller.getSnapshot().menu.index] !== label; i++) rig.press(DOT);
+    for (
+      let i = 0;
+      i < 12 && menuLabels(rig)[rig.controller.getSnapshot().menu.index] !== label;
+      i++
+    )
+      rig.press(DOT);
     expect(menuLabels(rig)[rig.controller.getSnapshot().menu.index]).toBe(label);
   }
 
@@ -305,8 +329,12 @@ describe("compose controller with suggestions", () => {
     letter(rig, T);
     letter(rig, R);
     expect(rig.controller.getSnapshot().composer.message).toBe("Wtr");
-    expect(rig.controller.getSnapshot().announcement.text).toBe("Letter R. Suggestions: wtr, shorthand for Water");
-    expect(rig.controller.getSnapshot().suggestions.map((s) => s.label)).toEqual(["wtr \u2192 Water"]);
+    expect(rig.controller.getSnapshot().announcement.text).toBe(
+      "Letter R. Suggestions: wtr, shorthand for Water",
+    );
+    expect(rig.controller.getSnapshot().suggestions.map((s) => s.label)).toEqual([
+      "wtr \u2192 Water",
+    ]);
   });
 
   it("announces suggestions at most once per committed letter, and only on change", async () => {
@@ -324,7 +352,10 @@ describe("compose controller with suggestions", () => {
     letter(rig, A);
     const withSuggestions = texts.filter((t) => t.includes("Suggestions:"));
     expect(withSuggestions).toEqual(["Letter W. Suggestions: Water, Want, Was"]);
-    expect(texts.filter((t) => t.startsWith("Letter"))).toEqual(["Letter W. Suggestions: Water, Want, Was", "Letter A"]);
+    expect(texts.filter((t) => t.startsWith("Letter"))).toEqual([
+      "Letter W. Suggestions: Water, Want, Was",
+      "Letter A",
+    ]);
   });
 
   it("opens the menu on the first suggestion and keeps the items frozen", async () => {
@@ -333,7 +364,14 @@ describe("compose controller with suggestions", () => {
     rig.press(LONG);
     const before = menuLabels(rig);
     expect(before.slice(0, 3)).toEqual(["Need", "Nurse", "Now"]);
-    expect(before.slice(3)).toEqual(["Space", "Delete", "Speak", "Clear message", "Clear learned words", "Close"]);
+    expect(before.slice(3)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Clear message",
+      "Clear learned words",
+      "Close",
+    ]);
     expect(rig.controller.getSnapshot().menu.index).toBe(0);
     expect(rig.controller.getSnapshot().announcement.text).toBe("Menu open. Need");
     rig.vocabulary?.learnFromSpoken("Nap nap nap nap");
@@ -360,7 +398,10 @@ describe("compose controller with suggestions", () => {
     letter(rig, T);
     letter(rig, R);
     rig.press(LONG);
-    expect(rig.controller.getSnapshot().menu.items[0]).toMatchObject({ label: "wtr \u2192 Water", spokenLabel: "wtr, shorthand for Water" });
+    expect(rig.controller.getSnapshot().menu.items[0]).toMatchObject({
+      label: "wtr \u2192 Water",
+      spokenLabel: "wtr, shorthand for Water",
+    });
     rig.press(DASH);
     const snapshot = rig.controller.getSnapshot();
     expect(snapshot.composer.message).toBe("Water ");
@@ -450,7 +491,10 @@ describe("compose controller with suggestions", () => {
     letter(rig, R);
     rig.settle(WORD_PAUSE);
     expect(rig.controller.getSnapshot().composer.message).toBe("Wtr ");
-    expect(rig.controller.getSnapshot().suggestions[0]).toMatchObject({ label: "wtr \u2192 Water", replaces: "finished-word" });
+    expect(rig.controller.getSnapshot().suggestions[0]).toMatchObject({
+      label: "wtr \u2192 Water",
+      replaces: "finished-word",
+    });
     rig.press(LONG);
     expect(menuLabels(rig)[rig.controller.getSnapshot().menu.index]).toBe("wtr \u2192 Water");
     rig.press(DASH);
@@ -485,7 +529,8 @@ describe("compose controller with suggestions", () => {
       id: "stale-finished",
       label: "Stale finished water",
       order: 5,
-      action: (c) => c.acceptSuggestion({ kind: "expansion", text: "water", replaces: "finished-word" }),
+      action: (c) =>
+        c.acceptSuggestion({ kind: "expansion", text: "water", replaces: "finished-word" }),
     };
     const rig = await readyRig({ menuRegistry: [...coreMenuItems, staleItem] });
     letter(rig, W);
@@ -714,7 +759,12 @@ describe("compose controller interrupt (the Alarm takes the switch)", () => {
 });
 
 describe("compose controller: Phrases and Alarm in the menu", () => {
-  const FULL_REGISTRY = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const FULL_REGISTRY = [
+    ...coreMenuItems,
+    ...vocabularyMenuItems,
+    ...phrasesMenuItems,
+    ...alarmMenuItems,
+  ];
   const labels = (rig: Rig) => rig.controller.getSnapshot().menu.items.map((i) => i.label);
   const highlightedLabel = (rig: Rig) => labels(rig)[rig.controller.getSnapshot().menu.index];
   function scanTo(rig: Rig, label: string): void {
@@ -725,11 +775,22 @@ describe("compose controller: Phrases and Alarm in the menu", () => {
   it("with no suggestions lists Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Close", () => {
     const rig = createRig({ menuRegistry: FULL_REGISTRY });
     rig.press(LONG);
-    expect(labels(rig)).toEqual(["Space", "Delete", "Speak", "Phrases", "Clear message", "Clear learned words", "Alarm", "Close"]);
-    expect(rig.controller.getSnapshot().menu.items.find((i) => i.id === "alarm")?.commandHint).toBe("cmd:alarm");
+    expect(labels(rig)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Phrases",
+      "Clear message",
+      "Clear learned words",
+      "Alarm",
+      "Close",
+    ]);
+    expect(rig.controller.getSnapshot().menu.items.find((i) => i.id === "alarm")?.commandHint).toBe(
+      "cmd:alarm",
+    );
   });
 
-  it("choosing Phrases plays item chosen, closes the menu, then fires onNavigate(\"phrases\") once", () => {
+  it('choosing Phrases plays item chosen, closes the menu, then fires onNavigate("phrases") once', () => {
     const rig = createRig({ menuRegistry: FULL_REGISTRY });
     letter(rig, "...."); // H
     const seen: { target: string; menuOpen: boolean; cueBefore: boolean }[] = [];
@@ -813,7 +874,12 @@ describe("compose controller: Phrases and Alarm in the menu", () => {
 });
 
 describe("compose controller: the Update_Item (offline-and-deploy)", () => {
-  const FULL_REGISTRY = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const FULL_REGISTRY = [
+    ...coreMenuItems,
+    ...vocabularyMenuItems,
+    ...phrasesMenuItems,
+    ...alarmMenuItems,
+  ];
   const labels = (rig: Rig) => rig.controller.getSnapshot().menu.items.map((i) => i.label);
   const highlightedLabel = (rig: Rig) => labels(rig)[rig.controller.getSnapshot().menu.index];
   function scanTo(rig: Rig, label: string): void {
@@ -908,6 +974,15 @@ describe("compose controller: the Update_Item (offline-and-deploy)", () => {
   it("without dynamicMenuItems the menu is unchanged", () => {
     const rig = createRig({ menuRegistry: FULL_REGISTRY });
     rig.press(LONG);
-    expect(labels(rig)).toEqual(["Space", "Delete", "Speak", "Phrases", "Clear message", "Clear learned words", "Alarm", "Close"]);
+    expect(labels(rig)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Phrases",
+      "Clear message",
+      "Clear learned words",
+      "Alarm",
+      "Close",
+    ]);
   });
 });

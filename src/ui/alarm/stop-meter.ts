@@ -25,7 +25,10 @@ export const STOP_METER_MAX_STEPS = 4;
 /** Number of steps of the stepped meter: `clamp(floor(longHoldMs / 340), 1, 4)`. */
 export function stopMeterSteps(longHoldMs: number): number {
   if (!Number.isFinite(longHoldMs) || longHoldMs <= 0) return 1;
-  return Math.min(STOP_METER_MAX_STEPS, Math.max(1, Math.floor(longHoldMs / STOP_METER_MIN_STEP_MS)));
+  return Math.min(
+    STOP_METER_MAX_STEPS,
+    Math.max(1, Math.floor(longHoldMs / STOP_METER_MIN_STEP_MS)),
+  );
 }
 
 function clampedFraction(elapsedMs: number, longHoldMs: number): number {
@@ -37,7 +40,11 @@ function clampedFraction(elapsedMs: number, longHoldMs: number): number {
 }
 
 /** Continuous fill, or with reduced motion a stepped fill. Pure. */
-export function stopMeterReading(elapsedMs: number, longHoldMs: number, reducedMotion: boolean): StopMeterReading {
+export function stopMeterReading(
+  elapsedMs: number,
+  longHoldMs: number,
+  reducedMotion: boolean,
+): StopMeterReading {
   const fraction = clampedFraction(elapsedMs, longHoldMs);
   if (!reducedMotion) return { fraction, step: null };
   const steps = stopMeterSteps(longHoldMs);

@@ -88,12 +88,18 @@ test.describe("Phrases: layout at 360 by 640", () => {
     await openPhrases(page);
     const overflow = await page.evaluate(() => {
       const root = document.documentElement;
-      return { page: root.scrollHeight - root.clientHeight, sideways: root.scrollWidth - root.clientWidth };
+      return {
+        page: root.scrollHeight - root.clientHeight,
+        sideways: root.scrollWidth - root.clientWidth,
+      };
     });
     expect(overflow.page).toBeLessThanOrEqual(0);
     expect(overflow.sideways).toBeLessThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
-    const key = await page.getByTestId("phrases").getByRole("button", { name: /^Key/ }).boundingBox();
+    const key = await page
+      .getByTestId("phrases")
+      .getByRole("button", { name: /^Key/ })
+      .boundingBox();
     expect(key?.height ?? 0).toBeGreaterThanOrEqual(640 / 3 - 1);
   });
 });

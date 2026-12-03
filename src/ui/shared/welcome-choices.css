@@ -1,0 +1,29 @@
+/*
+ * Welcome_Choices: two large, clearly separated cards. The shared Scan_Highlight marks the
+ * current card; the gap between cards keeps them apart even without colour.
+ */
+
+.welcome-choices {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.welcome-choices > .scan-list {
+  flex: 1 1 auto;
+  gap: var(--space-2);
+}
+.welcome-choices .scan-item--card {
+  padding: 12px var(--space-2) 12px 12px;
+  font-size: calc(1.375rem * var(--text-scale, 1));
+}
+.welcome-choices .scan-item--card .scan-item__description {
+  font-size: calc(1rem * var(--text-scale, 1));
+}
+@media (min-height: 760px) {
+  .welcome-choices .scan-item--card {
+    min-height: 96px;
+    padding: var(--space-2) var(--space-2) var(--space-2) 12px;
+    font-size: calc(1.625rem * var(--text-scale, 1));
+  }
+}

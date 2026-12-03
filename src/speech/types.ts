@@ -24,6 +24,8 @@ export interface Speaker {
   isAvailable(): boolean;
   readonly voices: readonly SpeechSynthesisVoice[];
   setVoiceURI(uri: string | null): void;
+  /** Speaking rate and pitch for the next utterance, each 0.5 to 2.0; 1 is the browser default. */
+  setVoiceOptions(options: { readonly rate: number; readonly pitch: number }): void;
   /** Called when the list of voices changes. Returns an unsubscribe function. */
   subscribeVoices(listener: () => void): () => void;
 }
@@ -110,6 +112,10 @@ export interface SoundService {
   playRejected(): void;
   playMenuOpened(): void;
   playItemChosen(): void;
+  /** 0 to 1, for the sidetone, the sounder clicks and the cues. The alarm stays at full gain. */
+  setVolume(volume: number): void;
+  /** One down and up sound of `mode` at the current volume, whatever mode is set (Requirement 18.3). */
+  playSample(mode: SoundMode): void;
   /**
    * Starts the looping Alarm_Sound at full gain in every Sound_Mode, after stopping any
    * sidetone. Does nothing while the alarm already sounds.

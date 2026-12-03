@@ -17,7 +17,8 @@ import {
   serialisePhrases,
 } from "./phrases";
 
-const fullList = (): string[] => Array.from({ length: PHRASE_LIST_MAX }, (_, i) => `Phrase ${i + 1}`);
+const fullList = (): string[] =>
+  Array.from({ length: PHRASE_LIST_MAX }, (_, i) => `Phrase ${i + 1}`);
 
 describe("default phrases and constants", () => {
   it("are the nine Glossary phrases in order", () => {
@@ -141,7 +142,18 @@ describe("parsePhrases", () => {
   it("keeps the valid entries of a mixed array, normalised and in order", () => {
     expect(
       parsePhrases({
-        phrases: ["  Hello   there ", 3, null, "", "   ", "a".repeat(121), "hello THERE", "Water", { x: 1 }, "water "],
+        phrases: [
+          "  Hello   there ",
+          3,
+          null,
+          "",
+          "   ",
+          "a".repeat(121),
+          "hello THERE",
+          "Water",
+          { x: 1 },
+          "water ",
+        ],
       }),
     ).toEqual(["Hello there", "Water"]);
   });

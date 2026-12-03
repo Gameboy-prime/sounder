@@ -17,7 +17,12 @@ describe("Phrases_Controller: feedback and frames", () => {
 
     rig.sound.calls.length = 0;
     emits = 0;
-    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: 1000 + rig.ms.tap });
+    rig.hub.emit({
+      type: "up",
+      switchId: "primary",
+      source: "keyboard",
+      timestamp: 1000 + rig.ms.tap,
+    });
     expect(rig.sound.calls.slice(0, 2)).toEqual(["stopSidetone", "sounderUp"]);
     expect(emits).toBeGreaterThanOrEqual(1);
     expect(rig.controller.getSnapshot().pressStartedAt).toBeNull();
@@ -30,13 +35,23 @@ describe("Phrases_Controller: feedback and frames", () => {
     rig.hold();
     expect(rig.scheduler.pending).toBe(0);
 
-    rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+    rig.hub.emit({
+      type: "down",
+      switchId: "primary",
+      source: "keyboard",
+      timestamp: rig.clock.now(),
+    });
     expect(rig.scheduler.pending).toBe(1);
     rig.clock.set(rig.clock.now() + 100);
     rig.scheduler.runFrame();
     expect(rig.scheduler.pending).toBe(1);
     expect(rig.controller.getSnapshot().now).toBe(rig.clock.now());
-    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+    rig.hub.emit({
+      type: "up",
+      switchId: "primary",
+      source: "keyboard",
+      timestamp: rig.clock.now(),
+    });
     expect(rig.scheduler.pending).toBe(0);
     // Nothing moves on its own while time passes.
     const before = rig.controller.getSnapshot().view;
@@ -127,7 +142,9 @@ describe("Phrases_Controller: cues, store and leaving", () => {
     rig.hold();
     expect(rig.sound.calls).toContain("rejected");
     expect(rig.sound.calls).not.toContain("itemChosen");
-    expect(rig.controller.getSnapshot().announcement.text).toBe("Nothing to add. Write a message in Compose first.");
+    expect(rig.controller.getSnapshot().announcement.text).toBe(
+      "Nothing to add. Write a message in Compose first.",
+    );
     expect(rig.phrases.getPhrases()).toBe(before);
     expect(rig.highlighted()).toBe("Add current message");
   });
@@ -238,7 +255,12 @@ describe("Phrases_Controller: interrupt", () => {
     expect(rig.scheduler.pending).toBe(0);
     expect(rig.controller.getSnapshot().pressStartedAt).toBeNull();
     // The release of the dropped press is ignored.
-    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: downAt + rig.ms.hold });
+    rig.hub.emit({
+      type: "up",
+      switchId: "primary",
+      source: "keyboard",
+      timestamp: downAt + rig.ms.hold,
+    });
     expect(rig.speaker.spoken).toEqual([]);
     expect(rig.highlighted()).toBe("No");
   });

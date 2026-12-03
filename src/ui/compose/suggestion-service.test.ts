@@ -43,7 +43,9 @@ describe("suggestion service", () => {
   it("offers expansions before the word list loads", () => {
     const { service } = setup();
     expect(service.status()).toBe("idle");
-    expect(service.compute("Wtr")).toEqual([{ kind: "expansion", text: "water", trigger: "Wtr", source: "shorthand" }]);
+    expect(service.compute("Wtr")).toEqual([
+      { kind: "expansion", text: "water", trigger: "Wtr", source: "shorthand" },
+    ]);
   });
 
   it("offers learned words only while loading, then list words when ready", async () => {
@@ -98,7 +100,11 @@ describe("suggestion service", () => {
   });
 
   it("builds at most WORD_INDEX_STEP words per frame", async () => {
-    const words = Array.from({ length: WORD_INDEX_STEP * 2 + 500 }, (_, i) => `w${"abcdefghij"[i % 10]}${i.toString(36).replace(/[0-9]/g, (d) => "klmnopqrst"[Number(d)] ?? "")}`);
+    const words = Array.from(
+      { length: WORD_INDEX_STEP * 2 + 500 },
+      (_, i) =>
+        `w${"abcdefghij"[i % 10]}${i.toString(36).replace(/[0-9]/g, (d) => "klmnopqrst"[Number(d)] ?? "")}`,
+    );
     const { service, pending, scheduler } = setup();
     service.load();
     pending.resolve(words.join("\n"));

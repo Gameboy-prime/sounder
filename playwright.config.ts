@@ -29,6 +29,9 @@ export default defineConfig({
   use: {
     baseURL: DEV_URL,
     trace: "on-first-retry",
+    // A dark-preferring device, so the first-run theme (which follows the system until the
+    // operator chooses) is Telegraph, the theme every switch-flow test was written against.
+    colorScheme: "dark",
   },
   projects: [
     {

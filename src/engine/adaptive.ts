@@ -99,9 +99,7 @@ interface ClusterResult {
   threshold: number;
 }
 
-function clusterAndEstimate(
-  history: readonly number[],
-): ClusterResult | null {
+function clusterAndEstimate(history: readonly number[]): ClusterResult | null {
   if (history.length < 6) return null; // need at least 3 dots + 3 dashes
 
   // Sort a working copy (history field retains insertion order)

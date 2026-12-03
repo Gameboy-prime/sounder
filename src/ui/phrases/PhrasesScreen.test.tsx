@@ -24,7 +24,9 @@ function itemLabels(): string[] {
 }
 
 function highlightedLabel(): string | null {
-  const item = screen.getAllByTestId("scan-item").find((el) => el.dataset["highlighted"] === "true");
+  const item = screen
+    .getAllByTestId("scan-item")
+    .find((el) => el.dataset["highlighted"] === "true");
   return item?.querySelector("[data-testid='scan-item-label']")?.textContent ?? null;
 }
 
@@ -35,9 +37,16 @@ describe("PhrasesScreen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Phrases");
     expect(screen.getByTestId("phrases-title").textContent).toBe("Phrases");
     expect(screen.getByRole("listbox", { name: "Phrases" })).toBeTruthy();
-    expect(itemLabels()).toEqual([...DEFAULT_PHRASES, "Add current message", "Edit phrases", "Back"]);
+    expect(itemLabels()).toEqual([
+      ...DEFAULT_PHRASES,
+      "Add current message",
+      "Edit phrases",
+      "Back",
+    ]);
     expect(highlightedLabel()).toBe("Yes");
-    expect(screen.getAllByTestId("scan-item").filter((el) => el.dataset["highlighted"] === "true")).toHaveLength(1);
+    expect(
+      screen.getAllByTestId("scan-item").filter((el) => el.dataset["highlighted"] === "true"),
+    ).toHaveLength(1);
   });
 
   it("shows the empty-list line while the list is empty, and not otherwise", () => {
@@ -88,17 +97,33 @@ describe("PhrasesScreen", () => {
     const { container } = mount(rig);
     const zones = [...container.querySelectorAll("[data-zone-name]")].map((el) => el.textContent);
     expect(zones).toEqual(["Next", "Choose", "Back"]);
-    expect(container.querySelector(".brass-key__hint")?.textContent).toBe("Tap next · Hold choose · Long hold back");
+    expect(container.querySelector(".brass-key__hint")?.textContent).toBe(
+      "Tap next · Hold choose · Long hold back",
+    );
   });
 
   it("moves the key and the meter on down and up", () => {
     const rig = createPhrasesRig({ start: false });
     const { container } = mount(rig);
     const key = () => container.querySelector(".brass-key");
-    act(() => rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() }));
+    act(() =>
+      rig.hub.emit({
+        type: "down",
+        switchId: "primary",
+        source: "keyboard",
+        timestamp: rig.clock.now(),
+      }),
+    );
     expect(key()?.getAttribute("data-pressed")).toBe("true");
     expect(container.querySelector(".hold-meter")?.getAttribute("data-zone")).toBe("dot");
-    act(() => rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() + rig.ms.tap }));
+    act(() =>
+      rig.hub.emit({
+        type: "up",
+        switchId: "primary",
+        source: "keyboard",
+        timestamp: rig.clock.now() + rig.ms.tap,
+      }),
+    );
     expect(key()?.getAttribute("data-pressed")).toBe("false");
     expect(container.querySelector(".hold-meter")?.getAttribute("data-zone")).toBe("none");
   });
@@ -106,7 +131,9 @@ describe("PhrasesScreen", () => {
   it("shows Add current message as Unavailable with its reason when the Message is empty", () => {
     const rig = createPhrasesRig({ start: false });
     mount(rig);
-    const add = screen.getAllByTestId("scan-item").find((el) => el.textContent?.includes("Add current message"));
+    const add = screen
+      .getAllByTestId("scan-item")
+      .find((el) => el.textContent?.includes("Add current message"));
     expect(add?.querySelector("[data-testid='scan-item-unavailable']")?.textContent).toBe(
       "Unavailable: Nothing to add. Write a message in Compose first.",
     );
@@ -118,7 +145,9 @@ describe("PhrasesScreen", () => {
     mount(rig);
     for (let i = 0; i < DEFAULT_PHRASES.length; i++) act3(rig, "tap");
     act3(rig, "hold");
-    expect(screen.getByTestId("phrases-status").textContent).toBe("Nothing to add. Write a message in Compose first.");
+    expect(screen.getByTestId("phrases-status").textContent).toBe(
+      "Nothing to add. Write a message in Compose first.",
+    );
     expect(highlightedLabel()).toBe("Add current message");
   });
 

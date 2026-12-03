@@ -25,6 +25,10 @@ test.describe("Suggestions: building the word index", () => {
       await route.continue();
     });
     await installFakeSpeech(page);
+    // A returning operator, so the waking press opens Compose (settings-and-learn Requirement 23.4).
+    await page.addInitScript(() =>
+      localStorage.setItem("sounder:v1:welcome", JSON.stringify({ version: 1, chosen: "start" })),
+    );
     await page.goto("./");
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();
 
@@ -37,7 +41,10 @@ test.describe("Suggestions: building the word index", () => {
     await expect(page.getByTestId("compose")).toHaveAttribute("data-word-list", "loading");
     // Let the first render's work finish: two animation frames.
     await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
     );
     await page.evaluate(() => {
       const w = window as unknown as { __longTasks: number[] };
@@ -48,8 +55,12 @@ test.describe("Suggestions: building the word index", () => {
     });
     release();
 
-    await expect(page.getByTestId("compose")).toHaveAttribute("data-word-list", "ready", { timeout: 20_000 });
-    const longTasks = await page.evaluate(() => (window as unknown as { __longTasks: number[] }).__longTasks);
+    await expect(page.getByTestId("compose")).toHaveAttribute("data-word-list", "ready", {
+      timeout: 20_000,
+    });
+    const longTasks = await page.evaluate(
+      () => (window as unknown as { __longTasks: number[] }).__longTasks,
+    );
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     expect(longTasks.filter((d) => d > 50)).toEqual([]);
   });

@@ -51,7 +51,6 @@ Dedicated communication devices are expensive and slow to obtain. Sounder runs i
 
 - **Blink switch**: a deliberate blink from the webcam as the switch.
 - **Sentence expansion**: turn a string of shorthand into a full natural sentence.
-- **Ghost operator**: a developer tool (MCP server) that keys Morse into the running app with human-like timing, to test the experience for different motor profiles.
 
 ## What it is not
 

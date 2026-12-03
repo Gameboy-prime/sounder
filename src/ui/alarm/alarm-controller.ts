@@ -38,7 +38,14 @@
 import { alarmHoldElapsed, alarmReduce, initialAlarmState } from "../../engine";
 import type { AlarmEvent, AlarmOutput, AlarmPress, AlarmState } from "../../engine";
 import type { Session } from "../../compose";
-import type { Clock, DocumentTarget, EventTarget_, Scheduler, SwitchEvent, SwitchHub } from "../../input";
+import type {
+  Clock,
+  DocumentTarget,
+  EventTarget_,
+  Scheduler,
+  SwitchEvent,
+  SwitchHub,
+} from "../../input";
 import type { AlarmSoundStatus, SoundService, Speaker } from "../../speech";
 import type { LiveAnnouncement } from "../shared/LiveRegion";
 import type { ScreenHub } from "../shared/screen-hub";
@@ -218,7 +225,11 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
 
     const machineEvent: AlarmEvent =
       event.type === "down"
-        ? { type: "down", timestamp: event.timestamp, longHoldMs: session.effective(event.source).longHoldThresholdMs }
+        ? {
+            type: "down",
+            timestamp: event.timestamp,
+            longHoldMs: session.effective(event.source).longHoldThresholdMs,
+          }
         : { type: "up", timestamp: event.timestamp };
 
     dispatching = true;

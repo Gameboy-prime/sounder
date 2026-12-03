@@ -1,28 +1,30 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { AboutScreen } from "../ui/about";
 import { ComposeScreen } from "../ui/compose/ComposeScreen";
-import { alarmMenuItems, coreMenuItems, phrasesMenuItems, updateMenuItems, vocabularyMenuItems } from "../ui/compose/menu-registry";
-import type { ComposeControllerDeps, NavigationTarget } from "../ui/compose/compose-controller";
-import type { PhrasesControllerDeps } from "../ui/phrases/phrases-controller";
+import type { NavigationTarget } from "../ui/compose/compose-controller";
+import { LearnScreen } from "../ui/learn";
+import type { LearnOpening } from "../ui/learn";
 import { PhrasesScreen } from "../ui/phrases/PhrasesScreen";
+import { SettingsScreen } from "../ui/settings";
 import { AlarmOverlay } from "../ui/alarm/AlarmOverlay";
+import { resolveReducedMotion, resolveTheme } from "../ui/shared/display-preferences";
 import { LiveRegion } from "../ui/shared/LiveRegion";
 import { ReadyNote } from "../ui/shared/ReadyNote";
-import { ScreenPlaceholder } from "../ui/shared/ScreenPlaceholder";
+import { ReducedMotionContext } from "../ui/shared/useReducedMotion";
+import { useSystemPreferences } from "../ui/shared/useSystemPreferences";
+import { WelcomeChoices } from "../ui/shared/WelcomeChoices";
 import { WelcomeScreen } from "../ui/shared/WelcomeScreen";
+import type { WelcomeChoice } from "../state";
+import { buildScreenDeps } from "./screen-deps";
 import { getServices } from "./services";
 import type { AppServices } from "./services";
+import { useDocumentDisplay } from "./useDocumentDisplay";
 
 /** Screen identifiers — no URL router; the app shell owns this value. */
 export type Screen = "welcome" | "compose" | "learn" | "phrases" | "settings" | "about";
 
-/** Screens with no scan list, where any press goes to Compose (Welcome and the D5 placeholders). */
-const WAKE_SCREENS: ReadonlySet<Screen> = new Set<Screen>(["welcome", "learn", "settings", "about"]);
-
-const PLACEHOLDER_TITLES: Readonly<Record<"learn" | "settings" | "about", string>> = {
-  learn: "Learn",
-  settings: "Settings",
-  about: "About",
-};
+const LESSON_LIST: LearnOpening = { kind: "list" };
+const GUIDE_FROM_WELCOME: LearnOpening = { kind: "guide", from: "welcome" };
 
 export interface AppProps {
   /** For tests. `main.tsx` passes none, and the App uses the page's one set of services. */
@@ -31,33 +33,79 @@ export interface AppProps {
   readonly initialScreen?: Screen;
 }
 
+/** Applies the theme, text size and motion from Settings (or the system, until chosen). */
+function useDisplay(services: AppServices): boolean {
+  const settings = useSyncExternalStore(
+    services.settings.subscribe,
+    services.settings.getSettings,
+    services.settings.getSettings,
+  );
+  const system = useSystemPreferences();
+  const reducedMotion = resolveReducedMotion(settings.reducedMotion, system);
+  useDocumentDisplay({
+    theme: resolveTheme(settings.theme, system),
+    textScale: settings.textScale,
+    reducedMotion,
+    motionForced: settings.reducedMotion === "off",
+  });
+  return reducedMotion;
+}
+
+/**
+ * The first press on Welcome: it lets audio start, and when it ends, Welcome_Choices show, or
+ * Compose when a choice is stored (Requirement 23). The release is the cue, so the next screen
+ * never sees a press it did not see begin.
+ */
+function useWelcomePress(
+  services: AppServices,
+  active: boolean,
+  onEnd: (choice: WelcomeChoice | null) => void,
+): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    let down = false;
+    return services.alarm.screenHub.subscribe((event) => {
+      if (event.type === "down") {
+        down = true;
+        services.sound.ensureRunning();
+        return;
+      }
+      if (down) onEnd(services.welcomeChoice.get());
+    });
+  }, [active, services, onEnd]);
+}
+
 /**
  * The app shell holds one `screen` value and the page's services.
  *
  * Switch routing: the Alarm_Controller is the only subscriber to the real Switch_Hub, started
  * once here. Every screen subscribes to `alarm.screenHub`, which forwards the switch only while
  * the Alarm is idle. While the Alarm is active, the screen stays mounted inside an `inert`
- * container and the AlarmOverlay sits above it; when it stops, the screen value has not changed,
- * so the same screen shows again with the Message and log untouched (they live in the session).
+ * container and the AlarmOverlay sits above it; when it stops, the same screen shows again.
  *
  * Switch paths:
- *   - Welcome, Learn, Settings, About: the first press of any switch moves to Compose. That
- *     press is not keyed: the Compose controller only acts on a release whose press it saw begin.
- *   - Compose: long hold opens the Action_Menu; Phrases opens the Phrases screen, Alarm raises it.
- *   - Phrases: long hold (or Back) in the top list returns to Compose.
+ *   - Welcome: the first press of any switch ends on Welcome_Choices (Start talking, Learn Morse
+ *     first, Back), or on Compose once a choice is stored.
+ *   - Compose: long hold opens the Action_Menu; Phrases opens Phrases; More opens Settings, Learn
+ *     and About; Alarm raises it.
+ *   - Phrases, Settings, Learn, About: long hold (or Back) at the top level returns to Compose.
  *   - Alarm: a long hold, or the Stop alarm button, stops it from any screen.
- *   - Ready_Note ("Ready offline"): no switch path; it shows once and the release of the next
- *     press hides it. That press works as normal.
- *   - Update_Item: in the Compose Action_Menu, between Alarm and Close, while a new version
- *     waits. Hold, then "Update now" (Cancel is highlighted first) reloads once into it, with
- *     the Message and log carried over.
+ *   - Ready_Note and Update_Item: as before (offline-and-deploy).
  */
 export function App({ services: given, initialScreen = "welcome" }: AppProps = {}) {
   const services = given ?? getServices();
   const { alarm } = services;
+  const deps = useMemo(() => buildScreenDeps(services), [services]);
   const [screen, setScreen] = useState<Screen>(initialScreen);
+  const [choosing, setChoosing] = useState(false);
+  const [learnOpening, setLearnOpening] = useState<LearnOpening>(LESSON_LIST);
   const alarmSnapshot = useSyncExternalStore(alarm.subscribe, alarm.getSnapshot, alarm.getSnapshot);
-  const pwaSnapshot = useSyncExternalStore(services.pwa.subscribe, services.pwa.getSnapshot, services.pwa.getSnapshot);
+  const pwaSnapshot = useSyncExternalStore(
+    services.pwa.subscribe,
+    services.pwa.getSnapshot,
+    services.pwa.getSnapshot,
+  );
+  const reducedMotion = useDisplay(services);
 
   // Start the Alarm_Controller (subscribing to the real hub first), then the hub's sources,
   // then the PWA status (a passive listener on the screen hub, and the service worker).
@@ -72,71 +120,64 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
     };
   }, [alarm, services]);
 
-  useEffect(() => {
-    if (!WAKE_SCREENS.has(screen)) return undefined;
-    return alarm.screenHub.subscribe((event) => {
-      if (event.type !== "down") return;
-      // The first press of the session is also the gesture that lets audio start.
-      services.sound.ensureRunning();
-      setScreen("compose");
-    });
-  }, [screen, alarm, services]);
-
-  const toPhrases = useCallback((target: NavigationTarget) => setScreen(target), []);
   const toCompose = useCallback(() => setScreen("compose"), []);
+  const afterWelcomePress = useCallback((choice: WelcomeChoice | null) => {
+    if (choice === null) setChoosing(true);
+    else setScreen("compose");
+  }, []);
+  useWelcomePress(services, screen === "welcome" && !choosing, afterWelcomePress);
 
-  const composeDeps = useMemo<ComposeControllerDeps>(
-    () => ({
-      hub: services.alarm.screenHub,
-      clock: services.clock,
-      wallClock: services.wallClock,
-      scheduler: services.scheduler,
-      speaker: services.speaker,
-      sound: services.sound,
-      settings: services.settings,
-      // Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Close.
-      menuRegistry: [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems],
-      // "Update ready" between Alarm and Close, read at each menu open, while an update waits.
-      dynamicMenuItems: () =>
-        services.pwa.getSnapshot().updateWaiting ? updateMenuItems(services.pwa.requestUpdate) : [],
-      suggestions: services.suggestions,
-      session: services.session,
-    }),
+  const navigate = useCallback((target: NavigationTarget) => {
+    if (target === "learn") setLearnOpening(LESSON_LIST);
+    setScreen(target);
+  }, []);
+  const chooseWelcome = useCallback(
+    (choice: WelcomeChoice) => {
+      services.welcomeChoice.set(choice);
+      setChoosing(false);
+      if (choice === "learn") {
+        setLearnOpening(GUIDE_FROM_WELCOME);
+        setScreen("learn");
+      } else {
+        setScreen("compose");
+      }
+    },
     [services],
   );
-
-  const phrasesDeps = useMemo<PhrasesControllerDeps>(
-    () => ({
-      hub: services.alarm.screenHub,
-      clock: services.clock,
-      wallClock: services.wallClock,
-      scheduler: services.scheduler,
-      speaker: services.speaker,
-      sound: services.sound,
-      settings: services.settings,
-      session: services.session,
-      phrases: services.phrases,
-    }),
-    [services],
-  );
+  const backToWelcome = useCallback(() => setChoosing(false), []);
 
   function renderScreen() {
     switch (screen) {
       case "welcome":
-        return <WelcomeScreen />;
+        return choosing ? (
+          <WelcomeChoices deps={deps.scanScreen} onChoose={chooseWelcome} onBack={backToWelcome} />
+        ) : (
+          <WelcomeScreen />
+        );
       case "compose":
-        return <ComposeScreen deps={composeDeps} onAlarmRequested={alarm.raise} onNavigate={toPhrases} />;
+        return (
+          <ComposeScreen deps={deps.compose} onAlarmRequested={alarm.raise} onNavigate={navigate} />
+        );
       case "phrases":
-        return <PhrasesScreen deps={phrasesDeps} onLeave={toCompose} />;
-      case "learn":
+        return <PhrasesScreen deps={deps.phrases} onLeave={toCompose} />;
       case "settings":
+        return <SettingsScreen deps={deps.settings} onLeave={toCompose} />;
       case "about":
-        return <ScreenPlaceholder title={PLACEHOLDER_TITLES[screen]} />;
+        return <AboutScreen deps={deps.scanScreen} onLeave={toCompose} />;
+      case "learn":
+        return (
+          <LearnScreen
+            deps={deps.learn}
+            opening={learnOpening}
+            onLeave={toCompose}
+            onAlarm={alarm.raise}
+          />
+        );
     }
   }
 
   return (
-    <>
+    <ReducedMotionContext.Provider value={reducedMotion}>
       <div
         className="app__screen"
         data-testid="app-screen"
@@ -150,6 +191,6 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
       {alarmSnapshot.active ? <AlarmOverlay controller={alarm} snapshot={alarmSnapshot} /> : null}
       <LiveRegion announcement={alarmSnapshot.stoppedAnnouncement} />
       <LiveRegion announcement={pwaSnapshot.announcement} />
-    </>
+    </ReducedMotionContext.Provider>
   );
 }

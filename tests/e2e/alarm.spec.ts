@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { installFakeSpeech, spokenTexts } from "./helpers/fake-speech";
-import { PRESS, hold, keyLetters, keyPattern, longHold, openApp, scanTo, tap, wait, wake } from "./helpers/switch";
+import {
+  PRESS,
+  hold,
+  keyLetters,
+  keyPattern,
+  longHold,
+  openApp,
+  scanTo,
+  tap,
+  wait,
+  wake,
+} from "./helpers/switch";
 
 /**
  * The Alarm, driven with the switch key only (Space down and up), the fake clock and the fake
@@ -16,7 +27,9 @@ test.describe("Alarm with the switch alone", () => {
     await wake(page);
   });
 
-  test("keyed SOS raises it, taps and holds leave it, a long hold stops it while still down", async ({ page }) => {
+  test("keyed SOS raises it, taps and holds leave it, a long hold stops it while still down", async ({
+    page,
+  }) => {
     await keyLetters(page, "HI");
     await expect(page.getByTestId("message-text")).toHaveText("Hi");
 

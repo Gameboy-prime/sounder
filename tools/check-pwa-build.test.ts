@@ -35,7 +35,10 @@ describe("checkManifest", () => {
   });
 
   it("reports a wrong start_url, scope and id", () => {
-    const failures = checkManifest({ ...goodManifest(), start_url: "/", scope: "/", id: "/" }, BASE);
+    const failures = checkManifest(
+      { ...goodManifest(), start_url: "/", scope: "/", id: "/" },
+      BASE,
+    );
     expect(failures).toHaveLength(3);
     expect(failures.join("\n")).toMatch(/start_url/);
     expect(failures.join("\n")).toMatch(/scope/);
@@ -70,7 +73,12 @@ describe("checkManifest", () => {
 
 describe("checkHtmlUrls", () => {
   it("passes URLs under the base", () => {
-    expect(checkHtmlUrls('<link href="/sounder/icons/icon.svg"><script src="/sounder/assets/a.js">', BASE)).toEqual([]);
+    expect(
+      checkHtmlUrls(
+        '<link href="/sounder/icons/icon.svg"><script src="/sounder/assets/a.js">',
+        BASE,
+      ),
+    ).toEqual([]);
   });
 
   it("reports a root URL outside the base", () => {
@@ -80,7 +88,12 @@ describe("checkHtmlUrls", () => {
   });
 
   it("reports URLs to another origin", () => {
-    expect(checkHtmlUrls('<link href="https://fonts.example/x.css"><script src="//cdn.example/a.js">', BASE)).toEqual([
+    expect(
+      checkHtmlUrls(
+        '<link href="https://fonts.example/x.css"><script src="//cdn.example/a.js">',
+        BASE,
+      ),
+    ).toEqual([
       'href="https://fonts.example/x.css" points to another origin',
       'src="//cdn.example/a.js" points to another origin',
     ]);
@@ -90,7 +103,7 @@ describe("checkHtmlUrls", () => {
 describe("checkThemeColor", () => {
   it("passes the Telegraph ink in any case and reports a missing or wrong colour", () => {
     expect(checkThemeColor('<meta name="theme-color" content="#12100e" />', THEME)).toEqual([]);
-    expect(checkThemeColor("<meta name=\"description\" content=\"x\">", THEME)).toEqual([
+    expect(checkThemeColor('<meta name="description" content="x">', THEME)).toEqual([
       "has no theme-color meta element",
     ]);
     expect(checkThemeColor('<meta name="theme-color" content="#ffffff">', THEME)).toHaveLength(1);
@@ -106,7 +119,9 @@ describe("precacheUrls", () => {
   });
 
   it("throws on text with no entries", () => {
-    expect(() => precacheUrls("self.addEventListener('install', () => {});")).toThrow(/no precache entries/);
+    expect(() => precacheUrls("self.addEventListener('install', () => {});")).toThrow(
+      /no precache entries/,
+    );
   });
 
   it("reports precache entries that are not relative", () => {
@@ -119,7 +134,12 @@ describe("precacheUrls", () => {
 
 describe("checkIcon", () => {
   it("passes the committed maskable and apple-touch icons", () => {
-    for (const file of ["icon-maskable-512.png", "apple-touch-icon.png", "icon-192.png", "favicon-32.png"]) {
+    for (const file of [
+      "icon-maskable-512.png",
+      "apple-touch-icon.png",
+      "icon-192.png",
+      "favicon-32.png",
+    ]) {
       expect(checkIcon(readFileSync(join(ICONS_DIR, file)), spec(file))).toEqual([]);
     }
   });
@@ -134,7 +154,9 @@ describe("checkIcon", () => {
   it("fails an opaque icon with one transparent pixel", () => {
     const image = filled(180);
     image.rgba[3] = 254;
-    expect(checkIcon(image, spec("apple-touch-icon.png"))).toEqual(["has 1 pixels that are not fully opaque"]);
+    expect(checkIcon(image, spec("apple-touch-icon.png"))).toEqual([
+      "has 1 pixels that are not fully opaque",
+    ]);
   });
 
   it("fails a maskable icon with one artwork pixel outside the safe zone", () => {

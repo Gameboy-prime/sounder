@@ -1,7 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createPointerSource, type PointerSource } from "./pointer-source";
-import { FakeClock, FakeEventTarget, FakeSwitchElement, RecordingSink, fakeEvent } from "./test-helpers";
+import {
+  FakeClock,
+  FakeEventTarget,
+  FakeSwitchElement,
+  RecordingSink,
+  fakeEvent,
+} from "./test-helpers";
 
 function setup(attributes?: Record<string, string>) {
   const target = new FakeEventTarget();

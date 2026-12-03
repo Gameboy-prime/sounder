@@ -34,7 +34,8 @@ const DEFAULT_PHRASES = [
 
 const phraseLabels = (page: Page) =>
   page.locator('[data-testid="scan-item"][data-kind="phrase"] [data-testid="scan-item-label"]');
-const itemLabels = (page: Page) => page.locator('[data-testid="scan-item"] [data-testid="scan-item-label"]');
+const itemLabels = (page: Page) =>
+  page.locator('[data-testid="scan-item"] [data-testid="scan-item-label"]');
 const view = (page: Page) => page.getByTestId("phrases");
 
 /** From Compose: long hold opens the menu, taps reach Phrases, a hold chooses it. */
@@ -88,7 +89,12 @@ test.describe("Phrases with the switch alone", () => {
     await scanListTo(page, "Edit phrases");
     await hold(page);
     await expect(view(page)).toHaveAttribute("data-view", "edit");
-    await expect(itemLabels(page)).toHaveText([...DEFAULT_PHRASES, "Hi", "Restore defaults", "Back"]);
+    await expect(itemLabels(page)).toHaveText([
+      ...DEFAULT_PHRASES,
+      "Hi",
+      "Restore defaults",
+      "Back",
+    ]);
     await scanListTo(page, "Hi");
     await hold(page);
     await expect(view(page)).toHaveAttribute("data-view", "actions");

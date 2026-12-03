@@ -14,7 +14,8 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>, fallback: nu
     if (!element) return undefined;
     const measure = () => {
       const measured = element.getBoundingClientRect().width;
-      if (measured > 0) setWidth((previous) => (Math.abs(previous - measured) < 0.5 ? previous : measured));
+      if (measured > 0)
+        setWidth((previous) => (Math.abs(previous - measured) < 0.5 ? previous : measured));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return undefined;

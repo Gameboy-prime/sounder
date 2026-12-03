@@ -24,14 +24,21 @@ function announced(effects: readonly NavEffect[]): string[] {
 describe("phrases navigator: titles and items", () => {
   it("lists the phrases, then Add current message, Edit phrases and Back, titled Phrases", () => {
     expect(navTitle(INITIAL_VIEW, DEFAULTS)).toBe("Phrases");
-    expect(labels(INITIAL_VIEW, DEFAULTS)).toEqual([...DEFAULT_PHRASES, "Add current message", "Edit phrases", "Back"]);
+    expect(labels(INITIAL_VIEW, DEFAULTS)).toEqual([
+      ...DEFAULT_PHRASES,
+      "Add current message",
+      "Edit phrases",
+      "Back",
+    ]);
     expect(INITIAL_VIEW).toEqual({ kind: "list", index: 0 });
   });
 
   it("titles each view exactly", () => {
     expect(navTitle({ kind: "edit", index: 0 }, DEFAULTS)).toBe("Edit phrases");
     expect(navTitle({ kind: "actions", phrase: 2, index: 0 }, DEFAULTS)).toBe("Thank you");
-    expect(navTitle({ kind: "confirm-delete", phrase: 2, index: 0 }, DEFAULTS)).toBe('Delete "Thank you"?');
+    expect(navTitle({ kind: "confirm-delete", phrase: 2, index: 0 }, DEFAULTS)).toBe(
+      'Delete "Thank you"?',
+    );
     expect(navTitle({ kind: "confirm-restore", index: 0 }, DEFAULTS)).toBe(
       "Restore the default phrases? Phrases you added will be removed.",
     );
@@ -39,10 +46,24 @@ describe("phrases navigator: titles and items", () => {
   });
 
   it("lists the edit, actions and confirmation items", () => {
-    expect(labels({ kind: "edit", index: 0 }, DEFAULTS)).toEqual([...DEFAULT_PHRASES, "Restore defaults", "Back"]);
-    expect(labels({ kind: "actions", phrase: 1, index: 0 }, DEFAULTS)).toEqual(["Move up", "Delete", "Back"]);
-    expect(labels({ kind: "confirm-delete", phrase: 1, index: 0 }, DEFAULTS)).toEqual(["Cancel", "Delete"]);
-    expect(labels({ kind: "confirm-restore", index: 0 }, DEFAULTS)).toEqual(["Cancel", "Restore defaults"]);
+    expect(labels({ kind: "edit", index: 0 }, DEFAULTS)).toEqual([
+      ...DEFAULT_PHRASES,
+      "Restore defaults",
+      "Back",
+    ]);
+    expect(labels({ kind: "actions", phrase: 1, index: 0 }, DEFAULTS)).toEqual([
+      "Move up",
+      "Delete",
+      "Back",
+    ]);
+    expect(labels({ kind: "confirm-delete", phrase: 1, index: 0 }, DEFAULTS)).toEqual([
+      "Cancel",
+      "Delete",
+    ]);
+    expect(labels({ kind: "confirm-restore", index: 0 }, DEFAULTS)).toEqual([
+      "Cancel",
+      "Restore defaults",
+    ]);
   });
 
   it("gives the exact reason texts for Add current message", () => {
@@ -50,15 +71,23 @@ describe("phrases navigator: titles and items", () => {
     expect(addReasonText("duplicate")).toBe("Already in your phrases.");
     expect(addReasonText("too-long")).toBe("Too long. A phrase can have up to 120 characters.");
     expect(addReasonText("full")).toBe("Your list is full. Delete a phrase first.");
-    const add = navItems(INITIAL_VIEW, DEFAULTS).find((item) => item.label === "Add current message");
+    const add = navItems(INITIAL_VIEW, DEFAULTS).find(
+      (item) => item.label === "Add current message",
+    );
     expect(add?.unavailable).toBe("Nothing to add. Write a message in Compose first.");
-    const ok = navItems(INITIAL_VIEW, { ...DEFAULTS, message: "Hi" }).find((item) => item.label === "Add current message");
+    const ok = navItems(INITIAL_VIEW, { ...DEFAULTS, message: "Hi" }).find(
+      (item) => item.label === "Add current message",
+    );
     expect(ok?.unavailable).toBeUndefined();
   });
 
   it("marks Move up on the first phrase as Unavailable with the reason Already first.", () => {
-    expect(navItems({ kind: "actions", phrase: 0, index: 0 }, DEFAULTS)[0]?.unavailable).toBe("Already first.");
-    expect(navItems({ kind: "actions", phrase: 1, index: 0 }, DEFAULTS)[0]?.unavailable).toBeUndefined();
+    expect(navItems({ kind: "actions", phrase: 0, index: 0 }, DEFAULTS)[0]?.unavailable).toBe(
+      "Already first.",
+    );
+    expect(
+      navItems({ kind: "actions", phrase: 1, index: 0 }, DEFAULTS)[0]?.unavailable,
+    ).toBeUndefined();
   });
 });
 
@@ -117,7 +146,9 @@ describe("phrases navigator: announcements", () => {
     const result = navReduce({ kind: "confirm-delete", phrase: 1, index: 1 }, "choose", ctx);
     expect(result.phrases).toEqual(["Yes"]);
     expect(result.view).toEqual({ kind: "edit", index: 1 });
-    expect(navItems(result.view, { ...ctx, phrases: result.phrases })[1]?.label).toBe("Restore defaults");
+    expect(navItems(result.view, { ...ctx, phrases: result.phrases })[1]?.label).toBe(
+      "Restore defaults",
+    );
   });
 
   it("highlights Restore defaults after deleting the only phrase", () => {
@@ -133,18 +164,25 @@ describe("phrases navigator: announcements", () => {
     const result = navReduce({ kind: "confirm-restore", index: 1 }, "choose", ctx);
     expect(result.phrases).toEqual(DEFAULT_PHRASES);
     expect(result.view).toEqual({ kind: "edit", index: 0 });
-    expect(result.effects).toEqual([{ type: "restore" }, { type: "announce", text: "Default phrases restored" }]);
+    expect(result.effects).toEqual([
+      { type: "restore" },
+      { type: "announce", text: "Default phrases restored" },
+    ]);
   });
 
   it("announces the title and highlighted item when a view opens", () => {
-    expect(announced(navReduce({ kind: "list", index: 10 }, "choose", DEFAULTS).effects)).toEqual(["Edit phrases. Yes"]);
-    expect(announced(navReduce({ kind: "edit", index: 1 }, "choose", DEFAULTS).effects)).toEqual(["No. Move up"]);
+    expect(announced(navReduce({ kind: "list", index: 10 }, "choose", DEFAULTS).effects)).toEqual([
+      "Edit phrases. Yes",
+    ]);
+    expect(announced(navReduce({ kind: "edit", index: 1 }, "choose", DEFAULTS).effects)).toEqual([
+      "No. Move up",
+    ]);
     expect(announced(navReduce({ kind: "edit", index: 0 }, "choose", DEFAULTS).effects)).toEqual([
       "Yes. Move up. Unavailable. Already first.",
     ]);
-    expect(announced(navReduce({ kind: "actions", phrase: 1, index: 1 }, "choose", DEFAULTS).effects)).toEqual([
-      'Delete "No"? Cancel',
-    ]);
+    expect(
+      announced(navReduce({ kind: "actions", phrase: 1, index: 1 }, "choose", DEFAULTS).effects),
+    ).toEqual(['Delete "No"? Cancel']);
     expect(announced(navReduce({ kind: "edit", index: 9 }, "choose", DEFAULTS).effects)).toEqual([
       "Restore the default phrases? Phrases you added will be removed. Cancel",
     ]);
@@ -156,7 +194,9 @@ describe("phrases navigator: announcements", () => {
     expect(announced(toAdd.effects)).toEqual([
       "Add current message. Unavailable. Nothing to add. Write a message in Compose first.",
     ]);
-    expect(announced(navReduce({ kind: "list", index: 0 }, "next", DEFAULTS).effects)).toEqual(["No"]);
+    expect(announced(navReduce({ kind: "list", index: 0 }, "next", DEFAULTS).effects)).toEqual([
+      "No",
+    ]);
   });
 });
 
@@ -168,7 +208,9 @@ describe("phrases navigator: adding from an empty list", () => {
     const result = navReduce(INITIAL_VIEW, "choose", empty);
     expect(result.phrases).toEqual(["I am cold"]);
     expect(result.view).toEqual({ kind: "list", index: 0 });
-    expect(navItems(result.view, { ...empty, phrases: result.phrases })[0]?.label).toBe("I am cold");
+    expect(navItems(result.view, { ...empty, phrases: result.phrases })[0]?.label).toBe(
+      "I am cold",
+    );
     expect(announced(result.effects)).toEqual(["Added. I am cold"]);
   });
 
@@ -177,7 +219,9 @@ describe("phrases navigator: adding from an empty list", () => {
     const result = navReduce(INITIAL_VIEW, "choose", ctx);
     expect(result.view).toEqual(INITIAL_VIEW);
     expect(result.phrases).toBe(ctx.phrases);
-    expect(result.effects).toEqual([{ type: "rejected", reason: "Nothing to add. Write a message in Compose first." }]);
+    expect(result.effects).toEqual([
+      { type: "rejected", reason: "Nothing to add. Write a message in Compose first." },
+    ]);
   });
 });
 
@@ -192,18 +236,34 @@ describe("phrases navigator: speaking and leaving", () => {
 
   it("leaves on a long hold or on Back in the list view", () => {
     expect(navReduce(INITIAL_VIEW, "back", DEFAULTS).effects).toEqual([{ type: "leave" }]);
-    expect(navReduce({ kind: "list", index: 11 }, "choose", DEFAULTS).effects).toEqual([{ type: "leave" }]);
+    expect(navReduce({ kind: "list", index: 11 }, "choose", DEFAULTS).effects).toEqual([
+      { type: "leave" },
+    ]);
   });
 
   it("goes back one level from each view", () => {
-    expect(navReduce({ kind: "edit", index: 3 }, "back", DEFAULTS).view).toEqual({ kind: "list", index: 10 });
-    expect(navReduce({ kind: "actions", phrase: 3, index: 2 }, "back", DEFAULTS).view).toEqual({ kind: "edit", index: 3 });
-    expect(navReduce({ kind: "confirm-delete", phrase: 3, index: 1 }, "back", DEFAULTS).view).toEqual({
+    expect(navReduce({ kind: "edit", index: 3 }, "back", DEFAULTS).view).toEqual({
+      kind: "list",
+      index: 10,
+    });
+    expect(navReduce({ kind: "actions", phrase: 3, index: 2 }, "back", DEFAULTS).view).toEqual({
+      kind: "edit",
+      index: 3,
+    });
+    expect(
+      navReduce({ kind: "confirm-delete", phrase: 3, index: 1 }, "back", DEFAULTS).view,
+    ).toEqual({
       kind: "actions",
       phrase: 3,
       index: 1,
     });
-    expect(navReduce({ kind: "confirm-restore", index: 1 }, "back", DEFAULTS).view).toEqual({ kind: "edit", index: 9 });
-    expect(navReduce({ kind: "confirm-restore", index: 0 }, "choose", DEFAULTS).view).toEqual({ kind: "edit", index: 9 });
+    expect(navReduce({ kind: "confirm-restore", index: 1 }, "back", DEFAULTS).view).toEqual({
+      kind: "edit",
+      index: 9,
+    });
+    expect(navReduce({ kind: "confirm-restore", index: 0 }, "choose", DEFAULTS).view).toEqual({
+      kind: "edit",
+      index: 9,
+    });
   });
 });

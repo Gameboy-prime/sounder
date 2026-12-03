@@ -15,8 +15,10 @@ describe("createOfflineNoteStore", () => {
   });
 
   it("reads a damaged value as not seen", () => {
-    for (const value of ["true", "0", "", "{\"seen\":1}"]) {
-      expect(createOfflineNoteStore(memoryStorage({ [OFFLINE_READY_SEEN_KEY]: value })).hasSeen()).toBe(false);
+    for (const value of ["true", "0", "", '{"seen":1}']) {
+      expect(
+        createOfflineNoteStore(memoryStorage({ [OFFLINE_READY_SEEN_KEY]: value })).hasSeen(),
+      ).toBe(false);
     }
   });
 

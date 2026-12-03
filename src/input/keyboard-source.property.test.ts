@@ -35,33 +35,38 @@ describe("keyboard source properties", () => {
       editable: fc.boolean(),
     });
     fc.assert(
-      fc.property(modeArb, configArb, fc.array(eventArb, { maxLength: 40 }), (mode, config, events) => {
-        const target = new FakeEventTarget();
-        const out = new RecordingSink();
-        const source = createKeyboardSource(target, new FakeClock(), out.sink, { mode, config });
-        source.start();
-        const keys = configuredKeys(mode, config);
-        for (const e of events) {
-          const before = out.events.length;
-          // A keyup that ends the press in flight is delivered wherever focus is.
-          const pressDown = out.events.length > 0 && out.events.at(-1)?.type === "down";
-          const ev: FakeEvent = fakeEvent({
-            code: e.code,
-            repeat: e.type === "keydown" && e.repeat,
-            target: e.editable ? { tagName: "INPUT" } : { tagName: "DIV" },
-          });
-          target.dispatch(e.type, ev);
-          const expected = !e.editable && keys.includes(e.code);
-          expect(ev.defaultPrevented).toBe(expected);
-          if (e.editable && !(e.type === "keyup" && pressDown)) {
-            expect(out.events.length).toBe(before);
+      fc.property(
+        modeArb,
+        configArb,
+        fc.array(eventArb, { maxLength: 40 }),
+        (mode, config, events) => {
+          const target = new FakeEventTarget();
+          const out = new RecordingSink();
+          const source = createKeyboardSource(target, new FakeClock(), out.sink, { mode, config });
+          source.start();
+          const keys = configuredKeys(mode, config);
+          for (const e of events) {
+            const before = out.events.length;
+            // A keyup that ends the press in flight is delivered wherever focus is.
+            const pressDown = out.events.length > 0 && out.events.at(-1)?.type === "down";
+            const ev: FakeEvent = fakeEvent({
+              code: e.code,
+              repeat: e.type === "keydown" && e.repeat,
+              target: e.editable ? { tagName: "INPUT" } : { tagName: "DIV" },
+            });
+            target.dispatch(e.type, ev);
+            const expected = !e.editable && keys.includes(e.code);
+            expect(ev.defaultPrevented).toBe(expected);
+            if (e.editable && !(e.type === "keyup" && pressDown)) {
+              expect(out.events.length).toBe(before);
+            }
+            if (e.editable && e.type === "keydown") expect(out.events.length).toBe(before);
+            if (e.editable && out.events.length > before) {
+              expect(out.events.at(-1)?.type).toBe("up");
+            }
           }
-          if (e.editable && e.type === "keydown") expect(out.events.length).toBe(before);
-          if (e.editable && out.events.length > before) {
-            expect(out.events.at(-1)?.type).toBe("up");
-          }
-        }
-      }),
+        },
+      ),
     );
   });
 
@@ -83,7 +88,9 @@ describe("keyboard source properties", () => {
           target.dispatch("keydown", fakeEvent({ code, repeat: false }));
           const down = out.events[0];
           expect(down?.type).toBe("down");
-          const changed = viaMode ? nextMode !== mode : JSON.stringify(nextConfig) !== JSON.stringify(config);
+          const changed = viaMode
+            ? nextMode !== mode
+            : JSON.stringify(nextConfig) !== JSON.stringify(config);
           if (viaMode) source.setMode(nextMode);
           else source.setConfig(nextConfig);
           if (changed) {

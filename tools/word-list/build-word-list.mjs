@@ -116,16 +116,25 @@ export function processSources(csvText, ldnoobwText, allowlist) {
 
 /** The exact text of src/data/word-list.ts. */
 export function renderWordList(words) {
-  return [...WORD_LIST_HEADER, "export const WORD_LIST_TEXT = `", ...words, "`.slice(1, -1);", ""].join("\n");
+  return [
+    ...WORD_LIST_HEADER,
+    "export const WORD_LIST_TEXT = `",
+    ...words,
+    "`.slice(1, -1);",
+    "",
+  ].join("\n");
 }
 
-/** The exact text of src/data/blocklist.ts, eight words to a line. */
+/** The exact text of src/data/blocklist.ts, one word to a line so Prettier leaves it unchanged. */
 export function renderBlocklist(blocklist) {
-  const lines = [];
-  for (let i = 0; i < blocklist.length; i += 8) {
-    lines.push(`  ${blocklist.slice(i, i + 8).map((w) => JSON.stringify(w)).join(", ")},`);
-  }
-  return [...BLOCKLIST_HEADER, "export const BLOCKLIST: readonly string[] = [", ...lines, "];", ""].join("\n");
+  const lines = blocklist.map((word) => `  ${JSON.stringify(word)},`);
+  return [
+    ...BLOCKLIST_HEADER,
+    "export const BLOCKLIST: readonly string[] = [",
+    ...lines,
+    "];",
+    "",
+  ].join("\n");
 }
 
 function argValue(argv, name) {
@@ -138,7 +147,10 @@ async function main(argv) {
   const csv = await readSource(SOURCES.wordList, sourcesDir);
   const ldnoobw = await readSource(SOURCES.blocklist, sourcesDir);
   const hashes = { wordList: sha256(csv), blocklist: sha256(ldnoobw) };
-  if (hashes.wordList !== SOURCES.wordList.sha256 || hashes.blocklist !== SOURCES.blocklist.sha256) {
+  if (
+    hashes.wordList !== SOURCES.wordList.sha256 ||
+    hashes.blocklist !== SOURCES.blocklist.sha256
+  ) {
     console.error("Source hash mismatch. The upstream files are not the pinned ones:", hashes);
     return 1;
   }
@@ -150,7 +162,9 @@ async function main(argv) {
   };
 
   if (argv.includes("--stats")) {
-    console.log(JSON.stringify({ words: words.length, blocklist: blocklist.length, hashes }, null, 2));
+    console.log(
+      JSON.stringify({ words: words.length, blocklist: blocklist.length, hashes }, null, 2),
+    );
     return 0;
   }
 
@@ -187,7 +201,9 @@ async function main(argv) {
     const a = actual.split("\n");
     const e = expected.split("\n");
     const line = e.findIndex((text, i) => a[i] !== text);
-    console.error(`${name}.ts differs at line ${line + 1}: expected ${JSON.stringify(e[line])}, found ${JSON.stringify(a[line])}.`);
+    console.error(
+      `${name}.ts differs at line ${line + 1}: expected ${JSON.stringify(e[line])}, found ${JSON.stringify(a[line])}.`,
+    );
   }
   console.log(`Word list: ${words.length} words. Blocklist: ${blocklist.length} words.`);
   return ok ? 0 : 1;

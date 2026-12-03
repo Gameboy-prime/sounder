@@ -19,7 +19,11 @@ const VISIBLE_ENTRIES = 3;
  *
  * Switch path: none. The log is information only and has no scan target.
  */
-export function ConversationLog({ log, speechUnavailable, wordListUnavailable = false }: ConversationLogProps) {
+export function ConversationLog({
+  log,
+  speechUnavailable,
+  wordListUnavailable = false,
+}: ConversationLogProps) {
   const recent = log.slice(-VISIBLE_ENTRIES);
   return (
     <section aria-label="Conversation log" className="log" data-testid="log">
@@ -31,7 +35,11 @@ export function ConversationLog({ log, speechUnavailable, wordListUnavailable = 
             const isLatest = i === recent.length - 1;
             const classes = [
               "log__entry",
-              isLatest ? "log__entry--latest" : i === 0 && recent.length === VISIBLE_ENTRIES ? "log__entry--oldest" : "log__entry--older",
+              isLatest
+                ? "log__entry--latest"
+                : i === 0 && recent.length === VISIBLE_ENTRIES
+                  ? "log__entry--oldest"
+                  : "log__entry--older",
               speechUnavailable && isLatest ? "log__entry--large" : "",
             ]
               .filter(Boolean)
@@ -41,7 +49,11 @@ export function ConversationLog({ log, speechUnavailable, wordListUnavailable = 
                 <span className={classes} data-testid="log-entry">
                   {entry.text}
                 </span>
-                <time className="log__time" data-testid="log-time" dateTime={new Date(entry.spokenAt).toISOString()}>
+                <time
+                  className="log__time"
+                  data-testid="log-time"
+                  dateTime={new Date(entry.spokenAt).toISOString()}
+                >
                   {formatClockTime(entry.spokenAt)}
                 </time>
               </li>

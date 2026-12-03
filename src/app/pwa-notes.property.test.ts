@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { READY_OFFLINE_TEXT, UPDATE_READY_TEXT, initialPwaNotesState, pwaNotesReduce } from "./pwa-notes";
+import {
+  READY_OFFLINE_TEXT,
+  UPDATE_READY_TEXT,
+  initialPwaNotesState,
+  pwaNotesReduce,
+} from "./pwa-notes";
 import type { PwaEffect, PwaNotesEvent, PwaNotesState } from "./pwa-notes";
 
 const eventArb: fc.Arbitrary<PwaNotesEvent> = fc.oneof(

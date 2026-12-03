@@ -9,7 +9,8 @@ const enabledArb = fc.subarray(SOURCES).map((list) => new Set<SwitchSource>(list
 function expectWellFormed(events: readonly SwitchEvent[]): void {
   events.forEach((event, i) => {
     expect(event.type).toBe(i % 2 === 0 ? "down" : "up");
-    if (i > 0) expect(event.timestamp).toBeGreaterThanOrEqual((events[i - 1] as SwitchEvent).timestamp);
+    if (i > 0)
+      expect(event.timestamp).toBeGreaterThanOrEqual((events[i - 1] as SwitchEvent).timestamp);
     if (event.type === "up") {
       const down = events[i - 1] as SwitchEvent;
       expect(event.switchId).toBe(down.switchId);
@@ -40,7 +41,8 @@ describe("hub properties", () => {
       fc.property(rawStreamArb, (stream) => {
         const rig = createHubRig();
         let pointerId: number | null = null;
-        const inFlight = () => downs(rig.out.events) > rig.out.events.length - downs(rig.out.events);
+        const inFlight = () =>
+          downs(rig.out.events) > rig.out.events.length - downs(rig.out.events);
         for (const event of stream) {
           const before = rig.out.events.length;
           const wasInFlight = inFlight();
@@ -49,7 +51,11 @@ describe("hub properties", () => {
           rig.apply(event);
           const added = rig.out.events.slice(before);
 
-          if (event.kind === "pointerdown" && added[0]?.type === "down" && added[0].source === "pointer") {
+          if (
+            event.kind === "pointerdown" &&
+            added[0]?.type === "down" &&
+            added[0].source === "pointer"
+          ) {
             pointerId = event.pointerId;
           }
 
@@ -66,7 +72,12 @@ describe("hub properties", () => {
           }
 
           const cancels = event.kind === "pointercancel" || event.kind === "lostpointercapture";
-          if (cancels && wasInFlight && holderBefore === "pointer" && pointerId === event.pointerId) {
+          if (
+            cancels &&
+            wasInFlight &&
+            holderBefore === "pointer" &&
+            pointerId === event.pointerId
+          ) {
             expect(added.map((e) => e.type)).toEqual(["up"]);
             expect(inFlight()).toBe(false);
             expect(rig.hub.getReleaseCause()).toBe("pointer-cancel");
@@ -84,7 +95,9 @@ describe("hub properties", () => {
     fc.assert(
       fc.property(enabledArb, rawStreamArb, insertionsArb, (enabled, raw, insertions) => {
         // Base stream has no repeats of its own.
-        const base: RawEvent[] = raw.map((e) => (e.kind === "keydown" ? { ...e, repeat: false } : e));
+        const base: RawEvent[] = raw.map((e) =>
+          e.kind === "keydown" ? { ...e, repeat: false } : e,
+        );
         // Mark which keys are held (non-repeat keydown seen, no keyup yet) after each position.
         const held: string[][] = [];
         const heldNow = new Set<string>();
@@ -145,7 +158,10 @@ describe("hub properties", () => {
       {
         weight: 2,
         arbitrary: fc
-          .tuple(fc.constantFrom("down" as const, "up" as const), fc.constantFrom("primary" as const, "dot" as const))
+          .tuple(
+            fc.constantFrom("down" as const, "up" as const),
+            fc.constantFrom("primary" as const, "dot" as const),
+          )
           .map(([type, switchId]) => ({ op: "push" as const, type, switchId })),
       },
     );
@@ -159,11 +175,17 @@ describe("hub properties", () => {
         for (const op of ops) {
           if (op.op === "raw") rig.apply(op.event);
           else if (op.op === "push") {
-            rig.hub.push({ type: op.type, switchId: op.switchId, source: "blink", timestamp: rig.clock.time });
+            rig.hub.push({
+              type: op.type,
+              switchId: op.switchId,
+              source: "blink",
+              timestamp: rig.clock.time,
+            });
           } else rig.hub.setEnabledSources(op.sources);
           // A press never stays in flight for a source that is now disabled.
           const last = rig.out.events.at(-1);
-          if (last?.type === "down") expect(rig.hub.getEnabledSources().has(last.source)).toBe(true);
+          if (last?.type === "down")
+            expect(rig.hub.getEnabledSources().has(last.source)).toBe(true);
         }
         let beganEnabled = false;
         for (const { event, enabledAtEmission } of seen) {

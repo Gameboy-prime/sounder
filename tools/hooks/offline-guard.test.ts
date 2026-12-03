@@ -37,7 +37,9 @@ describe("offline-guard: findViolations", () => {
   });
 
   it("reports the line of each violation", () => {
-    const source = ["const a = 1;", "", "fetch(a);", "const b = 2;", "new WebSocket(b);"].join("\n");
+    const source = ["const a = 1;", "", "fetch(a);", "const b = 2;", "new WebSocket(b);"].join(
+      "\n",
+    );
     expect(lines(source)).toEqual([3, 5]);
   });
 

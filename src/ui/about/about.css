@@ -1,0 +1,115 @@
+/*
+ * About screen: a typographic page. Body in Atkinson Hyperlegible, calm and well spaced; the
+ * timeline a thin brass rule with three marks. Tokens only.
+ */
+
+.about__story,
+.about__credits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+}
+
+.about__line,
+.about__text {
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-paper);
+}
+
+.about__credit {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-hair);
+  border-top: 1px solid var(--color-rule);
+}
+.about__credit-name {
+  font-size: calc(1rem * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--color-paper);
+}
+.about__credit-detail {
+  font-size: calc(0.9375rem * var(--text-scale, 1));
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.about__version {
+  font-family: var(--font-mono);
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  font-weight: 400;
+  color: var(--color-paper);
+}
+
+/* ── Timeline: a thin vertical rule on phones, horizontal on wide screens ── */
+
+.timeline {
+  position: relative;
+  margin: var(--space-hair) 0 0;
+  padding: 0 0 0 var(--space-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 1px;
+  background-color: var(--color-brass);
+}
+.timeline__mark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.timeline__dot {
+  position: absolute;
+  top: 5px;
+  left: calc(-1 * var(--space-3) + 2px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--color-ink-raised);
+  box-shadow: 0 0 0 2px var(--color-brass);
+}
+.timeline__year {
+  font-family: var(--font-mono);
+  font-size: calc(1rem * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--color-brass);
+}
+.timeline__caption {
+  font-size: calc(1rem * var(--text-scale, 1));
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-paper);
+}
+
+@media (min-width: 1024px) {
+  .timeline {
+    flex-direction: row;
+    padding: var(--space-3) 0 0;
+  }
+  .timeline::before {
+    top: 6px;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 1px;
+  }
+  .timeline__mark {
+    flex: 1 1 0;
+  }
+  .timeline__dot {
+    top: calc(-1 * var(--space-3) + 2px);
+    left: 0;
+  }
+}

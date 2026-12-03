@@ -17,12 +17,18 @@ describe("SuggestionStrip", () => {
 
   it("lays out up to three pills", () => {
     render(<SuggestionStrip suggestions={["please", "thank", "you", "extra"]} />);
-    expect(screen.getAllByTestId("suggestion-pill").map((n) => n.textContent)).toEqual(["please", "thank", "you"]);
+    expect(screen.getAllByTestId("suggestion-pill").map((n) => n.textContent)).toEqual([
+      "please",
+      "thank",
+      "you",
+    ]);
   });
 
   it("adds no scan target or pointer-only control", () => {
     const { container } = render(<SuggestionStrip suggestions={["yes", "no"]} />);
-    expect(container.querySelectorAll("button, a, input, [role=button], [tabindex]")).toHaveLength(0);
+    expect(container.querySelectorAll("button, a, input, [role=button], [tabindex]")).toHaveLength(
+      0,
+    );
   });
 
   const water: SuggestionView = {
@@ -34,8 +40,22 @@ describe("SuggestionStrip", () => {
     label: "wtr \u2192 Water",
     spokenLabel: "wtr, shorthand for Water",
   };
-  const want: SuggestionView = { id: "suggestion-1", kind: "completion", text: "want", display: "Want", label: "Want", spokenLabel: "Want" };
-  const was: SuggestionView = { id: "suggestion-2", kind: "completion", text: "was", display: "Was", label: "Was", spokenLabel: "Was" };
+  const want: SuggestionView = {
+    id: "suggestion-1",
+    kind: "completion",
+    text: "want",
+    display: "Want",
+    label: "Want",
+    spokenLabel: "Want",
+  };
+  const was: SuggestionView = {
+    id: "suggestion-2",
+    kind: "completion",
+    text: "was",
+    display: "Was",
+    label: "Was",
+    spokenLabel: "Was",
+  };
 
   it("marks a shorthand expansion with both forms and the word shorthand", () => {
     render(<SuggestionStrip suggestions={[water, want]} />);
@@ -48,10 +68,27 @@ describe("SuggestionStrip", () => {
 
   it("hides the pills that do not fit, from the end, keeping rank order", () => {
     const widths: Record<string, number> = { suggestions: 300 };
-    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const width = this.dataset.testid === "suggestions" ? (widths.suggestions ?? 0) : this.textContent?.startsWith("wtr") ? 160 : 120;
-      return { width, height: 40, top: 0, left: 0, right: width, bottom: 40, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
-    });
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const width =
+          this.dataset.testid === "suggestions"
+            ? (widths.suggestions ?? 0)
+            : this.textContent?.startsWith("wtr")
+              ? 160
+              : 120;
+        return {
+          width,
+          height: 40,
+          top: 0,
+          left: 0,
+          right: width,
+          bottom: 40,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
     render(<SuggestionStrip suggestions={[water, want, was]} />);
     const pills = screen.getAllByTestId("suggestion-pill");
     // 160 + gap + 120 fits in 300 only without a third pill.

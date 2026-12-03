@@ -75,7 +75,13 @@ interface Geometry {
 }
 
 function geometryFor(availableWidth: number): Geometry {
-  const width = Math.round(clamp(Number.isFinite(availableWidth) ? availableWidth : MIN_TREE_WIDTH, MIN_TREE_WIDTH, MAX_TREE_WIDTH));
+  const width = Math.round(
+    clamp(
+      Number.isFinite(availableWidth) ? availableWidth : MIN_TREE_WIDTH,
+      MIN_TREE_WIDTH,
+      MAX_TREE_WIDTH,
+    ),
+  );
   const scale = clamp(width / REFERENCE_WIDTH, 0.82, 1.6);
   const margin = width <= 480 ? 14 : Math.round(width * 0.03);
   const usable = width - 2 * margin;
@@ -184,7 +190,9 @@ export function layoutTree(availableWidth: number, sequence: readonly Element[])
 
     // Unshifted x for each deep node, then one shift for the whole group.
     const placed: { node: (typeof deepNodes)[number]; x: number; y: number }[] = [];
-    chain.forEach((node, i) => placed.push({ node, x: anchorX + direction * i * pitch, y: g.rowA }));
+    chain.forEach((node, i) =>
+      placed.push({ node, x: anchorX + direction * i * pitch, y: g.rowA }),
+    );
     const lastX = chain.length > 0 ? anchorX + direction * (chain.length - 1) * pitch : anchorX;
     const optionY = chain.length > 0 ? g.rowB : g.rowA;
     for (const node of options) {

@@ -13,7 +13,9 @@ describe("NOTICE.md", () => {
   });
 
   it("records the blocklist source and licence", () => {
-    expect(notice).toContain("https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words");
+    expect(notice).toContain(
+      "https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words",
+    );
     expect(notice).toContain("5faf2ba42d7b1c0977169ec3611df25a3c08eb13");
     expect(notice).toContain("CC BY 4.0");
     expect(notice).toContain("https://creativecommons.org/licenses/by/4.0/");

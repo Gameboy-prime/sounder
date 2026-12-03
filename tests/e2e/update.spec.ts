@@ -17,7 +17,16 @@ import { installFakeSpeech } from "./helpers/fake-speech";
 import { waitForOfflineReady } from "./helpers/pwa";
 import { startSwappableServer } from "./helpers/static-server";
 import type { SwappableServer } from "./helpers/static-server";
-import { highlightedLabel, hold, keyLetters, longHold, pauseClock, scanTo, tap, wake } from "./helpers/switch";
+import {
+  highlightedLabel,
+  hold,
+  keyLetters,
+  longHold,
+  pauseClock,
+  scanTo,
+  tap,
+  wake,
+} from "./helpers/switch";
 
 /** Not used by any web server in playwright.config.ts. */
 const PORT = 4179;
@@ -33,7 +42,9 @@ test.afterAll(async () => {
 });
 
 test.describe("Update ready", () => {
-  test("waits in the menu, Cancel keeps it, Update now reloads once and keeps the Message", async ({ page }) => {
+  test("waits in the menu, Cancel keeps it, Update now reloads once and keeps the Message", async ({
+    page,
+  }) => {
     const appUrl = `${server.origin}/sounder/`;
     await installFakeSpeech(page);
     await page.goto(appUrl);
@@ -43,7 +54,9 @@ test.describe("Update ready", () => {
     // worker again on load. This part runs in real time: the worker installs in its own thread.
     server.switchToNextBuild();
     await page.reload();
-    await expect(page.getByTestId("live-region").filter({ hasText: "Update ready in the menu" })).toHaveCount(1, {
+    await expect(
+      page.getByTestId("live-region").filter({ hasText: "Update ready in the menu" }),
+    ).toHaveCount(1, {
       timeout: 30_000,
     });
     expect(server.nextWorkerServed).toBeGreaterThan(0);

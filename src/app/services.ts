@@ -1,26 +1,44 @@
 /**
- * Builds the browser services once: the switch hub, speaker, sound service, settings, the
- * phrases store, the session and the Alarm_Controller. The App shell owns them; screens receive
- * them as dependencies.
+ * Builds the browser services once: the switch hub, speaker, sound service, haptics, the stores
+ * (settings, phrases, vocabulary, welcome choice, lesson progress), the session and the
+ * Alarm_Controller. The App shell owns them; screens receive them as dependencies. The stored
+ * settings are applied to the hub, session, speaker, sound and haptics here, before any screen
+ * can take a press, and again on every change.
  *
  * The Alarm_Controller is built with the real hub and is its only subscriber. Every screen
  * subscribes to `alarm.screenHub`, which forwards switch events only while the Alarm is idle.
  */
 
-import { createBrowserEnvironment, createSwitchHub } from "../input";
-import type { BrowserEnvironment, Clock, Scheduler, SwitchHub } from "../input";
+import { createBrowserEnvironment, createHaptics, createSwitchHub } from "../input";
+import type { BrowserEnvironment, Clock, Haptics, Scheduler, SwitchHub } from "../input";
 import type { WallClock } from "../ui/compose/compose-controller";
 import { createSuggestionService } from "../ui/compose/suggestion-service";
 import type { SuggestionService } from "../ui/compose/suggestion-service";
 import { createAlarmController } from "../ui/alarm";
 import type { AlarmController } from "../ui/alarm";
-import { BLOCKLIST, BUILT_IN_SHORTHAND, loadWordListText } from "../data";
+import { BLOCKLIST, BUILT_IN_SHORTHAND, LESSONS, loadWordListText } from "../data";
 import { createSession } from "../compose";
 import type { Session } from "../compose";
+import { buildTargets } from "../engine";
 import { createBrowserAudioContext, createSoundService, createSpeaker } from "../speech";
 import type { SoundService, Speaker, SpeechSynthesisLike } from "../speech";
-import { createComposeSettingsStore, createOfflineNoteStore, createPhrasesStore, createVocabularyStore } from "../state";
-import type { ComposeSettingsStore, PhrasesStore, VocabularyStore } from "../state";
+import {
+  createLearnProgressStore,
+  createOfflineNoteStore,
+  createPhrasesStore,
+  createSettingsStore,
+  createVocabularyStore,
+  createWelcomeChoiceStore,
+} from "../state";
+import type {
+  LearnProgressStore,
+  LessonLengths,
+  PhrasesStore,
+  SettingsStore,
+  VocabularyStore,
+  WelcomeChoiceStore,
+} from "../state";
+import { createSettingsApplier } from "./apply-settings";
 import { safeSessionStorage, saveCarryOver, takeCarryOver } from "./carry-over";
 import { createPwaStatus } from "./pwa-status";
 import type { PwaAdapter, PwaStatus } from "./pwa-status";
@@ -33,7 +51,7 @@ export interface AppServices {
   readonly scheduler: Scheduler;
   readonly speaker: Speaker;
   readonly sound: SoundService;
-  readonly settings: ComposeSettingsStore;
+  readonly settings: SettingsStore;
   readonly vocabulary: VocabularyStore;
   readonly suggestions: SuggestionService;
   /** One per page: the Message, the log and the per-source timing survive screen changes. */
@@ -46,7 +64,24 @@ export interface AppServices {
   readonly env: BrowserEnvironment;
   /** The Ready_Note, the Update_Item and the service worker behind a PwaAdapter. */
   readonly pwa: PwaStatus;
+  /** Vibration pulses, behind the Pulse_Limiter. */
+  readonly haptics: Haptics;
+  /** True where the device can vibrate; the Sound group shows Vibration only then. */
+  readonly vibrationSupported: boolean;
+  readonly welcomeChoice: WelcomeChoiceStore;
+  readonly learnProgress: LearnProgressStore;
 }
+
+/** How many targets each lesson has, so stored progress can be checked against it. */
+export const LESSON_LENGTHS: LessonLengths = new Map(
+  LESSONS.map((lesson) => [
+    lesson.number,
+    buildTargets(
+      lesson.letters,
+      lesson.practice.map((item) => item.text),
+    ).length,
+  ]),
+);
 
 export interface ServicesOptions {
   /** The service worker adapter. Absent in tests and wherever no worker is registered. */
@@ -82,6 +117,18 @@ export function createServices(options?: ServicesOptions): AppServices {
     isAlarmActive: () => alarm.getSnapshot().active,
     saveCarryOver: () => saveCarryOver(safeSessionStorage(), session.getComposer()),
   });
+  const settings = createSettingsStore();
+  const haptics = createHaptics(env.vibration);
+  // Stored settings reach every service now, before any screen can take a press (Requirement 10.10).
+  const applySettings = createSettingsApplier({ hub, session, speaker, sound, haptics });
+  applySettings(settings.getSettings());
+  settings.subscribe(applySettings);
+  // The screen hub forwards a press only while the Alarm is idle, so no press pulse can reach
+  // the Alarm_Overlay; the flag also silences letter pulses (Requirement 18.7).
+  alarm.screenHub.subscribe((event) => {
+    if (event.type === "down") haptics.pressPulse(event.timestamp);
+  });
+  alarm.subscribe(() => haptics.setAlarmActive(alarm.getSnapshot().active));
   return {
     hub,
     clock: env.clock,
@@ -89,7 +136,7 @@ export function createServices(options?: ServicesOptions): AppServices {
     scheduler: env.scheduler,
     speaker,
     sound,
-    settings: createComposeSettingsStore(),
+    settings,
     vocabulary,
     suggestions: createSuggestionService({
       vocabulary,
@@ -103,6 +150,10 @@ export function createServices(options?: ServicesOptions): AppServices {
     alarm,
     pwa,
     env,
+    haptics,
+    vibrationSupported: env.vibration !== null,
+    welcomeChoice: createWelcomeChoiceStore(),
+    learnProgress: createLearnProgressStore(LESSON_LENGTHS),
   };
 }
 

@@ -8,7 +8,15 @@ const phraseTextArb = fc
   .tuple(
     fc.constantFrom("", " ", "  ", "\t", "\n "),
     fc.oneof(
-      fc.constantFrom("Yes", "No", "Thank you", "I need help", "I am in pain", "Please wait", "I love you"),
+      fc.constantFrom(
+        "Yes",
+        "No",
+        "Thank you",
+        "I need help",
+        "I am in pain",
+        "Please wait",
+        "I love you",
+      ),
       fc.string({ minLength: 1, maxLength: 140 }),
       fc.string({ unit: "grapheme", minLength: 1, maxLength: 40 }),
     ),
@@ -32,7 +40,11 @@ describe("composer log-phrase", () => {
           expect(result.state.tape).toBe(state.tape);
           expect(result.state.log).toHaveLength(state.log.length + 1);
           expect(result.state.log.slice(0, state.log.length)).toEqual(state.log);
-          expect(result.state.log[state.log.length]).toEqual({ text: text.trim(), timestamp, spokenAt });
+          expect(result.state.log[state.log.length]).toEqual({
+            text: text.trim(),
+            timestamp,
+            spokenAt,
+          });
           expect(result.events).toEqual([{ type: "phrase-spoken", text: text.trim() }]);
           expect(result.events.some((e) => e.type === "spoken")).toBe(false);
           // The input state is not changed.

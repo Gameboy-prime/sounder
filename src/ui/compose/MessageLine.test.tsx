@@ -23,7 +23,9 @@ describe("MessageLine", () => {
 
   it("is a labelled region in a box that clips what does not fit", () => {
     render(<MessageLine message="x" />);
-    expect(screen.getByRole("region", { name: "Message" }).getAttribute("data-testid")).toBe("message");
+    expect(screen.getByRole("region", { name: "Message" }).getAttribute("data-testid")).toBe(
+      "message",
+    );
   });
 
   it("scrolls the box to the newest text when the message grows", () => {

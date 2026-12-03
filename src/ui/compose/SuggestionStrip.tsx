@@ -60,9 +60,19 @@ export function SuggestionStrip({ suggestions = [] }: SuggestionStripProps) {
   }, [measured, listKey, rowWidth]);
 
   return (
-    <section aria-label="Suggestions" className="suggestions" data-testid="suggestions" ref={rowRef}>
+    <section
+      aria-label="Suggestions"
+      className="suggestions"
+      data-testid="suggestions"
+      ref={rowRef}
+    >
       {pills.map((pill, i) => (
-        <span key={pill.key} className="suggestions__pill" data-testid="suggestion-pill" hidden={i >= count}>
+        <span
+          key={pill.key}
+          className="suggestions__pill"
+          data-testid="suggestion-pill"
+          hidden={i >= count}
+        >
           {pill.trigger ? (
             <>
               <span className="suggestions__trigger">{pill.trigger}</span>

@@ -108,7 +108,11 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
             />
           </div>
           <div className="phrases__key">
-            <BrassKey pressed={pressStartedAt !== null} activeSource={activeSource} hint={PHRASES_KEY_HINT} />
+            <BrassKey
+              pressed={pressStartedAt !== null}
+              activeSource={activeSource}
+              hint={PHRASES_KEY_HINT}
+            />
           </div>
         </div>
       </div>

@@ -61,6 +61,7 @@
  * own --color-brass is the source.
  */
 :root,
+.theme-telegraph,
 .theme-high-contrast,
 .theme-paper {
   --color-brass-hi: color-mix(in srgb, var(--color-brass) 70%, white);
@@ -81,6 +82,24 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Telegraph theme ─────────────────────────────────────────── */
+/*
+ * The default palette, also as a class so a Swatch can show Telegraph inside another theme.
+ * The App never puts it on <html>: Telegraph there is the absence of the other two classes.
+ */
+
+.theme-telegraph {
+  --color-ink: #12100e;
+  --color-ink-raised: #1d1a16;
+  --color-rule: #3a342c;
+  --color-paper: #f2e8d5;
+  --color-paper-ink: #2a2118;
+  --color-muted: #a89f91;
+  --color-brass: #b8923a;
+  --color-signal: #ffc247;
+  --color-alarm: #d1432f;
 }
 
 /* ── High-contrast theme ─────────────────────────────────────── */
@@ -114,14 +133,24 @@ body {
 
 /* ── Reduced motion ──────────────────────────────────────────── */
 
+/* The system's request applies until the operator chooses Off in Settings (.motion-full). */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not(.motion-full) *,
+  :root:not(.motion-full) *::before,
+  :root:not(.motion-full) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Reduced motion chosen in Settings (or followed from the system), set on <html> by the App. */
+.motion-reduced *,
+.motion-reduced *::before,
+.motion-reduced *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Elements marked by switchTargetProps() in src/input: no scrolling, zooming or text selection on press. */

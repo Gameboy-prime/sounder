@@ -1,27 +1,37 @@
 import { useLayoutEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import "./scan-list.css";
 
 export interface ScanItemView {
   readonly id: string;
   readonly label: string;
-  readonly kind: "phrase" | "action" | "back" | "confirm" | "cancel";
+  readonly kind: "phrase" | "action" | "back" | "confirm" | "cancel" | "setting" | "card";
   /** Reason text when the item is an Unavailable_Item. */
   readonly unavailable?: string;
+  /** A current value, shown on the right in IBM Plex Mono (a Setting_Row). */
+  readonly value?: string;
+  /** One line under the label saying what choosing it does (a card). */
+  readonly description?: string;
 }
 
-interface ScanListProps {
+interface ScanListProps<T extends ScanItemView> {
   /** Id of the visible list title that names the listbox. */
   readonly titleId: string;
-  readonly items: readonly ScanItemView[];
+  readonly items: readonly T[];
   /** The highlighted item. The controller keeps it valid; an out-of-range index highlights nothing. */
   readonly index: number;
   readonly reducedMotion: boolean;
+  /** Extra content inside an item, beside its label (for example a theme Swatch). */
+  readonly renderExtra?: (item: T) => ReactNode;
+  /** Content under an item's label (for example an About section's text). */
+  readonly renderBody?: (item: T) => ReactNode;
 }
 
 /**
  * An in-page scan list for the switch screens: one highlighted item at a time with the
  * Scan_Highlight (a 4 px brass border, a slight scale-up and the pointer mark "▶"), large
- * wrapped text and visible "Unavailable: {reason}" lines.
+ * wrapped text and visible "Unavailable: {reason}" lines. A Setting_Row shows its value on the
+ * right in IBM Plex Mono; a card shows a line under its label.
  *
  * Switch path: the list is driven by the screen's controller, never by pointer or scroll.
  * Tap moves the highlight to the next item and wraps, hold chooses it, long hold goes back.
@@ -34,7 +44,14 @@ interface ScanListProps {
  *
  * It renders what it is given and holds no Morse or timing logic.
  */
-export function ScanList({ titleId, items, index, reducedMotion }: ScanListProps) {
+export function ScanList<T extends ScanItemView>({
+  titleId,
+  items,
+  index,
+  reducedMotion,
+  renderExtra,
+  renderBody,
+}: ScanListProps<T>) {
   const listRef = useRef<HTMLUListElement>(null);
   const highlightedRef = useRef<HTMLLIElement>(null);
 
@@ -92,12 +109,22 @@ export function ScanList({ titleId, items, index, reducedMotion }: ScanListProps
               <span className="scan-item__label" data-testid="scan-item-label">
                 {item.label}
               </span>
+              {item.description !== undefined ? (
+                <span className="scan-item__description">{item.description}</span>
+              ) : null}
+              {renderBody ? renderBody(item) : null}
               {unavailable ? (
                 <span className="scan-item__unavailable" data-testid="scan-item-unavailable">
                   Unavailable: {item.unavailable}
                 </span>
               ) : null}
             </span>
+            {renderExtra ? renderExtra(item) : null}
+            {item.value !== undefined ? (
+              <span className="scan-item__value" data-testid="scan-item-value">
+                {item.value}
+              </span>
+            ) : null}
           </li>
         );
       })}

@@ -12,7 +12,10 @@ import { PREVIEW_ORIGIN, networkUrls, recordRequests, waitForOfflineReady } from
 import { keyLetters, pauseClock, wake } from "./helpers/switch";
 
 test.describe("Offline", () => {
-  test("after the first load, Sounder reloads offline and keys a letter", async ({ page, context }) => {
+  test("after the first load, Sounder reloads offline and keys a letter", async ({
+    page,
+    context,
+  }) => {
     const { requests, failed } = recordRequests(context);
     await installFakeSpeech(page);
 
@@ -46,7 +49,9 @@ test.describe("Offline", () => {
     expect(fonts.length, "at least one font after the reload").toBeGreaterThan(0);
     for (const font of fonts) expect(font.fromServiceWorker(), font.url()).toBe(true);
 
-    const wordList = responses.filter((response) => /\/assets\/word-list-[^/]+\.js$/.test(response.url()));
+    const wordList = responses.filter((response) =>
+      /\/assets\/word-list-[^/]+\.js$/.test(response.url()),
+    );
     expect(wordList.length, "the word-list chunk after the reload").toBeGreaterThan(0);
     for (const chunk of wordList) expect(chunk.fromServiceWorker(), chunk.url()).toBe(true);
 

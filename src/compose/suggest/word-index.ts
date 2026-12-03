@@ -37,7 +37,10 @@ function push(map: Map<string, number[]>, key: string, rank: number): void {
  * `text` is newline-separated words in frequency order. Words not matching WORD_TOKEN after
  * lower-casing, repeats (the first is kept) and blocklisted words are dropped.
  */
-export function createWordIndexBuilder(text: string, blocklist: ReadonlySet<string>): WordIndexBuilder {
+export function createWordIndexBuilder(
+  text: string,
+  blocklist: ReadonlySet<string>,
+): WordIndexBuilder {
   let lines: string[] | null = null;
   let position = 0;
   let finished = false;

@@ -156,9 +156,7 @@ function handleUp(
   if (state.twoSwitch) {
     if (pressResult !== "ignored" && pressResult !== "long-hold") {
       pressResult =
-        event.switchId !== undefined && event.switchId === state.dotSwitchId
-          ? "dot"
-          : "dash";
+        event.switchId !== undefined && event.switchId === state.dotSwitchId ? "dot" : "dash";
     }
   }
 
@@ -318,10 +316,7 @@ interface CommitResult {
   setsContent: boolean;
 }
 
-function commitSequence(
-  sequence: readonly Element[],
-  timestamp: number,
-): CommitResult {
+function commitSequence(sequence: readonly Element[], timestamp: number): CommitResult {
   const decoded = decode([...sequence]);
   const outputs: KeyerOutput[] = [];
   let setsContent = false;

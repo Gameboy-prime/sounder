@@ -1,12 +1,9 @@
 /**
- * Settings screens.
- *
- * Components to implement:
- *   SettingsScreen    — top-level scan list of setting groups
- *   InputSettings     — source (keyboard / pointer / gamepad / blink), keying mode
- *   TimingSettings    — unit, thresholds, pauses, adaptive on/off, reset
- *   VoiceSettings     — voice selector, rate, pitch
- *   SoundSettings     — tone / sounder / off
- *   DisplaySettings   — theme, text scale, reduced motion, high contrast
- *   AboutScreen       — version, licence, medical disclaimer, credits
+ * The Settings_Screen: grouped scan lists for every setting (Input, Timing, Voice, Sound,
+ * Display, Data), the Number_Editor, and the checks that keep the operator from losing the
+ * switch. Pure navigation in settings-nav.ts and settings-views.ts; wiring in
+ * settings-controller.ts; rendering in SettingsScreen.tsx.
  */
+
+export { SettingsScreen } from "./SettingsScreen";
+export type { SettingsControllerDeps } from "./settings-controller";

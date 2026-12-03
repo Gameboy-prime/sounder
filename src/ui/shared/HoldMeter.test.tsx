@@ -11,31 +11,69 @@ const timing = effectiveTiming(defaultTimingConfig("keyboard"), null);
 
 describe("HoldMeter", () => {
   it("has three labelled zones", () => {
-    const { container } = render(<HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />);
-    expect([...container.querySelectorAll(".hold-meter__zone")].map((z) => z.textContent)).toEqual(["Dot", "Dash", "Menu"]);
+    const { container } = render(
+      <HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />,
+    );
+    expect([...container.querySelectorAll(".hold-meter__zone")].map((z) => z.textContent)).toEqual([
+      "Dot",
+      "Dash",
+      "Menu",
+    ]);
     expect(screen.getByTestId("hold-zone").textContent).toBe("Ready");
   });
 
   it("names the current zone as text", () => {
-    const { rerender } = render(<HoldMeter timing={timing} pressStartedAt={0} now={100} reducedMotion={false} />);
+    const { rerender } = render(
+      <HoldMeter timing={timing} pressStartedAt={0} now={100} reducedMotion={false} />,
+    );
     expect(screen.getByTestId("hold-zone").textContent).toBe("Dot");
-    rerender(<HoldMeter timing={timing} pressStartedAt={0} now={timing.dotDashThresholdMs + 10} reducedMotion={false} />);
+    rerender(
+      <HoldMeter
+        timing={timing}
+        pressStartedAt={0}
+        now={timing.dotDashThresholdMs + 10}
+        reducedMotion={false}
+      />,
+    );
     expect(screen.getByTestId("hold-zone").textContent).toBe("Dash");
-    rerender(<HoldMeter timing={timing} pressStartedAt={0} now={timing.longHoldThresholdMs + 10} reducedMotion={false} />);
+    rerender(
+      <HoldMeter
+        timing={timing}
+        pressStartedAt={0}
+        now={timing.longHoldThresholdMs + 10}
+        reducedMotion={false}
+      />,
+    );
     expect(screen.getByTestId("hold-zone").textContent).toBe("Menu");
   });
 
   it("moves the zone boundaries when the timing changes", () => {
-    const slower = { ...timing, dotDashThresholdMs: timing.dotDashThresholdMs * 1.5, longHoldThresholdMs: timing.longHoldThresholdMs * 1.5 };
-    const { container, rerender } = render(<HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />);
-    const dashLeft = () => container.querySelector('[data-zone-name="dash"]')?.getAttribute("style") ?? "";
+    const slower = {
+      ...timing,
+      dotDashThresholdMs: timing.dotDashThresholdMs * 1.5,
+      longHoldThresholdMs: timing.longHoldThresholdMs * 1.5,
+    };
+    const { container, rerender } = render(
+      <HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />,
+    );
+    const dashLeft = () =>
+      container.querySelector('[data-zone-name="dash"]')?.getAttribute("style") ?? "";
     const before = dashLeft();
-    rerender(<HoldMeter timing={{ ...slower, longHoldThresholdMs: timing.longHoldThresholdMs }} pressStartedAt={null} now={0} reducedMotion={false} />);
+    rerender(
+      <HoldMeter
+        timing={{ ...slower, longHoldThresholdMs: timing.longHoldThresholdMs }}
+        pressStartedAt={null}
+        now={0}
+        reducedMotion={false}
+      />,
+    );
     expect(dashLeft()).not.toBe(before);
   });
 
   it("fills in whole zones under reduced motion", () => {
-    const { container } = render(<HoldMeter timing={timing} pressStartedAt={0} now={50} reducedMotion />);
+    const { container } = render(
+      <HoldMeter timing={timing} pressStartedAt={0} now={50} reducedMotion />,
+    );
     const fill = container.querySelector(".hold-meter__fill")?.getAttribute("style") ?? "";
     const dash = container.querySelector('[data-zone-name="dash"]')?.getAttribute("style") ?? "";
     const dashLeft = /left: ([\d.]+%)/.exec(dash)?.[1];
@@ -45,11 +83,27 @@ describe("HoldMeter", () => {
   it("uses another screen's zone names in the labels, the zone text and the meter value", () => {
     const zoneNames = { dot: "Next", dash: "Choose", menu: "Back" } as const;
     const { container, rerender } = render(
-      <HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} zoneNames={zoneNames} />,
+      <HoldMeter
+        timing={timing}
+        pressStartedAt={null}
+        now={0}
+        reducedMotion={false}
+        zoneNames={zoneNames}
+      />,
     );
-    expect([...container.querySelectorAll(".hold-meter__zone")].map((z) => z.textContent)).toEqual(["Next", "Choose", "Back"]);
+    expect([...container.querySelectorAll(".hold-meter__zone")].map((z) => z.textContent)).toEqual([
+      "Next",
+      "Choose",
+      "Back",
+    ]);
     rerender(
-      <HoldMeter timing={timing} pressStartedAt={0} now={timing.longHoldThresholdMs + 10} reducedMotion={false} zoneNames={zoneNames} />,
+      <HoldMeter
+        timing={timing}
+        pressStartedAt={0}
+        now={timing.longHoldThresholdMs + 10}
+        reducedMotion={false}
+        zoneNames={zoneNames}
+      />,
     );
     expect(screen.getByTestId("hold-zone").textContent).toBe("Back");
     expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe("Back zone");
@@ -63,18 +117,27 @@ describe("HoldMeter design", () => {
   });
 
   it("moves the zone widths and ticks together when the timing changes", () => {
-    const { rerender } = render(<HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />);
+    const { rerender } = render(
+      <HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />,
+    );
     const ticks = () => screen.getAllByTestId("meter-tick").map((t) => t.getAttribute("style"));
     const before = ticks();
     rerender(
-      <HoldMeter timing={{ ...timing, dotDashThresholdMs: timing.dotDashThresholdMs * 1.4 }} pressStartedAt={null} now={0} reducedMotion={false} />,
+      <HoldMeter
+        timing={{ ...timing, dotDashThresholdMs: timing.dotDashThresholdMs * 1.4 }}
+        pressStartedAt={null}
+        now={0}
+        reducedMotion={false}
+      />,
     );
     expect(ticks()).not.toEqual(before);
   });
 
   it("keeps the full zone name for screen readers when a zone is too narrow to show it", () => {
     const narrow = { ...timing, dotDashThresholdMs: 20 };
-    const { container } = render(<HoldMeter timing={narrow} pressStartedAt={null} now={0} reducedMotion={false} />);
+    const { container } = render(
+      <HoldMeter timing={narrow} pressStartedAt={null} now={0} reducedMotion={false} />,
+    );
     const dot = container.querySelector('[data-zone-name="dot"]');
     expect(dot?.querySelector('[aria-hidden="true"]')?.textContent).toBe("D");
     expect(dot?.querySelector(".sr-only")?.textContent).toBe("Dot");
@@ -87,7 +150,14 @@ describe("HoldMeter design", () => {
   });
 
   it("reads out the zone for screen readers", () => {
-    render(<HoldMeter timing={timing} pressStartedAt={0} now={timing.dotDashThresholdMs + 10} reducedMotion={false} />);
+    render(
+      <HoldMeter
+        timing={timing}
+        pressStartedAt={0}
+        now={timing.dotDashThresholdMs + 10}
+        reducedMotion={false}
+      />,
+    );
     expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe("Dash zone");
   });
 });

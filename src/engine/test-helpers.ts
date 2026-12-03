@@ -31,10 +31,7 @@ export const JITTER = 0.15;
 export const operatorArb: fc.Arbitrary<Operator> = fc
   .record({
     d: fc.double({ min: 60, max: 600, noNaN: true }),
-    ratio: fc.oneof(
-      fc.double({ min: 2.2, max: 4.5, noNaN: true }),
-      fc.constantFrom(2.2, 4.5),
-    ),
+    ratio: fc.oneof(fc.double({ min: 2.2, max: 4.5, noNaN: true }), fc.constantFrom(2.2, 4.5)),
     startFraction: fc.double({ min: 0, max: 1, noNaN: true }),
   })
   .map(({ d, ratio, startFraction }) => {
@@ -50,13 +47,10 @@ export const operatorArb: fc.Arbitrary<Operator> = fc
  * every dash 15 percent short) are what the properties must survive.
  */
 export const noiseArb = (length: number): fc.Arbitrary<number[]> =>
-  fc.array(
-    fc.oneof(
-      fc.double({ min: -1, max: 1, noNaN: true }),
-      fc.constantFrom(-1, 1),
-    ),
-    { minLength: length, maxLength: length },
-  );
+  fc.array(fc.oneof(fc.double({ min: -1, max: 1, noNaN: true }), fc.constantFrom(-1, 1)), {
+    minLength: length,
+    maxLength: length,
+  });
 
 export interface Cursor {
   /** A press of the given ideal length, jittered by up to 15 percent. */

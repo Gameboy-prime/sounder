@@ -22,13 +22,21 @@ describe("composer events", () => {
   // Feature: compose-screen, Property 12: Rejected sequences are recorded, never applied
   it("Property 12: rejected sequences are recorded and never applied", () => {
     fc.assert(
-      fc.property(stateArb, fc.array(elementArb, { minLength: 1, maxLength: 9 }), fc.nat(), (state, sequence, timestamp) => {
-        const result = composerReduce(state, { type: "rejected", sequence, timestamp });
-        expect(result.state.message).toBe(state.message);
-        expect(result.state.log).toEqual(state.log);
-        expect(result.state.tape).toEqual([...state.tape, { kind: "rejected", sequence, timestamp }]);
-        expect(result.events).toEqual([]);
-      }),
+      fc.property(
+        stateArb,
+        fc.array(elementArb, { minLength: 1, maxLength: 9 }),
+        fc.nat(),
+        (state, sequence, timestamp) => {
+          const result = composerReduce(state, { type: "rejected", sequence, timestamp });
+          expect(result.state.message).toBe(state.message);
+          expect(result.state.log).toEqual(state.log);
+          expect(result.state.tape).toEqual([
+            ...state.tape,
+            { kind: "rejected", sequence, timestamp },
+          ]);
+          expect(result.events).toEqual([]);
+        },
+      ),
       { numRuns: 200 },
     );
   });

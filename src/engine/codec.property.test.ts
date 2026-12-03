@@ -16,7 +16,7 @@ const supportedString = (includeSpace = false) =>
       fc.constantFrom(...(includeSpace ? SUPPORTED_CHARS_WITH_SPACE : SUPPORTED_CHARS_ARRAY)),
       { minLength: 1, maxLength: 20 },
     )
-    .map(chars => chars.join(""));
+    .map((chars) => chars.join(""));
 
 // ---------------------------------------------------------------------------
 // Property 1: Round trip
@@ -95,19 +95,13 @@ describe("Property 2: No collisions in the code table", () => {
     // Feature: morse-engine, Property 2: No collisions in the code table
     fc.assert(
       fc.property(fc.constant(null), () => {
-        const characterSequences = [...SUPPORTED_CHARS_ARRAY].map(ch => {
+        const characterSequences = [...SUPPORTED_CHARS_ARRAY].map((ch) => {
           const seqs = encode(ch);
           expect(seqs).toHaveLength(1);
-          return seqs[0].map(e => (e === "dot" ? "." : "-")).join("");
+          return seqs[0].map((e) => (e === "dot" ? "." : "-")).join("");
         });
 
-        const commandSequences = [
-          "..--",
-          ".-.-",
-          "---.",
-          ".-.-.",
-          "...---...",
-        ];
+        const commandSequences = ["..--", ".-.-", "---.", ".-.-.", "...---..."];
 
         const all = [...characterSequences, ...commandSequences];
         const unique = new Set(all);
@@ -124,9 +118,9 @@ describe("Property 2: No collisions in the code table", () => {
     fc.assert(
       fc.property(fc.constant(null), () => {
         const characterSequences = new Set(
-          [...SUPPORTED_CHARS_ARRAY].map(ch => {
+          [...SUPPORTED_CHARS_ARRAY].map((ch) => {
             const seqs = encode(ch);
-            return seqs[0].map(e => (e === "dot" ? "." : "-")).join("");
+            return seqs[0].map((e) => (e === "dot" ? "." : "-")).join("");
           }),
         );
 

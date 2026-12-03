@@ -27,13 +27,23 @@ import { memoryStorage } from "./test-helpers";
 const whitespace = fc.constantFrom(" ", "  ", "\t", "\n", "\u00a0", "\u3000", "");
 
 const caseVariant = fc
-  .tuple(fc.constantFrom(...DEFAULT_PHRASES), fc.array(fc.boolean(), { minLength: 20, maxLength: 20 }))
+  .tuple(
+    fc.constantFrom(...DEFAULT_PHRASES),
+    fc.array(fc.boolean(), { minLength: 20, maxLength: 20 }),
+  )
   .map(([text, flips]) =>
-    [...text].map((ch, i) => (flips[i % flips.length] ? ch.toUpperCase() : ch.toLowerCase())).join(""),
+    [...text]
+      .map((ch, i) => (flips[i % flips.length] ? ch.toUpperCase() : ch.toLowerCase()))
+      .join(""),
   );
 
 const padded = fc
-  .tuple(whitespace, fc.oneof(fc.constantFrom(...DEFAULT_PHRASES), fc.string({ maxLength: 20 })), whitespace, whitespace)
+  .tuple(
+    whitespace,
+    fc.oneof(fc.constantFrom(...DEFAULT_PHRASES), fc.string({ maxLength: 20 })),
+    whitespace,
+    whitespace,
+  )
   .map(([before, text, inner, after]) => `${before}${text.replace(/ /g, ` ${inner}`)}${after}`);
 
 const longText = fc.string({ minLength: 100, maxLength: 140 });
@@ -61,7 +71,11 @@ type Op =
   | { readonly type: "move"; readonly index: number }
   | { readonly type: "delete"; readonly index: number };
 
-const position = fc.oneof(fc.integer({ min: -3, max: 35 }), fc.integer(), fc.constantFrom(0.5, Number.NaN, Infinity));
+const position = fc.oneof(
+  fc.integer({ min: -3, max: 35 }),
+  fc.integer(),
+  fc.constantFrom(0.5, Number.NaN, Infinity),
+);
 
 const op: fc.Arbitrary<Op> = fc.oneof(
   phraseText.map((text): Op => ({ type: "add", text })),
@@ -100,17 +114,21 @@ describe("Phrase_Ops properties", () => {
   // Feature: phrases-and-alarm, Property 1: Phrase lists stay valid under any operations
   it("Property 1: lists stay valid and inputs unchanged under any operations", () => {
     fc.assert(
-      fc.property(fc.oneof(validList, fc.constant(DEFAULT_PHRASES)), fc.array(op, { maxLength: 60 }), (start, ops) => {
-        expectValid(start);
-        let list = start;
-        for (const o of ops) {
-          const before = [...list];
-          const next = apply(list, o).list;
-          expect(list).toEqual(before);
-          expectValid(next);
-          list = next;
-        }
-      }),
+      fc.property(
+        fc.oneof(validList, fc.constant(DEFAULT_PHRASES)),
+        fc.array(op, { maxLength: 60 }),
+        (start, ops) => {
+          expectValid(start);
+          let list = start;
+          for (const o of ops) {
+            const before = [...list];
+            const next = apply(list, o).list;
+            expect(list).toEqual(before);
+            expectValid(next);
+            list = next;
+          }
+        },
+      ),
       { numRuns: 300 },
     );
   });
@@ -147,7 +165,8 @@ describe("Phrase_Ops properties", () => {
       if (trimmed.length === 0) return "empty";
       const norm = trimmed.split(/\s+/).join(" ");
       const key = norm.toLowerCase();
-      for (const p of list) if (p.trim().split(/\s+/).join(" ").toLowerCase() === key) return "duplicate";
+      for (const p of list)
+        if (p.trim().split(/\s+/).join(" ").toLowerCase() === key) return "duplicate";
       if (norm.length > 120) return "too-long";
       if (list.length >= 30) return "full";
       return null;
@@ -195,12 +214,18 @@ describe("Phrase_Ops properties", () => {
     // Feature: phrases-and-alarm, Property 4: Move up is an adjacent swap
     fc.assert(
       fc.property(
-        validList.filter((l) => l.length >= 2).chain((list) => fc.tuple(fc.constant(list), fc.integer({ min: 1, max: list.length - 1 }))),
+        validList
+          .filter((l) => l.length >= 2)
+          .chain((list) =>
+            fc.tuple(fc.constant(list), fc.integer({ min: 1, max: list.length - 1 })),
+          ),
         ([list, i]) => {
           const result = movePhraseUp(list, i);
           expect(result[i - 1]).toBe(list[i]);
           expect(result[i]).toBe(list[i - 1]);
-          expect(result.filter((_, j) => j !== i && j !== i - 1)).toEqual(list.filter((_, j) => j !== i && j !== i - 1));
+          expect(result.filter((_, j) => j !== i && j !== i - 1)).toEqual(
+            list.filter((_, j) => j !== i && j !== i - 1),
+          );
         },
       ),
       { numRuns: 200 },
@@ -211,7 +236,11 @@ describe("Phrase_Ops properties", () => {
   it("Property 5: delete removes one entry and keeps the order", () => {
     fc.assert(
       fc.property(
-        validList.filter((l) => l.length >= 1).chain((list) => fc.tuple(fc.constant(list), fc.integer({ min: 0, max: list.length - 1 }))),
+        validList
+          .filter((l) => l.length >= 1)
+          .chain((list) =>
+            fc.tuple(fc.constant(list), fc.integer({ min: 0, max: list.length - 1 })),
+          ),
         ([list, i]) => {
           const before = [...list];
           expect(deletePhrase(list, i)).toEqual(list.slice(0, i).concat(list.slice(i + 1)));

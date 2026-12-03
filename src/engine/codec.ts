@@ -26,29 +26,29 @@ import type { Element, CommandCode, DecodeResult } from "./types.js";
  */
 const TABLE_ENTRIES: ReadonlyArray<readonly [string, string | CommandCode]> = [
   // Letters (26)
-  [".-",   "A"],
+  [".-", "A"],
   ["-...", "B"],
   ["-.-.", "C"],
-  ["-..",  "D"],
-  [".",    "E"],
+  ["-..", "D"],
+  [".", "E"],
   ["..-.", "F"],
-  ["--.",  "G"],
+  ["--.", "G"],
   ["....", "H"],
-  ["..",   "I"],
+  ["..", "I"],
   [".---", "J"],
-  ["-.-",  "K"],
+  ["-.-", "K"],
   [".-..", "L"],
-  ["--",   "M"],
-  ["-.",   "N"],
-  ["---",  "O"],
+  ["--", "M"],
+  ["-.", "N"],
+  ["---", "O"],
   [".--.", "P"],
   ["--.-", "Q"],
-  [".-.",  "R"],
-  ["...",  "S"],
-  ["-",    "T"],
-  ["..-",  "U"],
+  [".-.", "R"],
+  ["...", "S"],
+  ["-", "T"],
+  ["..-", "U"],
   ["...-", "V"],
-  [".--",  "W"],
+  [".--", "W"],
   ["-..-", "X"],
   ["-.--", "Y"],
   ["--..", "Z"],
@@ -64,28 +64,28 @@ const TABLE_ENTRIES: ReadonlyArray<readonly [string, string | CommandCode]> = [
   ["----.", "9"],
   ["-----", "0"],
   // Punctuation (16): . , ? ' ! / ( ) & : ; = - _ " @
-  [".-.-.-",  "."],
-  ["--..--",  ","],
-  ["..--..",  "?"],
-  [".----.",  "'"],
-  ["-.-.--",  "!"],
-  ["-..-.",   "/"],
-  ["-.--.",   "("],
-  ["-.--.-",  ")"],
-  [".-...",   "&"],
-  ["---...",  ":"],
-  ["-.-.-.",  ";"],
-  ["-...-",   "="],
-  ["-....-",  "-"],
-  ["..--.-",  "_"],
-  [".-..-.",  "\""],
-  [".--.-.",  "@"],
+  [".-.-.-", "."],
+  ["--..--", ","],
+  ["..--..", "?"],
+  [".----.", "'"],
+  ["-.-.--", "!"],
+  ["-..-.", "/"],
+  ["-.--.", "("],
+  ["-.--.-", ")"],
+  [".-...", "&"],
+  ["---...", ":"],
+  ["-.-.-.", ";"],
+  ["-...-", "="],
+  ["-....-", "-"],
+  ["..--.-", "_"],
+  [".-..-.", '"'],
+  [".--.-.", "@"],
   // Command codes (5) — sequences unused in standard English Morse
-  ["..--",        "cmd:space"       as CommandCode],
-  [".-.-",        "cmd:delete-char" as CommandCode],
-  ["---.",        "cmd:delete-word" as CommandCode],
-  [".-.-.",       "cmd:speak"       as CommandCode],
-  ["...---...",   "cmd:alarm"       as CommandCode],
+  ["..--", "cmd:space" as CommandCode],
+  [".-.-", "cmd:delete-char" as CommandCode],
+  ["---.", "cmd:delete-word" as CommandCode],
+  [".-.-.", "cmd:speak" as CommandCode],
+  ["...---...", "cmd:alarm" as CommandCode],
 ];
 
 // ---------------------------------------------------------------------------
@@ -158,7 +158,7 @@ export function encode(text: string): Element[][] {
  */
 export function decode(sequence: Element[]): DecodeResult {
   if (sequence.length === 0) return { kind: "no-match" };
-  const key = sequence.map(e => (e === "dot" ? "." : "-")).join("");
+  const key = sequence.map((e) => (e === "dot" ? "." : "-")).join("");
   const value = FORWARD_TABLE.get(key);
   if (value === undefined) return { kind: "no-match" };
   if (isCommandCode(value)) return { kind: "command", value };
@@ -174,5 +174,5 @@ function isCommandCode(value: string | CommandCode): value is CommandCode {
 }
 
 function seqStringToElements(seq: string): Element[] {
-  return seq.split("").map(c => (c === "." ? "dot" : "dash") as Element);
+  return seq.split("").map((c) => (c === "." ? "dot" : "dash") as Element);
 }

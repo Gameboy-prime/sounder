@@ -1,11 +1,4 @@
-import type {
-  Clock,
-  EventTarget_,
-  KeyboardConfig,
-  Sink,
-  SwitchId,
-  SwitchingMode,
-} from "./types";
+import type { Clock, EventTarget_, KeyboardConfig, Sink, SwitchId, SwitchingMode } from "./types";
 import { defaultKeyboardConfig } from "./types";
 
 export interface KeyboardSource {

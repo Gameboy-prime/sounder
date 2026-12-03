@@ -4,7 +4,13 @@
 
 import { createSession } from "../../compose";
 import type { Session } from "../../compose";
-import type { DocumentTarget, EventTarget_, SwitchEvent, SwitchId, SwitchSource } from "../../input";
+import type {
+  DocumentTarget,
+  EventTarget_,
+  SwitchEvent,
+  SwitchId,
+  SwitchSource,
+} from "../../input";
 import { createFakeSpeaker } from "../../speech";
 import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
@@ -40,7 +46,9 @@ export function createFakeTarget(): FakeTarget {
     },
     removeEventListener(type, listener, options) {
       const capture = options?.capture === true;
-      registered = registered.filter((r) => !(r.type === type && r.listener === listener && r.capture === capture));
+      registered = registered.filter(
+        (r) => !(r.type === type && r.listener === listener && r.capture === capture),
+      );
     },
     dispatch(type) {
       const event = { type };
@@ -81,14 +89,31 @@ export function createAlarmRig(options?: { speechAvailable?: boolean; start?: bo
   const session = createSession();
   const windowTarget = createFakeTarget();
   const documentTarget = createFakeTarget();
-  const deps: AlarmControllerDeps = { hub, windowTarget, documentTarget, clock, scheduler, sound, speaker, session };
+  const deps: AlarmControllerDeps = {
+    hub,
+    windowTarget,
+    documentTarget,
+    clock,
+    scheduler,
+    sound,
+    speaker,
+    session,
+  };
   const controller = createAlarmController(deps);
   const screenEvents: SwitchEvent[] = [];
   controller.screenHub.subscribe((event) => void screenEvents.push(event));
   if (options?.start ?? true) controller.start();
 
-  function event(type: "down" | "up", opts?: { source?: SwitchSource; switchId?: SwitchId }): SwitchEvent {
-    return { type, switchId: opts?.switchId ?? "primary", source: opts?.source ?? "keyboard", timestamp: clock.now() };
+  function event(
+    type: "down" | "up",
+    opts?: { source?: SwitchSource; switchId?: SwitchId },
+  ): SwitchEvent {
+    return {
+      type,
+      switchId: opts?.switchId ?? "primary",
+      source: opts?.source ?? "keyboard",
+      timestamp: clock.now(),
+    };
   }
 
   return {

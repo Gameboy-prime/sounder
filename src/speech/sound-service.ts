@@ -15,7 +15,13 @@
  * screen's visual cues never depend on this module.
  */
 
-import { ALARM_GAIN, ALARM_RAMP_SECONDS, ALARM_STOP_SECONDS, renderAlarmCycle } from "./alarm-sound";
+import {
+  ALARM_GAIN,
+  ALARM_RAMP_SECONDS,
+  ALARM_STOP_SECONDS,
+  renderAlarmCycle,
+} from "./alarm-sound";
+import { CUE_PATTERNS } from "./cue-patterns";
 import type {
   AlarmSoundStatus,
   AudioContextLike,
@@ -27,45 +33,26 @@ import type {
   SoundService,
 } from "./types";
 
+export { CUE_PATTERNS } from "./cue-patterns";
+
 export const SIDETONE_HZ = 620;
 export const ENVELOPE_SECONDS = 0.005;
 const SIDETONE_LEVEL = 0.16;
 const CUE_LEVEL = 0.07;
+const SOUNDER_LEVEL = 0.14;
+/** How long the tone sample sounds, and how long after the click the sounder sample clacks. */
+const SAMPLE_SECONDS = 0.15;
 /** The alarm source is stopped this long after the stop ramp begins (within 50 ms, Requirement 19.1). */
 export const ALARM_STOP_AFTER_SECONDS = 0.02;
 /** Used when a context does not report its sample rate. */
 const FALLBACK_SAMPLE_RATE = 44100;
 
-interface Note {
-  readonly hz: number;
-  /** Seconds after the cue starts. */
-  readonly at: number;
-  readonly duration: number;
-}
-
-/** Distinct pitch patterns, so the cues can be told apart by ear. */
-export const CUE_PATTERNS: Readonly<Record<CueName, readonly Note[]>> = {
-  "letter-committed": [{ hz: 880, at: 0, duration: 0.07 }],
-  rejected: [
-    { hz: 220, at: 0, duration: 0.08 },
-    { hz: 165, at: 0.1, duration: 0.12 },
-  ],
-  "menu-opened": [
-    { hz: 523, at: 0, duration: 0.07 },
-    { hz: 784, at: 0.09, duration: 0.09 },
-  ],
-  "item-chosen": [
-    { hz: 659, at: 0, duration: 0.06 },
-    { hz: 659, at: 0.09, duration: 0.06 },
-    { hz: 988, at: 0.18, duration: 0.08 },
-  ],
-};
-
 export function createSoundService(factory: () => AudioContextLike | null): SoundService {
   let mode: SoundMode = "tone";
+  let volume = 1;
   let context: AudioContextLike | null = null;
   let tried = false;
-  let sidetone: { osc: OscillatorLike; gain: GainLike } | null = null;
+  let sidetone: { osc: OscillatorLike; gain: GainLike; level: number } | null = null;
 
   /** True from startAlarm until stopAlarm, whether or not the sound could be started. */
   let alarmOn = false;
@@ -118,7 +105,13 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
   }
 
   /** One short enveloped note. */
-  function blip(hz: number, startOffset: number, duration: number, level: number, type: string): void {
+  function blip(
+    hz: number,
+    startOffset: number,
+    duration: number,
+    level: number,
+    type: string,
+  ): void {
     const ctx = getContext();
     if (!ctx) return;
     try {
@@ -142,7 +135,9 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
 
   function cue(name: CueName): void {
     if (mode === "off" || alarmOn) return;
-    for (const note of CUE_PATTERNS[name]) blip(note.hz, note.at, note.duration, CUE_LEVEL, "sine");
+    for (const note of CUE_PATTERNS[name]) {
+      blip(note.hz, note.at, note.duration, CUE_LEVEL * volume, "sine");
+    }
   }
 
   function stopSidetone(): void {
@@ -153,7 +148,7 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     try {
       const now = ctx.currentTime;
       current.gain.gain.cancelScheduledValues(now);
-      current.gain.gain.setValueAtTime(SIDETONE_LEVEL, now);
+      current.gain.gain.setValueAtTime(current.level, now);
       current.gain.gain.linearRampToValueAtTime(0, now + ENVELOPE_SECONDS);
       current.osc.stop(now + ENVELOPE_SECONDS + 0.005);
     } catch {
@@ -180,7 +175,8 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     let source: BufferSourceLike | null = null;
     try {
       resumeIfSuspended(ctx);
-      const rate = ctx.sampleRate !== undefined && ctx.sampleRate > 0 ? ctx.sampleRate : FALLBACK_SAMPLE_RATE;
+      const rate =
+        ctx.sampleRate !== undefined && ctx.sampleRate > 0 ? ctx.sampleRate : FALLBACK_SAMPLE_RATE;
       const samples = cycleFor(rate);
       const buffer = ctx.createBuffer(1, samples.length, rate);
       if (buffer.copyToChannel) buffer.copyToChannel(samples, 0);
@@ -246,16 +242,17 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
+        const level = SIDETONE_LEVEL * volume;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(SIDETONE_HZ, now);
         gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(SIDETONE_LEVEL, now + ENVELOPE_SECONDS);
+        gain.gain.linearRampToValueAtTime(level, now + ENVELOPE_SECONDS);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        sidetone = { osc, gain };
+        sidetone = { osc, gain, level };
       } catch {
         sidetone = null;
       }
@@ -263,16 +260,27 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     stopSidetone,
     playSounderDown() {
       if (mode !== "sounder" || alarmOn) return;
-      blip(1800, 0, 0.018, 0.14, "square");
+      blip(1800, 0, 0.018, SOUNDER_LEVEL * volume, "square");
     },
     playSounderUp() {
       if (mode !== "sounder" || alarmOn) return;
-      blip(420, 0, 0.04, 0.14, "square");
+      blip(420, 0, 0.04, SOUNDER_LEVEL * volume, "square");
     },
     playLetterCommitted: () => cue("letter-committed"),
     playRejected: () => cue("rejected"),
     playMenuOpened: () => cue("menu-opened"),
     playItemChosen: () => cue("item-chosen"),
+    setVolume(next) {
+      volume = Math.min(1, Math.max(0, next));
+    },
+    playSample(sample) {
+      if (alarmOn) return;
+      if (sample === "tone") blip(SIDETONE_HZ, 0, SAMPLE_SECONDS, SIDETONE_LEVEL * volume, "sine");
+      if (sample === "sounder") {
+        blip(1800, 0, 0.018, SOUNDER_LEVEL * volume, "square");
+        blip(420, SAMPLE_SECONDS, 0.04, SOUNDER_LEVEL * volume, "square");
+      }
+    },
     startAlarm,
     stopAlarm,
     alarmStatus: () => alarmStatus,

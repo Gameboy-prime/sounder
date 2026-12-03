@@ -1,3 +1,4 @@
+import type { VibrationApi } from "./haptics";
 import type {
   Clock,
   DocumentTarget,
@@ -14,6 +15,8 @@ export interface BrowserEnvironment {
   documentTarget: DocumentTarget;
   gamepadEventTarget: EventTarget_;
   gamepadProvider: GamepadProvider;
+  /** Null where the device has no Vibration API. */
+  vibration: VibrationApi | null;
 }
 
 /**
@@ -31,8 +34,7 @@ export function createBrowserEnvironment(): BrowserEnvironment {
   };
 
   const windowTarget: EventTarget_ = {
-    addEventListener: (type, listener, options) =>
-      window.addEventListener(type, listener, options),
+    addEventListener: (type, listener, options) => window.addEventListener(type, listener, options),
     removeEventListener: (type, listener, options) =>
       window.removeEventListener(type, listener, options),
   };
@@ -67,5 +69,26 @@ export function createBrowserEnvironment(): BrowserEnvironment {
     documentTarget,
     gamepadEventTarget: windowTarget,
     gamepadProvider,
+    vibration: browserVibration(),
+  };
+}
+
+interface NavigatorWithVibrate {
+  vibrate?: (pattern: number) => boolean;
+}
+
+/** The browser's Vibration API, or null where the device has none (the Sound group then hides Vibration). */
+function browserVibration(): VibrationApi | null {
+  if (typeof navigator === "undefined") return null;
+  const nav = navigator as NavigatorWithVibrate;
+  if (typeof nav.vibrate !== "function") return null;
+  return {
+    vibrate(ms) {
+      try {
+        nav.vibrate?.call(nav, ms);
+      } catch {
+        // A browser may refuse vibration before a user gesture; the screen and sound feedback still show.
+      }
+    },
   };
 }

@@ -39,7 +39,10 @@ export interface VocabularyStore {
   getView(): VocabularyView;
   learnFromSpoken(text: string): void;
   clearLearned(): void;
-  addShorthand(key: string, expansion: string): { ok: true } | { ok: false; error: ShorthandFormatError };
+  addShorthand(
+    key: string,
+    expansion: string,
+  ): { ok: true } | { ok: false; error: ShorthandFormatError };
   removeShorthand(key: string): void;
   listShorthand(): readonly (readonly [string, string])[];
   subscribe(listener: () => void): () => void;
@@ -82,7 +85,10 @@ function resolveStorage(storage: Storage | null | undefined): Storage | null {
 }
 
 /** Builds the store. Pass `storage` to use something other than localStorage, or null for memory only. */
-export function createVocabularyStore(storage?: Storage | null, limits: VocabularyLimits = DEFAULT_LIMITS): VocabularyStore {
+export function createVocabularyStore(
+  storage?: Storage | null,
+  limits: VocabularyLimits = DEFAULT_LIMITS,
+): VocabularyStore {
   const resolved = resolveStorage(storage);
   const sanitise = (value: unknown) => serialiseVocabulary(sanitiseVocabulary(value, limits));
 
@@ -90,8 +96,15 @@ export function createVocabularyStore(storage?: Storage | null, limits: Vocabula
     persist((): VocabularyData => serialiseVocabulary(EMPTY_VOCABULARY), {
       name: VOCABULARY_KEY,
       version: VOCABULARY_VERSION,
-      storage: resolved ? createJSONStorage<VocabularyData>(() => safeStorage(resolved)) : undefined,
-      partialize: (state) => ({ words: state.words, pairs: state.pairs, shorthand: state.shorthand, tick: state.tick }),
+      storage: resolved
+        ? createJSONStorage<VocabularyData>(() => safeStorage(resolved))
+        : undefined,
+      partialize: (state) => ({
+        words: state.words,
+        pairs: state.pairs,
+        shorthand: state.shorthand,
+        tick: state.tick,
+      }),
       // Version 1 is the first shape. A later shape change adds its step here, before sanitising.
       migrate: (persisted) => sanitise(persisted),
       merge: (persisted) => sanitise(persisted),

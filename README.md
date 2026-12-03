@@ -28,6 +28,16 @@ Dedicated communication devices are expensive and slow to obtain. Sounder runs i
 
 These images were taken before the suggestion strip was added, so Compose now also shows up to three suggestions under the message. Regenerate them with `npm run screenshots`, which drives the app with Space keydown and keyup only.
 
+Settings, About, Welcome choices and Learn, in the Telegraph theme at 360 × 640. The same states in the High contrast and Paper themes, and at 390 × 844 and 1280 × 800, are in `docs/screenshots/` (`<state>-<theme>-<size>.png`).
+
+| Welcome choices | Settings | Timing | Number editor |
+|---|---|---|---|
+| ![Welcome choices](docs/screenshots/welcome-choices-telegraph-360x640.png) | ![Settings groups](docs/screenshots/settings-groups-telegraph-360x640.png) | ![Timing group](docs/screenshots/settings-timing-telegraph-360x640.png) | ![Unit on its ruler](docs/screenshots/settings-unit-editor-telegraph-360x640.png) |
+
+| Theme swatches | About | A lesson | Lessons, one stamped |
+|---|---|---|---|
+| ![Theme options with swatches](docs/screenshots/settings-theme-options-telegraph-360x640.png) | ![About Sounder](docs/screenshots/about-telegraph-360x640.png) | ![Lesson 1](docs/screenshots/learn-lesson-telegraph-360x640.png) | ![Lesson list with a stamp](docs/screenshots/learn-lessons-stamp-telegraph-360x640.png) |
+
 Screenshots still to add:
 
 - *[Placeholder] Quick phrases screen*
@@ -38,8 +48,8 @@ Screenshots still to add:
 ## The first minute
 
 1. Open <https://gameboy-prime.github.io/sounder/>. The Welcome screen says: "The key fell silent in 1999. Press anything to wake it."
-2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). Compose opens. That first press is not keyed.
-3. The empty message line says "Tap the key for E". Tap once (a short press) and wait: the letter pause ring drains and E appears in the message.
+2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). That first press is not keyed. When it ends, two cards offer **Start talking** (Compose) and **Learn Morse first** (a one-minute guide), with Back under them. Tap moves between them; hold chooses. Sounder remembers the choice, so the next time the first press opens Compose directly.
+3. In Compose, the empty message line says "Tap the key for E". Tap once (a short press) and wait: the letter pause ring drains and E appears in the message.
 4. Watch the Morse tree. A tap goes left (dot), a hold goes right (dash), and the next two letters are always lit, so you never need to memorise the code before saying something. The hold meter under the tape shows a press growing from dot to dash to menu while the switch is down.
 5. To speak, long hold to open the action menu, tap until "Speak" is highlighted, then hold. The message is spoken and moves to the conversation log.
 
@@ -49,7 +59,7 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 
 ### Available
 
-- **Keying** (`src/engine/keyer.ts`, `classifier.ts`). One-switch mode: a short press is a dot, a longer press is a dash, a long hold opens the menu. Two-switch mode (one switch for dots, one for dashes) is implemented in the engine and the input sources, but there is no setting to turn it on yet (see Planned).
+- **Keying** (`src/engine/keyer.ts`, `classifier.ts`). One-switch mode: a short press is a dot, a longer press is a dash, a long hold opens the menu. Two-switch mode (one switch for dots, one for dashes) is chosen in Settings, Input.
 - **Switch sources** (`src/input/`). Keyboard (`keyboard-source.ts`), pointer, meaning mouse, touch and pen (`pointer-source.ts`), and gamepad (`gamepad-source.ts`), merged into one stream of down and up events by `hub.ts`. Key auto-repeat is ignored; window blur, tab hide and pointer cancel count as a release so a press cannot get stuck; presses shorter than the minimum press (30 ms) are ignored as bounce or tremor.
 - **Adaptive timing** (`src/engine/adaptive.ts`, `effective-timing.ts`). The dot/dash threshold follows the operator's recent presses, separately for each switch source. The long hold, letter pause and word pause may lengthen for a slower operator but are never shorter than configured (Farnsworth spacing).
 - **Live Morse tree, paper tape, hold meter and brass key** (`src/ui/compose/`, `src/ui/shared/`). The tree lights the current path; the tape records each dot and dash with the decoded letter beneath, and strikes through a sequence that matches nothing; the key fills at least a third of a phone screen and shows the active switch source.
@@ -63,13 +73,24 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 - **Alarm** (`src/engine/alarm-machine.ts`, `src/speech/alarm-sound.ts`, `src/ui/alarm/`). Keying SOS (`...---...`) or choosing Alarm in the menu shows a full-screen "Help needed" overlay over any screen, sounds a loud, slow two-tone alarm and speaks "I need help" once. Taps and holds do not stop it; a long hold does, as soon as the press reaches the long hold. A carer can also press the "Stop alarm" button.
 - **Offline and installable** (`vite.config.ts`, `src/app/pwa-*.ts`). A web manifest and a service worker that precaches the app shell, the fonts, the word list and all data, so after the first load Sounder works with no connection. It can be installed to the home screen from the browser's menu.
 - **Updates on the operator's terms** (`src/app/pwa-status.ts`, `src/ui/compose/menu-registry.ts`). When a new version has been downloaded, it is announced once ("Update ready in the menu") and "Update ready" appears in the action menu between Alarm and Close. Nothing reloads by itself. Choosing it asks first, with Cancel highlighted; "Update now" reloads once into the new version and keeps the message and conversation log.
+- **Settings** (`src/ui/settings/`, `src/state/settings*.ts`). From Compose: long hold, tap to More, hold, then hold on Settings. Six groups, each a scan list ending with Back; every row shows its label on the left and its current value on the right.
+  - *Input*: Keyboard, Screen key and Game controller on or off; One switch or Two switches; the switch key (or the dot and dash keys). A change that could lose the switch takes effect only after you prove the new setup works: a hold from a switch that stays on, a hold on the new key, or a tap on the dot key then a hold on the dash key. A long hold on your current switch cancels. The switch you are using cannot turn itself off, and Tab, Escape and Enter cannot be switch keys (Enter is kept for the carer's Stop alarm button).
+  - *Timing*: unit (words per minute and ms), long hold, letter pause, word pause (or Off), minimum press, adaptive timing on or off, and Reset learned timing. A change to the unit, long hold or minimum press, and a reset, is followed by "Keep new timing" or "Undo", read with the new timing; a long hold undoes it. No minimum press is offered that would leave no possible tap.
+  - *Voice*: voice, rate, pitch, and Test voice ("This is how I sound.", not added to the log).
+  - *Sound*: Tone, Sounder or Off (highlighting one plays a sample), volume, and Vibration where the device can vibrate: a 10 ms pulse on each press and 30 ms on each committed letter, never more than three a second and never while the alarm shows.
+  - *Display*: theme (Telegraph, High contrast, Paper, each with a swatch of its colours), text size from 100 to 200 percent with a live sample line, and reduced motion (Follow system, On, Off). Until you choose a theme, Sounder follows the system's contrast and colour scheme.
+  - *Data*: Clear conversation log, Clear learned words and Reset everything, each asking first with Cancel highlighted. Reset everything keeps your switch and timing settings.
+
+  Numbers are changed in a number editor: tap steps the value up and wraps at the end of its range, hold confirms, long hold cancels. It shows the value in large type, its range in words, and a ruler with a brass marker; timing values also show where the hold meter's zones would fall.
+- **About** (`src/ui/about/`). From More, About. The story in three lines, a timeline (1844, 1999, today), the medical disclaimer, the privacy promise, the licence and credits from `NOTICE.md`, and the version. Each tap brings the next section into view; a hold or a long hold returns to Compose.
+- **Learn** (`src/ui/learn/`, `src/engine/lesson-engine.ts`, `src/data/lessons.ts`). From More, Learn, or "Learn Morse first" on the welcome choices.
+  - *First minute*: make a dot, make a dash (the hold meter shows when the press becomes a dash), key E, key T, then H and I, and Sounder says "Hi". Each step shows one instruction in large type, the letter very large with its code drawn as circles and bars, and the Morse tree with the path to it lit. A wrong letter just says which letter it was and lights the right path again. At the end: Start talking, Lessons or Close.
+  - *Lessons*: six lessons introduce letters by frequency (E T; A O I N; S H R D; L U C M; W F G Y P B; V K J X Q Z). Each asks for its letters once, then two practice words (lesson 1's second item is the letter pair "et", because E and T make only one real word). Progress is saved: a long hold leaves and keeps your place, and a finished lesson gets a small "Done" stamp on its card. There are no timers and no scores, and keying SOS still raises the alarm.
 
 ### Planned, not available yet
 
-- **Learn** (the guided first minute and lessons by letter frequency), **Settings** (input source, keying mode, timing, voice, sound, theme, text size, reduced motion) and **About**. These screens exist as placeholders that say so; any press returns to Compose. Until Settings exists, Sounder uses the defaults below, follows the system's reduced-motion setting, and uses the Telegraph theme. The High contrast and Paper themes are defined in `src/ui/theme.css` but cannot be chosen yet.
 - **Blink switch.** A deliberate blink seen by the camera as the switch. Only the source name `blink` and its minimum press (250 ms) are reserved in the code; there is no camera source, so blink input does not work today.
 - **Sentence expansion**, turning a string of shorthand into a full sentence.
-- **Ghost operator**, a development tool that keys Morse into the running app with human-like timing. The folder `tools/ghost-operator/` is reserved and empty.
 
 ### Privacy and storage
 
@@ -77,9 +98,11 @@ There are no accounts, no analytics and no requests to any other website. Everyt
 
 | Key | Storage | Holds |
 |---|---|---|
-| `sounder:v1:compose-settings` | localStorage | Sound mode, voice, text size and keying mode (defaults for now) |
+| `sounder:v1:compose-settings` | localStorage | Every setting (version 2; a version 1 value is migrated) |
 | `sounder:v1:vocabulary` | localStorage | Learned words, word pairs and the operator's shorthand |
 | `sounder:v1:phrases` | localStorage | The quick phrases |
+| `sounder:v1:welcome` | localStorage | Whether Start talking or Learn Morse first was chosen |
+| `sounder:v1:learn` | localStorage | Finished lessons and the place in the lesson in progress |
 | `sounder:v1:offline-ready-seen` | localStorage | Whether the "Ready offline" note has been shown |
 | `sounder:v1:carry-over` | sessionStorage | The message and log, for the one reload that applies an update; deleted when read |
 
@@ -93,15 +116,15 @@ Every feature works with one switch that reports only down and up. There are thr
 | **Hold** (longer press) | Dash | Choose the highlighted item |
 | **Long hold** | Open the action menu | Go back or close |
 
-Default timing, from `src/engine/config.ts`: unit 240 ms (5 words per minute); a press longer than 2 units (480 ms) is a dash; a long hold is 7 units (1,680 ms); the letter pause is 4 units (960 ms); the word pause is 9 units (2,160 ms); presses under 30 ms are ignored.
+Default timing, from `src/engine/config.ts`, all adjustable in Settings, Timing: unit 240 ms (5 words per minute); a press longer than 2 units (480 ms) is a dash; a long hold is 7 units (1,680 ms); the letter pause is 4 units (960 ms); the word pause is 9 units (2,160 ms); presses under 30 ms are ignored.
 
-| Switch | One switch | Two switches (engine only, no setting yet) |
+| Switch | One switch | Two switches (Settings, Input, Keying) |
 |---|---|---|
-| Keyboard | Space | F for dots, J for dashes |
+| Keyboard | Space (changeable in Settings) | F for dots, J for dashes (changeable) |
 | Pointer | The on-screen brass key (any tap on Welcome) | — |
 | Gamepad | Any button | Button A (0) for dots, B (1) for dashes |
 
-**Action menu**, opened with a long hold in Compose, in this order: up to three suggestions, Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Update ready (only while an update waits), Close. Clear message and Clear learned words ask first, with Cancel highlighted.
+**Action menu**, opened with a long hold in Compose, in this order: up to three suggestions, Space, Delete, Speak, Phrases, Clear message, Clear learned words, More (Settings, Learn, About, Back), Alarm, Update ready (only while an update waits), Close. Clear message and Clear learned words ask first, with Cancel highlighted.
 
 **Command codes** for experienced operators, shown as hints in the menu: `..--` space, `.-.-` delete the last character, `---.` delete the last word, `.-.-.` speak, `...---...` alarm (SOS as one unbroken sequence).
 
@@ -109,7 +132,7 @@ Default timing, from `src/engine/config.ts`: unit 240 ms (5 words per minute); a
 
 ## Running locally
 
-Prerequisites: Node.js 26 (the current LTS; `package.json` `engines` is `26.x`, and the deploy workflow reads it) and npm. Earlier versions may work but print an engine warning on `npm install`.
+Prerequisites: Node.js 24 or 26 (`package.json` `engines` is `^24 || ^26`; the workflows read it with `node-version-file`, which picks the newest 26.x LTS) and npm.
 
 ```bash
 npm install
@@ -141,48 +164,50 @@ One-time setup: in the repository, Settings > Pages > Build and deployment > Sou
 | `npm run test` | Vitest: the `unit` project (unit and property tests), then the `perf` project (the suggestion timing test, alone) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run check` | Typecheck, lint and `npm run test`. Run before every commit |
+| `npm run check` | Typecheck, lint, `npm run format:check` and `npm run test`. Run before every commit |
+| `npm run format` | Prettier over the repository at width 100 (Markdown and the workflow files are left as written) |
+| `npm run format:check` | Fail when a file is not Prettier-formatted |
 | `npm run test:e2e` | Playwright: the switch flows on the dev server (Desktop Chrome and Pixel 5), plus the offline, deploy-path, "Ready offline" and update tests and the performance test on the production preview |
 | `npm run test:e2e:preview` | The same, with the switch flows also on the production preview (service workers blocked there) |
 | `npm run screenshots` | Regenerate `docs/screenshots/` |
 
 End-to-end tests need the Playwright browsers: `npx playwright install --with-deps`.
 
-- **Property-based tests.** 45 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`.
-- **Switch-only end-to-end tests.** Every flow in `tests/e2e/` is driven with Space keydown and keyup only, with Playwright's fake clock and a fake `speechSynthesis`. `offline.spec.ts` loads the production build, goes offline, reloads and keys a letter; `update.spec.ts` serves a second build and applies it from the menu.
-- **Accessibility.** `@axe-core/playwright` checks Welcome, Compose, the menu, Phrases, a confirmation and the Alarm with colour contrast on; Compose, Phrases, the Edit list, a confirmation and the Alarm are also checked in the High contrast and Paper themes.
+- **Property-based tests.** 51 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`, with the lesson engine's (it advances exactly on the target letter and always has a way back). Settings migration, value stepping and safe timing, the vibration rate limit, and lesson progress have their own.
+- **Switch-only end-to-end tests.** Every flow in `tests/e2e/` is driven with Space keydown and keyup only, with Playwright's fake clock and a fake `speechSynthesis`. `offline.spec.ts` loads the production build, goes offline, reloads and keys a letter; `update.spec.ts` serves a second build and applies it from the menu; `settings-theme.spec.ts` chooses High contrast and reloads; `learn-guide.spec.ts` completes the first minute and hears "Hi"; `about.spec.ts` opens About. The tests emulate a dark-preferring device, so the first-run theme is Telegraph.
+- **Accessibility.** `@axe-core/playwright` checks Welcome, Compose, the menu, Phrases, a confirmation and the Alarm with colour contrast on; Compose, Phrases, the Edit list, a confirmation, the Alarm, Welcome choices, Settings, the Display group, About and a lesson are also checked in the High contrast and Paper themes.
 - **Timing test.** `src/compose/suggest/suggest.perf.test.ts` asserts the median and 99th percentile of about 3,000 suggestion lookups after a warm-up, running on its own, so it is stable on a shared two-core CI runner. The comment at the top of the file explains why. `.github/workflows/perf-soak.yml` runs `npm run check` 20 times on GitHub's runner to confirm it.
 
 ## Project structure
 
 ```
 .github/workflows/  deploy.yml (GitHub Pages) and perf-soak.yml (20 runs of npm run check)
-.kiro/              Steering, specs, hooks, the switch-auditor agent and MCP settings
+.kiro/              Steering, specs, hooks, the switch-auditor and code-reviewer agents, and MCP settings
 public/icons/       icon.svg and the PNG icons generated from it
 src/
-  engine/           Morse codec, press classifier, adaptive and effective timing, keyer, scan, alarm state machine
-  input/            Keyboard, pointer and gamepad sources and the hub that merges them
+  engine/           Morse codec, press classifier, adaptive and effective timing, keyer, scan, alarm state machine, lesson engine
+  input/            Keyboard, pointer and gamepad sources, the hub that merges them, and haptics
   compose/          Message composer, session (message, log and timing across screens)
     suggest/        Suggestion logic: tokens, word index, ranking, shorthand, learning
   speech/           Speech synthesis, sidetone and cues, alarm sound
-  state/            Persisted stores: settings, vocabulary, phrases, the "Ready offline" flag
-  data/             Word list (lazy chunk), blocklist, shorthand, default phrases
+  state/            Persisted stores: settings, vocabulary, phrases, welcome choice, lesson progress, the "Ready offline" flag
+  data/             Word list (lazy chunk), blocklist, shorthand, default phrases, lessons
   ui/
+    about/          About screen and timeline
     alarm/          Alarm overlay, stop meter and alarm controller
     compose/        Compose screen: tree, tape, message, log, suggestions, action menu, controller
-    learn/          Placeholder (planned)
+    learn/          Lesson list, the first minute and lessons: views, controller and screen
     phrases/        Quick phrases screen, navigator and controller
-    settings/       Placeholder (planned)
-    shared/         Welcome, header, brass key, hold meter, scan list, live region, "Ready offline" note, screen hub
+    settings/       Settings screen: groups and rows, number editor, switch and timing checks, navigator and controller
+    shared/         Welcome and its choices, header, brass key, hold meter, scan list, switch screen frame, live region, "Ready offline" note, screen hub
     theme.css       Design tokens
-  app/              App shell, screen switching, services, PWA registration and status, carry-over
+  app/              App shell, screen switching, services, settings applied to them, PWA registration and status, carry-over
 tests/e2e/          Playwright tests, switch-only
 tools/
   check-bundle-budget.mjs, check-pwa-build.mjs, pwa-constants.mjs   Build checks and shared PWA constants
   icons/            Icon generator and PNG reader
   hooks/            Scripts run by Kiro hooks (offline-guard, write-guard)
   word-list/        Word-list and blocklist generator and checker
-  ghost-operator/   Reserved for the planned ghost operator (empty)
 docs/               Build log and screenshots
 ```
 
@@ -192,7 +217,7 @@ Dependencies point one way: `engine ← input ← compose ← ui ← app`, with 
 
 Sounder was built with the Kiro CLI (`kiro-cli chat`) in headless sessions. For each feature, the spec (requirements in EARS form, a design and a task list) was written in spec mode, then implemented in the same session in default mode. The record of every task, with what changed and what went wrong, is in [docs/build-log.md](docs/build-log.md).
 
-**Specs** (`.kiro/specs/`): `morse-engine`, `switch-input`, `compose-screen`, `compose-design-pass`, `suggestions-and-shorthand`, `phrases-and-alarm` and `offline-and-deploy`. Each has `requirements.md`, `design.md` and `tasks.md`.
+**Specs** (`.kiro/specs/`): `morse-engine`, `switch-input`, `compose-screen`, `compose-design-pass`, `suggestions-and-shorthand`, `phrases-and-alarm`, `offline-and-deploy` and `settings-and-learn`. Each has `requirements.md`, `design.md` and `tasks.md`.
 
 **Steering** (`.kiro/steering/`), included in every session: `product.md` (who it is for and the principles), `one-switch.md` (the three gestures and what a feature may never require), `morse-engine.md` (code table, timing and the invariants to prove), `design-language.md` (colour, type, the four signature elements), `tech.md` (stack, hard constraints, testing rules) and `structure.md` (folders, layering, naming).
 
@@ -203,13 +228,17 @@ Sounder was built with the Kiro CLI (`kiro-cli chat`) in headless sessions. For 
 | `write-guard` | Before a shell command | Blocks shell redirection, `tee`, `sed -i` and heredocs into `src/`, `tests/` or `tools/`, so files are written with Kiro's file tools and the file hooks run (`tools/hooks/write-guard.mjs`) |
 | `offline-guard` | After a file under `src/` is saved | Fails on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon` or an `http(s)` import (`tools/hooks/offline-guard.mjs`) |
 | `engine-guard` | After a file in `src/engine`, `src/input` or `src/compose` is saved | Runs the related Vitest tests and sends failures, including fast-check counter-examples, back to the agent |
+| `format-on-save` | After a `.ts`, `.tsx`, `.css` or `.mjs` file under `src/`, `tests/` or `tools/` is saved | Runs `prettier --write` on that one file |
 | `one-switch-review` | After a new component is created under `src/ui/` | Asks the agent to review it against `one-switch.md` and fix what fails |
 | `build-log` | After a spec task finishes | Asks the agent to append one row to `docs/build-log.md` |
 | `check-on-stop` | When the agent ends its turn | Runs `npm run check` and sends any failure back |
 
-**Custom agent** (`.kiro/agents/switch-auditor.json`): `switch-auditor` uses the running app the way a one-switch operator would, with only Space down and up through the Playwright MCP server, and reports findings against `one-switch.md` without editing files.
+**Custom agents** (`.kiro/agents/`):
 
-**MCP servers** (`.kiro/settings/mcp.json`): `context7`, used to read current library documentation before calling an API (vite-plugin-pwa, Vitest and Playwright in this spec), and `playwright`, used by the switch-auditor agent to drive a browser.
+- `switch-auditor` uses the running app the way a one-switch operator would, with only Space down and up through the Playwright MCP server, and reports findings against `one-switch.md` without editing files.
+- `code-reviewer` reads `src`, `tests`, `tools` and the configuration against the Code style section of `tech.md`, the layering in `structure.md` and `one-switch.md`, runs `npm run check` and `npx knip`, and reports findings ordered by impact. It has no write tool, and its permissions deny file writes and shell commands that change files or git state.
+
+**MCP servers** (`.kiro/settings/mcp.json`): `context7`, used to read current library documentation before calling an API (vite-plugin-pwa, Vitest, Playwright and the Kiro agent format), and `playwright`, used by the switch-auditor agent to drive a browser and for the screenshot review of the settings-and-learn screens.
 
 **Property-based testing.** `tech.md` asks for property tests next to every engine module and treats a failing property as a finding. Two examples from the build log:
 

@@ -66,7 +66,8 @@ export function endsSentence(raw: string): boolean {
 }
 
 /** Shorthand format (Requirement 4.8): key of one or more Word_Characters, expansion of Word_Character runs joined by single spaces. */
-export type ShorthandFormatError = "empty-key" | "key-not-word-characters" | "empty-expansion" | "expansion-not-words";
+export type ShorthandFormatError =
+  "empty-key" | "key-not-word-characters" | "empty-expansion" | "expansion-not-words";
 
 export function checkShorthandEntry(key: string, expansion: string): ShorthandFormatError | null {
   if (key === "") return "empty-key";

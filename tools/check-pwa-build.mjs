@@ -77,7 +77,8 @@ export function nonRelativePrecache(precache) {
 export function checkManifest(manifest, base) {
   const failures = [];
   for (const field of ["id", "start_url", "scope"]) {
-    if (manifest?.[field] !== base) failures.push(`${field} is ${JSON.stringify(manifest?.[field])}, expected "${base}"`);
+    if (manifest?.[field] !== base)
+      failures.push(`${field} is ${JSON.stringify(manifest?.[field])}, expected "${base}"`);
   }
   const icons = Array.isArray(manifest?.icons) ? manifest.icons : [];
   for (const expected of manifestIcons()) {
@@ -86,10 +87,14 @@ export function checkManifest(manifest, base) {
       failures.push(`icon ${expected.src} is missing`);
       continue;
     }
-    if (found.sizes !== expected.sizes) failures.push(`icon ${expected.src} has sizes ${found.sizes}, expected ${expected.sizes}`);
-    if (found.type !== expected.type) failures.push(`icon ${expected.src} has type ${found.type}, expected ${expected.type}`);
+    if (found.sizes !== expected.sizes)
+      failures.push(`icon ${expected.src} has sizes ${found.sizes}, expected ${expected.sizes}`);
+    if (found.type !== expected.type)
+      failures.push(`icon ${expected.src} has type ${found.type}, expected ${expected.type}`);
     if ((found.purpose ?? null) !== (expected.purpose ?? null)) {
-      failures.push(`icon ${expected.src} has purpose ${found.purpose ?? "(none)"}, expected ${expected.purpose ?? "(none)"}`);
+      failures.push(
+        `icon ${expected.src} has purpose ${found.purpose ?? "(none)"}, expected ${expected.purpose ?? "(none)"}`,
+      );
     }
   }
   if (/https?:/i.test(JSON.stringify(manifest))) failures.push("contains an http: or https: URL");
@@ -101,7 +106,8 @@ export function checkHtmlUrls(html, base) {
   const failures = [];
   for (const match of html.matchAll(/\b(href|src)\s*=\s*["']([^"']*)["']/gi)) {
     const url = match[2];
-    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//")) failures.push(`${match[1]}="${url}" points to another origin`);
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//"))
+      failures.push(`${match[1]}="${url}" points to another origin`);
     else if (!url.startsWith(base)) failures.push(`${match[1]}="${url}" is not under ${base}`);
   }
   return failures;
@@ -111,7 +117,9 @@ export function checkHtmlUrls(html, base) {
 export function checkThemeColor(html, theme) {
   const meta = html.match(/<meta\s+name=["']theme-color["']\s+content=["']([^"']+)["']/i);
   if (!meta) return ["has no theme-color meta element"];
-  return meta[1].toLowerCase() === theme.toLowerCase() ? [] : [`theme-color is ${meta[1]}, expected ${theme}`];
+  return meta[1].toLowerCase() === theme.toLowerCase()
+    ? []
+    : [`theme-color is ${meta[1]}, expected ${theme}`];
 }
 
 function parseHex(hex) {
@@ -147,7 +155,11 @@ export function checkIcon(png, spec) {
         const dy = y + 0.5 - centre;
         if (dx * dx + dy * dy <= radius * radius) continue;
         const i = (y * width + x) * 4;
-        const diff = Math.max(Math.abs(rgba[i] - r), Math.abs(rgba[i + 1] - g), Math.abs(rgba[i + 2] - b));
+        const diff = Math.max(
+          Math.abs(rgba[i] - r),
+          Math.abs(rgba[i + 1] - g),
+          Math.abs(rgba[i + 2] - b),
+        );
         if (diff > BACKGROUND_TOLERANCE) outside++;
       }
     }
@@ -194,18 +206,29 @@ export function main(root = process.cwd()) {
     fail("dist/sw.js", [error instanceof Error ? error.message : String(error)]);
   }
   if (precache.length > 0) {
-    fail("dist/sw.js", nonRelativePrecache(precache).map((url) => `precache entry ${url} is not a relative path`));
+    fail(
+      "dist/sw.js",
+      nonRelativePrecache(precache).map((url) => `precache entry ${url} is not a relative path`),
+    );
     const files = listFiles(dist);
-    fail("dist/sw.js", missingFromPrecache(offlineAssets(files), precache).map((file) => `${file} is not precached`));
+    fail(
+      "dist/sw.js",
+      missingFromPrecache(offlineAssets(files), precache).map((file) => `${file} is not precached`),
+    );
   }
 
   const manifestPath = join(dist, "manifest.webmanifest");
   if (!existsSync(manifestPath)) fail("dist/manifest.webmanifest", ["is missing"]);
   else {
     try {
-      fail("dist/manifest.webmanifest", checkManifest(JSON.parse(readFileSync(manifestPath, "utf8")), BASE_PATH));
+      fail(
+        "dist/manifest.webmanifest",
+        checkManifest(JSON.parse(readFileSync(manifestPath, "utf8")), BASE_PATH),
+      );
     } catch (error) {
-      fail("dist/manifest.webmanifest", [`could not be read: ${error instanceof Error ? error.message : String(error)}`]);
+      fail("dist/manifest.webmanifest", [
+        `could not be read: ${error instanceof Error ? error.message : String(error)}`,
+      ]);
     }
   }
 
@@ -230,7 +253,9 @@ export function main(root = process.cwd()) {
 
   for (const failure of failures) console.error(`check-pwa-build: ${failure}.`);
   if (failures.length === 0) {
-    console.log(`PWA build check passed: ${precache.length} precache entries, manifest, Icon_Set and URLs under ${BASE_PATH}.`);
+    console.log(
+      `PWA build check passed: ${precache.length} precache entries, manifest, Icon_Set and URLs under ${BASE_PATH}.`,
+    );
   }
   return failures.length === 0 ? 0 : 1;
 }

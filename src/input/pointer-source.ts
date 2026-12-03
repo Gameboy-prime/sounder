@@ -118,7 +118,8 @@ export function createPointerSource(
     stop() {
       if (!started) return;
       started = false;
-      for (const [type, handler] of handlers) windowTarget.removeEventListener(type, handler, capture);
+      for (const [type, handler] of handlers)
+        windowTarget.removeEventListener(type, handler, capture);
       inProgress = null;
     },
     reset() {

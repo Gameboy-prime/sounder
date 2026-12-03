@@ -49,7 +49,10 @@ function packWords(list: readonly string[], maxLength: number): string[] {
   return chunks;
 }
 
-export function chunkForSpeech(text: string, maxLength: number = DEFAULT_CHUNK_LENGTH): readonly string[] {
+export function chunkForSpeech(
+  text: string,
+  maxLength: number = DEFAULT_CHUNK_LENGTH,
+): readonly string[] {
   const limit = Math.max(1, Math.floor(maxLength));
   const chunks: string[] = [];
   let current = "";

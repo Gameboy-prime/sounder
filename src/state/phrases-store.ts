@@ -5,20 +5,23 @@
  * Stored in localStorage under `sounder:v1:phrases` as `{ state: { phrases }, version: 1 }`.
  * Anything read back passes through `parsePhrases`, so a damaged value is repaired, never trusted.
  *
- * The storage is wrapped by `guardedStorage`:
- * - A stored version newer than PHRASES_VERSION freezes the store for the session: it starts from
- *   the Default_Phrases and never writes, so the newer value survives (design D4, Requirement 12.7).
- *   Zustand 5 would otherwise call `migrate` for the newer version and write the result back.
- * - A `getItem` that throws reads as "nothing stored"; a `setItem` that throws records a failed
- *   write. Either way the list stays in memory and `persistence()` reports "memory-only"
- *   (Requirement 12.8).
+ * The storage is wrapped by `guardedStorage` (guarded-storage.ts): a newer stored version freezes
+ * the store for the session (design D4, Requirement 12.7), and a read or write that throws keeps
+ * the list in memory with `persistence()` reporting "memory-only" (Requirement 12.8).
  *
  * No React, no import from src/ui, no network, no clock.
  */
 
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { StateStorage } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
+import {
+  NO_STORAGE,
+  guardedStorage,
+  newGuardFlags,
+  persistenceOf,
+  resolveStorage,
+} from "./guarded-storage";
+import type { Persistence } from "./guarded-storage";
 import {
   PHRASES_KEY,
   PHRASES_VERSION,
@@ -32,7 +35,7 @@ import {
 } from "./phrases";
 import type { AddResult, PhraseList, PhrasesData } from "./phrases";
 
-export type PhrasesPersistence = "saved" | "memory-only";
+export type PhrasesPersistence = Persistence;
 
 export interface PhrasesStore {
   getPhrases(): PhraseList;
@@ -45,95 +48,11 @@ export interface PhrasesStore {
   subscribe(listener: () => void): () => void;
 }
 
-interface GuardFlags {
-  /** A newer stored version was seen; never write. */
-  frozen: boolean;
-  /** A read threw. */
-  readFailed: boolean;
-  /** A write threw. */
-  writeFailed: boolean;
-}
-
-/** True when `raw` is JSON with a numeric `version` newer than this app knows. */
-function isNewerVersion(raw: string): boolean {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return false;
-    const version = (parsed as { version?: unknown }).version;
-    return typeof version === "number" && version > PHRASES_VERSION;
-  } catch {
-    return false;
-  }
-}
-
-function isJson(raw: string): boolean {
-  try {
-    JSON.parse(raw);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Wraps a Storage so a newer version is never overwritten and a throwing call degrades to memory. */
-function guardedStorage(storage: Storage, flags: GuardFlags): StateStorage {
-  return {
-    getItem(name) {
-      let raw: string | null;
-      try {
-        raw = storage.getItem(name);
-      } catch {
-        flags.readFailed = true;
-        return null;
-      }
-      if (raw === null) return null;
-      if (isNewerVersion(raw)) {
-        flags.frozen = true;
-        return null;
-      }
-      // Malformed JSON reads as nothing stored, so the store starts from the Default_Phrases.
-      return isJson(raw) ? raw : null;
-    },
-    setItem(name, value) {
-      if (flags.frozen) return;
-      try {
-        storage.setItem(name, value);
-      } catch {
-        flags.writeFailed = true;
-      }
-    },
-    removeItem(name) {
-      if (flags.frozen) return;
-      try {
-        storage.removeItem(name);
-      } catch {
-        flags.writeFailed = true;
-      }
-    },
-  };
-}
-
-/** A storage that keeps nothing, used when there is no localStorage at all. */
-const NO_STORAGE: StateStorage = {
-  getItem: () => null,
-  setItem: () => undefined,
-  removeItem: () => undefined,
-};
-
-function resolveStorage(storage: Storage | null | undefined): Storage | null {
-  if (storage !== undefined) return storage;
-  try {
-    return typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** Builds the store. Pass `storage` to use something other than localStorage, or null for memory only. */
 export function createPhrasesStore(storage?: Storage | null): PhrasesStore {
   const resolved = resolveStorage(storage);
-  const flags: GuardFlags = { frozen: false, readFailed: false, writeFailed: false };
-  const backing = resolved ? guardedStorage(resolved, flags) : NO_STORAGE;
+  const flags = newGuardFlags();
+  const backing = resolved ? guardedStorage(resolved, PHRASES_VERSION, flags) : NO_STORAGE;
 
   const store = createStore<PhrasesData>()(
     persist((): PhrasesData => ({ phrases: restoreDefaultPhrases() }), {
@@ -149,7 +68,7 @@ export function createPhrasesStore(storage?: Storage | null): PhrasesStore {
   const listeners = new Set<() => void>();
 
   function persistence(): PhrasesPersistence {
-    return resolved === null || flags.frozen || flags.readFailed || flags.writeFailed ? "memory-only" : "saved";
+    return persistenceOf(resolved, flags);
   }
 
   function notify(): void {

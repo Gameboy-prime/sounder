@@ -53,7 +53,10 @@ export function litPath(sequence: TreePath): readonly TreePath[] {
 }
 
 function childrenOf(path: TreePath): TreePath[] {
-  return [[...path, "dot"], [...path, "dash"]];
+  return [
+    [...path, "dot"],
+    [...path, "dash"],
+  ];
 }
 
 /** All nodes down to `maxDepth` (root excluded), in breadth-first order. */
@@ -64,7 +67,9 @@ export function treeNodes(maxDepth: number): readonly TreeNode[] {
     level = level.flatMap(childrenOf);
     for (const path of level) {
       const letter = letterAt(path);
-      nodes.push(letter === undefined ? { path, key: pathKey(path) } : { path, key: pathKey(path), letter });
+      nodes.push(
+        letter === undefined ? { path, key: pathKey(path) } : { path, key: pathKey(path), letter },
+      );
     }
   }
   return nodes;
@@ -108,7 +113,10 @@ const COMMAND_SEQUENCES = new Map<CommandCode, TreePath>();
   // sequence up to nine elements (the longest command), so no second table is kept.
   let level: Element[][] = [[]];
   for (let length = 1; length <= 9; length++) {
-    level = level.flatMap((path): Element[][] => [[...path, "dot"], [...path, "dash"]]);
+    level = level.flatMap((path): Element[][] => [
+      [...path, "dot"],
+      [...path, "dash"],
+    ]);
     for (const path of level) {
       const decoded = decode(path);
       if (decoded.kind === "command") COMMAND_SEQUENCES.set(decoded.value, path);

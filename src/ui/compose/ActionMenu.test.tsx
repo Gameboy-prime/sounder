@@ -16,10 +16,16 @@ const DASH = 600;
 const LONG = 2000;
 
 function labels(container: HTMLElement): string[] {
-  return [...container.querySelectorAll('[data-testid="menu-item"] .action-menu__label')].map((n) => n.textContent ?? "");
+  return [...container.querySelectorAll('[data-testid="menu-item"] .action-menu__label')].map(
+    (n) => n.textContent ?? "",
+  );
 }
 function highlighted(container: HTMLElement): string[] {
-  return [...container.querySelectorAll('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label')].map((n) => n.textContent ?? "");
+  return [
+    ...container.querySelectorAll(
+      '[data-testid="menu-item"][data-highlighted="true"] .action-menu__label',
+    ),
+  ].map((n) => n.textContent ?? "");
 }
 
 function renderMenu(rig: Rig) {
@@ -80,13 +86,18 @@ describe("ActionMenu", () => {
     const rig = createRig({ menuRegistry: [...coreMenuItems, phrases] });
     act(() => rig.press(LONG));
     const { container } = renderMenu(rig);
-    expect(labels(container)).toEqual(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.label));
+    expect(labels(container)).toEqual(
+      buildMenuItems([...coreMenuItems, phrases]).map((i) => i.label),
+    );
     expect(labels(container)[3]).toBe("Phrases");
   });
 
   it("renders the Update_Item as a plain text label after Alarm and before Close", () => {
     const registry = [...coreMenuItems, ...alarmMenuItems];
-    const rig = createRig({ menuRegistry: registry, dynamicMenuItems: () => updateMenuItems(() => {}) });
+    const rig = createRig({
+      menuRegistry: registry,
+      dynamicMenuItems: () => updateMenuItems(() => {}),
+    });
     act(() => rig.press(LONG));
     const { container } = renderMenu(rig);
     const names = labels(container);
@@ -112,8 +123,11 @@ describe("ActionMenu", () => {
   it("styles the scrim as ink at about 70 percent, with the controls above it and the menu above the controls' height", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     expect(/\.action-menu-scrim \{([^}]*)\}/.exec(css)?.[1]).toContain("var(--color-shade)");
-    expect(readFileSync(join(process.cwd(), "src/ui/theme.css"), "utf8")).toMatch(/--color-shade: color-mix\(in srgb, var\(--color-ink\) 70%/);
-    const z = (selector: string) => Number(new RegExp(`${selector} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
+    expect(readFileSync(join(process.cwd(), "src/ui/theme.css"), "utf8")).toMatch(
+      /--color-shade: color-mix\(in srgb, var\(--color-ink\) 70%/,
+    );
+    const z = (selector: string) =>
+      Number(new RegExp(`${selector} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
     expect(z("\\.compose__controls")).toBeGreaterThan(z("\\.action-menu"));
     expect(z("\\.action-menu")).toBeGreaterThan(z("\\.action-menu-scrim"));
     expect(/\n\.action-menu \{([^}]*)\}/.exec(css)?.[1]).toContain("var(--controls-height");
@@ -121,14 +135,18 @@ describe("ActionMenu", () => {
 
   it("does not scale the highlighted item under reduced motion", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
-    expect(css).toMatch(/\.reduced-motion \.action-menu__item\.is-highlighted \{\s*transform: none/);
+    expect(css).toMatch(
+      /\.reduced-motion \.action-menu__item\.is-highlighted \{\s*transform: none/,
+    );
   });
 
   it("has text help for the three gestures", () => {
     const rig = createRig();
     act(() => rig.press(LONG));
     const { container } = renderMenu(rig);
-    expect(container.querySelector(".action-menu__help")?.textContent).toContain("Long hold: close");
+    expect(container.querySelector(".action-menu__help")?.textContent).toContain(
+      "Long hold: close",
+    );
   });
 });
 
@@ -157,9 +175,21 @@ describe("ActionMenu with suggestions", () => {
     act(() => letter(rig, ".--")); // W
     act(() => rig.press(LONG));
     const { container } = renderMenu(rig);
-    expect(labels(container)).toEqual(["Water", "Want", "Was", "Space", "Delete", "Speak", "Clear message", "Clear learned words", "Close"]);
+    expect(labels(container)).toEqual([
+      "Water",
+      "Want",
+      "Was",
+      "Space",
+      "Delete",
+      "Speak",
+      "Clear message",
+      "Clear learned words",
+      "Close",
+    ]);
     expect(highlighted(container)).toEqual(["Water"]);
-    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(true);
+    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(
+      true,
+    );
   });
 
   it("highlights Space on open when there are no suggestions, with no dense layout", async () => {
@@ -168,7 +198,9 @@ describe("ActionMenu with suggestions", () => {
     const { container } = renderMenu(rig);
     expect(labels(container)[0]).toBe("Space");
     expect(highlighted(container)).toEqual(["Space"]);
-    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(false);
+    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(
+      false,
+    );
   });
 
   it("names a shorthand item as shorthand for assistive technology", async () => {
@@ -184,18 +216,24 @@ describe("ActionMenu with suggestions", () => {
     expect(first?.querySelector(".action-menu__label")?.textContent).toBe("wtr \u2192 Water");
     expect(first?.getAttribute("aria-label")).toBe("wtr, shorthand for Water");
     // Items without a spoken label keep their visible label as their name.
-    expect(container.querySelectorAll('[data-testid="menu-item"]')[1]?.hasAttribute("aria-label")).toBe(false);
+    expect(
+      container.querySelectorAll('[data-testid="menu-item"]')[1]?.hasAttribute("aria-label"),
+    ).toBe(false);
   });
 
   it("asks before clearing learned words, with Cancel highlighted first", async () => {
     const rig = await readyRig();
     act(() => rig.press(LONG));
     for (let i = 0; i < 4; i++) act(() => rig.press(DOT));
-    expect(rig.controller.getSnapshot().menu.items[rig.controller.getSnapshot().menu.index]?.label).toBe("Clear learned words");
+    expect(
+      rig.controller.getSnapshot().menu.items[rig.controller.getSnapshot().menu.index]?.label,
+    ).toBe("Clear learned words");
     act(() => rig.press(DASH));
     const { container } = renderMenu(rig);
     expect(labels(container)).toEqual(["Cancel", "Clear learned words"]);
     expect(highlighted(container)).toEqual(["Cancel"]);
-    expect(container.querySelector(".action-menu__title")?.textContent).toBe("Clear learned words?");
+    expect(container.querySelector(".action-menu__title")?.textContent).toBe(
+      "Clear learned words?",
+    );
   });
 });

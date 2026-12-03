@@ -19,7 +19,14 @@ export const ALARM_GAIN = 1.0;
 export const ALARM_STOP_SECONDS = 0.01;
 
 /** Writes one enveloped sine tone of `length` samples into `out` from `offset`. */
-function writeTone(out: Float32Array, offset: number, length: number, hz: number, sampleRate: number, rampSamples: number): void {
+function writeTone(
+  out: Float32Array,
+  offset: number,
+  length: number,
+  hz: number,
+  sampleRate: number,
+  rampSamples: number,
+): void {
   const last = length - 1;
   for (let i = 0; i < length; i++) {
     // Linear fade: 0 at the first and last sample of the tone, 1 between the ramps.

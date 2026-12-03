@@ -1,6 +1,12 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { clampTimingConfig, classifyPress, effectiveTiming, resetAdaptive, updateAdaptive } from "../../engine";
+import {
+  clampTimingConfig,
+  classifyPress,
+  effectiveTiming,
+  resetAdaptive,
+  updateAdaptive,
+} from "../../engine";
 import type { EffectiveTiming } from "../../engine";
 import type { SwitchId } from "../../input";
 import { scanGesture } from "./scan-gesture";
@@ -14,12 +20,19 @@ const timingArb: fc.Arbitrary<EffectiveTiming> = fc
     letterPauseUnits: fc.double({ min: 2, max: 12, noNaN: true }),
     wordPauseUnits: fc.option(fc.double({ min: 6, max: 30, noNaN: true }), { nil: null }),
     minimumPressMs: fc.integer({ min: 0, max: 500 }),
-    history: fc.option(fc.array(fc.integer({ min: 20, max: 4000 }), { maxLength: 30 }), { nil: null }),
+    history: fc.option(fc.array(fc.integer({ min: 20, max: 4000 }), { maxLength: 30 }), {
+      nil: null,
+    }),
   })
   .map(({ history, ...partial }) => {
     const config = clampTimingConfig(partial);
     const adaptive =
-      history === null ? null : history.reduce((state, ms) => updateAdaptive(state, ms, config, true), resetAdaptive(config));
+      history === null
+        ? null
+        : history.reduce(
+            (state, ms) => updateAdaptive(state, ms, config, true),
+            resetAdaptive(config),
+          );
     return effectiveTiming(config, adaptive);
   });
 
@@ -28,7 +41,9 @@ function durationArb(timing: EffectiveTiming): fc.Arbitrary<number> {
   const edges = [0, timing.minimumPressMs, timing.dotDashThresholdMs, timing.longHoldThresholdMs];
   return fc.oneof(
     fc.double({ min: 0, max: 30_000, noNaN: true }),
-    fc.tuple(fc.constantFrom(...edges), fc.constantFrom(-1, -0.001, 0, 0.001, 1)).map(([edge, delta]) => Math.max(0, edge + delta)),
+    fc
+      .tuple(fc.constantFrom(...edges), fc.constantFrom(-1, -0.001, 0, 0.001, 1))
+      .map(([edge, delta]) => Math.max(0, edge + delta)),
   );
 }
 

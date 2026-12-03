@@ -13,8 +13,15 @@ function apply(state: ComposerState, ...inputs: ComposerInput[]) {
   return { state: current, events };
 }
 
-const char = (value: string, timestamp = 0): ComposerInput => ({ type: "character", value, timestamp });
-const cmd = (value: Extract<ComposerInput, { type: "command" }>["value"], timestamp = 0): ComposerInput => ({
+const char = (value: string, timestamp = 0): ComposerInput => ({
+  type: "character",
+  value,
+  timestamp,
+});
+const cmd = (
+  value: Extract<ComposerInput, { type: "command" }>["value"],
+  timestamp = 0,
+): ComposerInput => ({
   type: "command",
   value,
   timestamp,
@@ -45,7 +52,15 @@ describe("composer", () => {
   });
 
   it("delete-word removes the last word and the spaces after it", () => {
-    let s = apply(initialComposerState(), char("A"), char("B"), space, char("C"), char("D"), space).state;
+    let s = apply(
+      initialComposerState(),
+      char("A"),
+      char("B"),
+      space,
+      char("C"),
+      char("D"),
+      space,
+    ).state;
     expect(s.message).toBe("Ab cd ");
     s = apply(s, cmd("cmd:delete-word")).state;
     expect(s.message).toBe("Ab ");
@@ -76,7 +91,11 @@ describe("composer", () => {
 
   it("clear keeps the log", () => {
     const spoken = apply(initialComposerState(), char("A"), cmd("cmd:speak", 1), char("B")).state;
-    const cleared = apply(spoken, { type: "menu-command", command: "clear-confirmed", timestamp: 2 }).state;
+    const cleared = apply(spoken, {
+      type: "menu-command",
+      command: "clear-confirmed",
+      timestamp: 2,
+    }).state;
     expect(cleared.message).toBe("");
     expect(cleared.log).toEqual(spoken.log);
   });
@@ -89,7 +108,11 @@ describe("composer", () => {
   });
 
   it("rejected is struck on the tape and leaves the message alone", () => {
-    const r = apply(initialComposerState(), { type: "rejected", sequence: ["dot", "dot"], timestamp: 9 });
+    const r = apply(initialComposerState(), {
+      type: "rejected",
+      sequence: ["dot", "dot"],
+      timestamp: 9,
+    });
     expect(r.state.message).toBe("");
     expect(r.state.tape).toEqual([{ kind: "rejected", sequence: ["dot", "dot"], timestamp: 9 }]);
   });
@@ -100,8 +123,13 @@ describe("composer", () => {
   });
 
   describe("accepting a suggestion", () => {
-    const accept = (text: string): ComposerInput => ({ type: "accept-suggestion", text, timestamp: 0 });
-    const keyed = (text: string) => apply(initialComposerState(), ...[...text].map((ch) => (ch === " " ? space : char(ch))));
+    const accept = (text: string): ComposerInput => ({
+      type: "accept-suggestion",
+      text,
+      timestamp: 0,
+    });
+    const keyed = (text: string) =>
+      apply(initialComposerState(), ...[...text].map((ch) => (ch === " " ? space : char(ch))));
 
     it('"wtr" at the start accepted as "water" gives "Water "', () => {
       const start = keyed("WTR");
@@ -146,7 +174,9 @@ describe("composer", () => {
     });
 
     it('"I need wtr " accepted as a finished-word "water" gives "I need water "', () => {
-      expect(apply(keyed("I NEED WTR ").state, acceptFinished("water")).state.message).toBe("I need water ");
+      expect(apply(keyed("I NEED WTR ").state, acceptFinished("water")).state.message).toBe(
+        "I need water ",
+      );
     });
 
     it('a finished-word accept on "Wtr" (no trailing space) behaves like a token accept', () => {
@@ -191,14 +221,20 @@ describe("composer", () => {
 });
 
 describe("composer log-phrase", () => {
-  const logPhrase = (text: string, timestamp = 5): ComposerInput => ({ type: "log-phrase", text, timestamp });
+  const logPhrase = (text: string, timestamp = 5): ComposerInput => ({
+    type: "log-phrase",
+    text,
+    timestamp,
+  });
 
   it("appends the trimmed phrase with the wall-clock time and leaves the message and tape alone", () => {
     const start = apply(initialComposerState(), char("H"), char("I")).state;
     const result = composerReduce(start, logPhrase("  Thank you "), 1_700_000_000_000);
     expect(result.state.message).toBe("Hi");
     expect(result.state.tape).toBe(start.tape);
-    expect(result.state.log).toEqual([{ text: "Thank you", timestamp: 5, spokenAt: 1_700_000_000_000 }]);
+    expect(result.state.log).toEqual([
+      { text: "Thank you", timestamp: 5, spokenAt: 1_700_000_000_000 },
+    ]);
     expect(result.events).toEqual([{ type: "phrase-spoken", text: "Thank you" }]);
   });
 

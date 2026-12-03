@@ -39,7 +39,7 @@ describe("tokens", () => {
 
   it("normalises words", () => {
     expect(normaliseWord("Water,")).toBe("water");
-    expect(normaliseWord("\"Don't!\"")).toBe("don't");
+    expect(normaliseWord('"Don\'t!"')).toBe("don't");
     expect(normaliseWord("911")).toBe("");
   });
 

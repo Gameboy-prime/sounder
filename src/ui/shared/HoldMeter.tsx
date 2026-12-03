@@ -1,7 +1,12 @@
 import { useRef } from "react";
 import type { EffectiveTiming } from "../../engine";
 import { useElementWidth } from "./useElementWidth";
-import { holdMeterBoundaries, holdMeterZone, steppedFraction, COMPOSE_ZONE_NAMES } from "./hold-meter";
+import {
+  holdMeterBoundaries,
+  holdMeterZone,
+  steppedFraction,
+  COMPOSE_ZONE_NAMES,
+} from "./hold-meter";
 import type { HoldZone } from "./hold-meter";
 
 interface HoldMeterProps {
@@ -29,12 +34,19 @@ const NARROW_ZONE_PX = 34;
  *
  * Switch path: none. The meter is information only and has no scan target.
  */
-export function HoldMeter({ timing, pressStartedAt, now, reducedMotion, zoneNames = COMPOSE_ZONE_NAMES }: HoldMeterProps) {
+export function HoldMeter({
+  timing,
+  pressStartedAt,
+  now,
+  reducedMotion,
+  zoneNames = COMPOSE_ZONE_NAMES,
+}: HoldMeterProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const trackWidth = useElementWidth(trackRef, FALLBACK_TRACK_WIDTH);
   const { dashStart, menuStart } = holdMeterBoundaries(timing);
   const reading = pressStartedAt === null ? null : holdMeterZone(now - pressStartedAt, timing);
-  const fill = reading === null ? 0 : reducedMotion ? steppedFraction(reading, timing) : reading.fraction;
+  const fill =
+    reading === null ? 0 : reducedMotion ? steppedFraction(reading, timing) : reading.fraction;
   const zone = reading?.zone ?? null;
   const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
 
@@ -57,8 +69,16 @@ export function HoldMeter({ timing, pressStartedAt, now, reducedMotion, zoneName
     >
       <div className="hold-meter__track" ref={trackRef}>
         <div className="hold-meter__fill" style={{ width: percent(fill) }} />
-        <span className="hold-meter__tick" style={{ left: percent(dashStart) }} data-testid="meter-tick" />
-        <span className="hold-meter__tick" style={{ left: percent(menuStart) }} data-testid="meter-tick" />
+        <span
+          className="hold-meter__tick"
+          style={{ left: percent(dashStart) }}
+          data-testid="meter-tick"
+        />
+        <span
+          className="hold-meter__tick"
+          style={{ left: percent(menuStart) }}
+          data-testid="meter-tick"
+        />
       </div>
       <div className="hold-meter__labels">
         {zones.map(({ name, start, end }) => {

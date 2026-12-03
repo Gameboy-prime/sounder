@@ -168,7 +168,13 @@ export const GENERATED_KEYS = ["Space", "KeyF", "KeyJ", "KeyA"] as const;
 export type RawEvent =
   | { kind: "keydown"; code: string; repeat: boolean; dt: number }
   | { kind: "keyup"; code: string; dt: number }
-  | { kind: "pointerdown"; pointerId: number; dt: number; button: number; target: "dot" | "dash" | "primary" | "none" }
+  | {
+      kind: "pointerdown";
+      pointerId: number;
+      dt: number;
+      button: number;
+      target: "dot" | "dash" | "primary" | "none";
+    }
   | { kind: "pointerup"; pointerId: number; dt: number }
   | { kind: "pointercancel"; pointerId: number; dt: number }
   | { kind: "lostpointercapture"; pointerId: number; dt: number }
@@ -185,7 +191,11 @@ export const rawEventArb: fc.Arbitrary<RawEvent> = fc.oneof(
     repeat: fc.boolean(),
     dt: dtArb,
   }),
-  fc.record({ kind: fc.constant("keyup" as const), code: fc.constantFrom(...GENERATED_KEYS), dt: dtArb }),
+  fc.record({
+    kind: fc.constant("keyup" as const),
+    code: fc.constantFrom(...GENERATED_KEYS),
+    dt: dtArb,
+  }),
   fc.record({
     kind: fc.constant("pointerdown" as const),
     pointerId: fc.integer({ min: 1, max: 3 }),
@@ -193,8 +203,16 @@ export const rawEventArb: fc.Arbitrary<RawEvent> = fc.oneof(
     button: fc.constantFrom(0, 0, 0, 2),
     target: fc.constantFrom("dot" as const, "dash" as const, "primary" as const, "none" as const),
   }),
-  fc.record({ kind: fc.constant("pointerup" as const), pointerId: fc.integer({ min: 1, max: 3 }), dt: dtArb }),
-  fc.record({ kind: fc.constant("pointercancel" as const), pointerId: fc.integer({ min: 1, max: 3 }), dt: dtArb }),
+  fc.record({
+    kind: fc.constant("pointerup" as const),
+    pointerId: fc.integer({ min: 1, max: 3 }),
+    dt: dtArb,
+  }),
+  fc.record({
+    kind: fc.constant("pointercancel" as const),
+    pointerId: fc.integer({ min: 1, max: 3 }),
+    dt: dtArb,
+  }),
   fc.record({
     kind: fc.constant("lostpointercapture" as const),
     pointerId: fc.integer({ min: 1, max: 3 }),
@@ -263,21 +281,35 @@ export function createHubRig(options?: { enabledSources?: ReadonlySet<SwitchSour
     clock.time += event.dt;
     switch (event.kind) {
       case "keydown":
-        windowTarget.dispatch("keydown", fakeEvent({ code: event.code, repeat: event.repeat, target: { tagName: "BODY" } }));
+        windowTarget.dispatch(
+          "keydown",
+          fakeEvent({ code: event.code, repeat: event.repeat, target: { tagName: "BODY" } }),
+        );
         break;
       case "keyup":
-        windowTarget.dispatch("keyup", fakeEvent({ code: event.code, target: { tagName: "BODY" } }));
+        windowTarget.dispatch(
+          "keyup",
+          fakeEvent({ code: event.code, target: { tagName: "BODY" } }),
+        );
         break;
       case "pointerdown":
         windowTarget.dispatch(
           "pointerdown",
-          fakeEvent({ target: elements[event.target], pointerId: event.pointerId, pointerType: event.button === 0 ? "touch" : "mouse", button: event.button }),
+          fakeEvent({
+            target: elements[event.target],
+            pointerId: event.pointerId,
+            pointerType: event.button === 0 ? "touch" : "mouse",
+            button: event.button,
+          }),
         );
         break;
       case "pointerup":
       case "pointercancel":
       case "lostpointercapture":
-        windowTarget.dispatch(event.kind, fakeEvent({ target: elements.primary, pointerId: event.pointerId }));
+        windowTarget.dispatch(
+          event.kind,
+          fakeEvent({ target: elements.primary, pointerId: event.pointerId }),
+        );
         break;
       case "gamepad": {
         if (event.present) pads.set(0, event.pressed, 4, event.connected);

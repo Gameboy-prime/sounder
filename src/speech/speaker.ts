@@ -15,10 +15,13 @@ import type { FakeSpeaker, Speaker, SpeechSynthesisLike } from "./types";
 
 export function createSpeaker(
   synth: SpeechSynthesisLike | null,
-  createUtterance: (text: string) => SpeechSynthesisUtterance = (text) => new SpeechSynthesisUtterance(text),
+  createUtterance: (text: string) => SpeechSynthesisUtterance = (text) =>
+    new SpeechSynthesisUtterance(text),
 ): Speaker {
   let voices: readonly SpeechSynthesisVoice[] = [];
   let voiceURI: string | null = null;
+  let rate = 1;
+  let pitch = 1;
   let inFlight: SpeechSynthesisUtterance[] = [];
   const listeners = new Set<() => void>();
 
@@ -44,9 +47,12 @@ export function createSpeaker(
       if (chunks.length === 0) return;
       try {
         synth.cancel();
-        const chosen = voiceURI === null ? undefined : voices.find((voice) => voice.voiceURI === voiceURI);
+        const chosen =
+          voiceURI === null ? undefined : voices.find((voice) => voice.voiceURI === voiceURI);
         inFlight = chunks.map((chunk) => {
           const utterance = createUtterance(chunk);
+          utterance.rate = rate;
+          utterance.pitch = pitch;
           if (chosen) {
             utterance.voice = chosen;
             utterance.lang = chosen.lang;
@@ -76,6 +82,10 @@ export function createSpeaker(
     setVoiceURI(uri) {
       voiceURI = uri;
     },
+    setVoiceOptions(options) {
+      rate = options.rate;
+      pitch = options.pitch;
+    },
     subscribeVoices(listener) {
       listeners.add(listener);
       return () => {
@@ -103,6 +113,7 @@ export function createFakeSpeaker(options?: { available?: boolean }): FakeSpeake
     isAvailable: () => available,
     voices: [],
     setVoiceURI() {},
+    setVoiceOptions() {},
     subscribeVoices: () => () => {},
   };
 }

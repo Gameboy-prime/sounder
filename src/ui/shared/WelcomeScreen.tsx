@@ -39,9 +39,23 @@ export function WelcomeScreen() {
         >
           {marks.map((mark, i) =>
             mark.element === "dot" ? (
-              <circle key={i} cx={mark.x + DOT_RADIUS} cy={height / 2} r={DOT_RADIUS} data-mark="dot" />
+              <circle
+                key={i}
+                cx={mark.x + DOT_RADIUS}
+                cy={height / 2}
+                r={DOT_RADIUS}
+                data-mark="dot"
+              />
             ) : (
-              <rect key={i} x={mark.x} y={0} width={BAR_WIDTH} height={height} rx={height / 2} data-mark="dash" />
+              <rect
+                key={i}
+                x={mark.x}
+                y={0}
+                width={BAR_WIDTH}
+                height={height}
+                rx={height / 2}
+                data-mark="dash"
+              />
             ),
           )}
         </svg>

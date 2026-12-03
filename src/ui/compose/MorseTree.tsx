@@ -49,7 +49,8 @@ export function MorseTree({ sequence }: MorseTreeProps) {
   const byKey = new Map(layout.nodes.map((n) => [n.key, n] as const));
 
   const hasLetter = (node: LayoutNode) => node.letter !== undefined;
-  const isShown = (node: LayoutNode) => node.level === 0 || hasLetter(node) || lit.has(node.key) || nextKeys.has(node.key);
+  const isShown = (node: LayoutNode) =>
+    node.level === 0 || hasLetter(node) || lit.has(node.key) || nextKeys.has(node.key);
 
   return (
     <div ref={wrapRef} className="morse-tree-wrap">
@@ -147,9 +148,20 @@ export function MorseTree({ sequence }: MorseTreeProps) {
                 data-lit={isLit ? "true" : "false"}
                 data-next={isNext ? "true" : "false"}
               >
-                <circle cx={node.cx} cy={node.cy} r={r} strokeWidth={isNext ? NEXT_STROKE : isLit ? NEXT_STROKE : NODE_STROKE} />
+                <circle
+                  cx={node.cx}
+                  cy={node.cy}
+                  r={r}
+                  strokeWidth={isNext ? NEXT_STROKE : isLit ? NEXT_STROKE : NODE_STROKE}
+                />
                 {letter ? (
-                  <text x={node.cx} y={node.cy} fontSize={node.fontSize} textAnchor="middle" dominantBaseline="central">
+                  <text
+                    x={node.cx}
+                    y={node.cy}
+                    fontSize={node.fontSize}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
                     {node.letter}
                   </text>
                 ) : null}

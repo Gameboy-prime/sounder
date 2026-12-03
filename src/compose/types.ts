@@ -16,9 +16,18 @@ import type { CommandCode, Element, KeyerOutput } from "../engine";
  * - `rejected`: a sequence that matched nothing, shown struck through.
  */
 export type TapeEntry =
-  | { readonly kind: "element"; readonly element: Element; readonly position: number; readonly timestamp: number }
+  | {
+      readonly kind: "element";
+      readonly element: Element;
+      readonly position: number;
+      readonly timestamp: number;
+    }
   | { readonly kind: "letter"; readonly letter: string; readonly timestamp: number }
-  | { readonly kind: "rejected"; readonly sequence: readonly Element[]; readonly timestamp: number };
+  | {
+      readonly kind: "rejected";
+      readonly sequence: readonly Element[];
+      readonly timestamp: number;
+    };
 
 /** A spoken message in the conversation log. */
 export interface LogEntry {

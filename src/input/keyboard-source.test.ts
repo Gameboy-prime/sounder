@@ -184,7 +184,10 @@ describe("keyboard source (jsdom)", () => {
     make();
     key("keydown", "Space");
     source.setMode("two-switch");
-    expect(out.events.map((e) => `${e.type}:${e.switchId}`)).toEqual(["down:primary", "up:primary"]);
+    expect(out.events.map((e) => `${e.type}:${e.switchId}`)).toEqual([
+      "down:primary",
+      "up:primary",
+    ]);
   });
 
   it("rejects duplicate keys with a descriptive error and keeps the old keys", () => {

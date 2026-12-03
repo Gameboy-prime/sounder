@@ -12,15 +12,12 @@ const validTimingConfig: fc.Arbitrary<TimingConfig> = fc
     longHoldThresholdUnits: fc.double({ min: 4, max: 20, noNaN: true }),
     minimumPressMs: fc.integer({ min: 0, max: 500 }),
     letterPauseUnits: fc.double({ min: 2, max: 12, noNaN: true }),
-    wordPauseUnits: fc.oneof(
-      fc.double({ min: 6, max: 30, noNaN: true }),
-      fc.constant(null),
-    ),
+    wordPauseUnits: fc.oneof(fc.double({ min: 6, max: 30, noNaN: true }), fc.constant(null)),
   })
   .chain(({ unitMs, longHoldThresholdUnits, ...rest }) =>
     fc
       .double({ min: 0.01, max: longHoldThresholdUnits - 0.01, noNaN: true })
-      .map(dotDashThresholdUnits => ({
+      .map((dotDashThresholdUnits) => ({
         unitMs,
         dotDashThresholdUnits,
         longHoldThresholdUnits,

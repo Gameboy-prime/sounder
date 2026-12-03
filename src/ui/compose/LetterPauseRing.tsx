@@ -19,12 +19,25 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  *
  * Switch path: none. The ring is information only and has no scan target.
  */
-export function LetterPauseRing({ sequence, startedAt, letterPauseMs, now, reducedMotion }: LetterPauseRingProps) {
+export function LetterPauseRing({
+  sequence,
+  startedAt,
+  letterPauseMs,
+  now,
+  reducedMotion,
+}: LetterPauseRingProps) {
   const waiting = startedAt !== null && sequence.length > 0;
   const remaining = waiting ? remainingPause(startedAt, letterPauseMs, now, reducedMotion) : 0;
   return (
     <div className="pause-ring" data-waiting={waiting ? "true" : "false"} data-testid="pause-ring">
-      <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" className="pause-ring__svg" focusable="false">
+      <svg
+        viewBox="0 0 32 32"
+        width="32"
+        height="32"
+        aria-hidden="true"
+        className="pause-ring__svg"
+        focusable="false"
+      >
         <circle className="pause-ring__track" cx="16" cy="16" r={RADIUS} />
         {waiting ? (
           <circle

@@ -88,7 +88,10 @@ export function pwaNotesReduce(state: PwaNotesState, event: PwaNotesEvent): PwaN
       return { state: { ...state, pressSinceShown: true }, effects: NO_EFFECTS };
     case "switch-up":
       if (state.readyNote !== "shown" || !state.pressSinceShown) return unchanged;
-      return { state: { ...state, readyNote: "hidden", pressSinceShown: false }, effects: NO_EFFECTS };
+      return {
+        state: { ...state, readyNote: "hidden", pressSinceShown: false },
+        effects: NO_EFFECTS,
+      };
     case "apply-requested":
       if (!state.updateWaiting || event.alarmActive || state.applying) return unchanged;
       return { state: { ...state, applying: true }, effects: ["apply-update"] };

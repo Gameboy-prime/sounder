@@ -20,14 +20,32 @@ import type { AlarmRig } from "./test-helpers";
 afterEach(cleanup);
 
 /** Renders the overlay while the Alarm is active, as the App will. */
-function Harness({ controller, reducedMotion }: { controller: AlarmController; reducedMotion?: boolean }) {
-  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+function Harness({
+  controller,
+  reducedMotion,
+}: {
+  controller: AlarmController;
+  reducedMotion?: boolean;
+}) {
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot,
+  );
   if (!snapshot.active) return <p data-testid="no-alarm">No alarm</p>;
-  return <AlarmOverlay controller={controller} snapshot={snapshot} reducedMotion={reducedMotion ?? false} />;
+  return (
+    <AlarmOverlay
+      controller={controller}
+      snapshot={snapshot}
+      reducedMotion={reducedMotion ?? false}
+    />
+  );
 }
 
 function raised(options?: { speechAvailable?: boolean; reducedMotion?: boolean }): AlarmRig {
-  const rig = createAlarmRig(options?.speechAvailable === undefined ? {} : { speechAvailable: options.speechAvailable });
+  const rig = createAlarmRig(
+    options?.speechAvailable === undefined ? {} : { speechAvailable: options.speechAvailable },
+  );
   render(<Harness controller={rig.controller} reducedMotion={options?.reducedMotion ?? false} />);
   act(() => rig.controller.raise());
   return rig;
@@ -141,7 +159,9 @@ describe("AlarmOverlay", () => {
 
   it("shows the speech line when speech is unavailable", () => {
     const rig = raised({ speechAvailable: false });
-    expect(screen.getByTestId("alarm-speech-status").textContent).toBe(ALARM_SPEECH_UNAVAILABLE_TEXT);
+    expect(screen.getByTestId("alarm-speech-status").textContent).toBe(
+      ALARM_SPEECH_UNAVAILABLE_TEXT,
+    );
     expect(rig.speaker.spoken).toEqual([]);
   });
 
@@ -213,10 +233,14 @@ describe("AlarmOverlay", () => {
     expect(css).toMatch(/\.alarm-overlay\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;/);
     expect(css).toMatch(/\.alarm-overlay\s*\{[^}]*background-color:\s*var\(--color-ink\)/);
     expect(css).toMatch(/\.alarm-overlay__heading\s*\{[^}]*color:\s*var\(--color-alarm\)/);
-    expect(css).toMatch(/\.alarm-overlay__heading\s*\{[^}]*font-size:\s*clamp\(64px, 14vw, 160px\)/);
+    expect(css).toMatch(
+      /\.alarm-overlay__heading\s*\{[^}]*font-size:\s*clamp\(64px, 14vw, 160px\)/,
+    );
     expect(css).not.toMatch(/nowrap[^}]*\}[^{]*\.alarm-overlay__heading/);
     expect(css).toMatch(/\.alarm-overlay__instruction\s*\{[^}]*color:\s*var\(--color-paper\)/);
-    expect(css).toMatch(/\.alarm-overlay__stop\s*\{[^}]*min-width:\s*48px;[^}]*min-height:\s*48px;/);
+    expect(css).toMatch(
+      /\.alarm-overlay__stop\s*\{[^}]*min-width:\s*48px;[^}]*min-height:\s*48px;/,
+    );
     expect(css).toMatch(/animation:\s*alarm-band 2s steps\(1, end\) infinite/);
   });
 });

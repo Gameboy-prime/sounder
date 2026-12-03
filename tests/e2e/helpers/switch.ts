@@ -29,9 +29,32 @@ export const PRESS = {
 } as const;
 
 const MORSE: Readonly<Record<string, string>> = {
-  A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..",
-  J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.",
-  S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
+  A: ".-",
+  B: "-...",
+  C: "-.-.",
+  D: "-..",
+  E: ".",
+  F: "..-.",
+  G: "--.",
+  H: "....",
+  I: "..",
+  J: ".---",
+  K: "-.-",
+  L: ".-..",
+  M: "--",
+  N: "-.",
+  O: "---",
+  P: ".--.",
+  Q: "--.-",
+  R: ".-.",
+  S: "...",
+  T: "-",
+  U: "..-",
+  V: "...-",
+  W: ".--",
+  X: "-..-",
+  Y: "-.--",
+  Z: "--..",
 };
 
 /**
@@ -63,7 +86,8 @@ export async function pauseClock(page: Page): Promise<void> {
       await page.clock.pauseAt(now + margin);
       return;
     } catch (error) {
-      const past = error instanceof Error && error.message.includes("Cannot fast-forward to the past");
+      const past =
+        error instanceof Error && error.message.includes("Cannot fast-forward to the past");
       if (!past || margin >= 60_000) throw error;
     }
   }
@@ -86,7 +110,11 @@ export async function wait(page: Page, ms: number): Promise<void> {
 }
 
 /** Keys a dot-dash pattern such as ".-.-", then waits out the letter pause (or `pauseMs`). */
-export async function keyPattern(page: Page, pattern: string, pauseMs: number = PRESS.letterPause): Promise<void> {
+export async function keyPattern(
+  page: Page,
+  pattern: string,
+  pauseMs: number = PRESS.letterPause,
+): Promise<void> {
   for (const mark of pattern) {
     await press(page, mark === "." ? PRESS.dot : PRESS.dash);
     await wait(page, PRESS.gap);
@@ -95,7 +123,11 @@ export async function keyPattern(page: Page, pattern: string, pauseMs: number = 
 }
 
 /** Keys letters A to Z, one after the other, waiting `pauseMs` after each letter. */
-export async function keyLetters(page: Page, letters: string, pauseMs: number = PRESS.letterPause): Promise<void> {
+export async function keyLetters(
+  page: Page,
+  letters: string,
+  pauseMs: number = PRESS.letterPause,
+): Promise<void> {
   for (const letter of letters.toUpperCase()) {
     const pattern = MORSE[letter];
     if (!pattern) throw new Error(`No Morse for ${letter}`);
@@ -103,10 +135,17 @@ export async function keyLetters(page: Page, letters: string, pauseMs: number = 
   }
 }
 
-/** The first press wakes the app from Welcome and is not keyed. */
+/**
+ * The first press wakes the app from Welcome and is not keyed. On a new device it ends on
+ * Welcome_Choices, where Start talking is highlighted first, so a hold opens Compose.
+ */
 export async function wake(page: Page): Promise<void> {
   await press(page, PRESS.dot);
   await wait(page, 200);
+  if (await page.getByTestId("welcome-choices").isVisible()) {
+    await press(page, PRESS.dash);
+    await wait(page, 200);
+  }
 }
 
 /** The visible label of the highlighted menu item. */
@@ -128,7 +167,9 @@ export async function scanTo(page: Page, label: string): Promise<void> {
 
 /** The visible label of the highlighted item in an in-page scan list (Phrases and later screens). */
 export function highlightedScanLabel(page: Page) {
-  return page.locator('[data-testid="scan-item"][data-highlighted="true"] [data-testid="scan-item-label"]');
+  return page.locator(
+    '[data-testid="scan-item"][data-highlighted="true"] [data-testid="scan-item-label"]',
+  );
 }
 
 /**
@@ -147,8 +188,8 @@ export type TestTheme = "telegraph" | "high-contrast" | "paper";
 
 /**
  * Test set-up only, not an operator action: applies a theme by setting its class on `<html>`,
- * because the Settings screen that switches theme comes in a later spec. "telegraph" removes
- * both theme classes.
+ * so a test can check a screen in every theme quickly. Choosing a theme with the switch is
+ * tested in settings-theme.spec.ts. "telegraph" removes both theme classes.
  */
 export async function setTheme(page: Page, theme: TestTheme): Promise<void> {
   await page.evaluate((name) => {
@@ -156,4 +197,20 @@ export async function setTheme(page: Page, theme: TestTheme): Promise<void> {
     root.classList.remove("theme-high-contrast", "theme-paper");
     if (name !== "telegraph") root.classList.add(`theme-${name}`);
   }, theme);
+}
+
+/**
+ * From Compose, opens Settings, Learn or About through the menu's More item: a long hold opens
+ * the menu, taps reach More, a hold opens its list, taps reach the item and a hold chooses it.
+ */
+export async function openFromMore(
+  page: Page,
+  label: "Settings" | "Learn" | "About",
+): Promise<void> {
+  await longHold(page);
+  await scanTo(page, "More");
+  await hold(page);
+  await scanTo(page, label);
+  await hold(page);
+  await wait(page, 200);
 }

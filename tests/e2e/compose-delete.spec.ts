@@ -17,7 +17,9 @@ test.describe("Compose: delete", () => {
     await expect(page.getByTestId("status")).toHaveText("Deleted a letter");
   });
 
-  test("a sequence that matches nothing is struck through and changes nothing", async ({ page }) => {
+  test("a sequence that matches nothing is struck through and changes nothing", async ({
+    page,
+  }) => {
     await keyLetters(page, "A");
     await keyPattern(page, ".......");
     await expect(page.getByTestId("message-text")).toHaveText("A");

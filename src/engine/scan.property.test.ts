@@ -25,7 +25,7 @@ describe("Property 10: Scan index validity", () => {
     // Feature: morse-engine, Property 10: Scan index validity and full rotation
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 100 }),  // listLength
+        fc.integer({ min: 1, max: 100 }), // listLength
         fc.integer({ min: 0, max: 1000 }), // steps
         (listLength, steps) => {
           const initial: ScanState = { listLength, index: 0 };
@@ -43,8 +43,8 @@ describe("Property 10: Scan index validity", () => {
     // Feature: morse-engine, Property 10: Scan index validity (arbitrary start)
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 50 }).chain(listLength =>
-          fc.integer({ min: 0, max: listLength - 1 }).map(index => ({
+        fc.integer({ min: 1, max: 50 }).chain((listLength) =>
+          fc.integer({ min: 0, max: listLength - 1 }).map((index) => ({
             listLength,
             index,
           })),
@@ -73,15 +73,12 @@ describe("Property 10: Full rotation", () => {
   it("n next steps on a list of length n returns to index 0", () => {
     // Feature: morse-engine, Property 10: Scan index validity and full rotation
     fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 200 }),
-        (listLength) => {
-          const initial: ScanState = { listLength, index: 0 };
-          const final = applyNextN(initial, listLength);
-          expect(final.index).toBe(0);
-          return true;
-        },
-      ),
+      fc.property(fc.integer({ min: 1, max: 200 }), (listLength) => {
+        const initial: ScanState = { listLength, index: 0 };
+        const final = applyNextN(initial, listLength);
+        expect(final.index).toBe(0);
+        return true;
+      }),
       { numRuns: 300 },
     );
   });
@@ -89,15 +86,12 @@ describe("Property 10: Full rotation", () => {
   it("2n next steps also returns to index 0", () => {
     // Feature: morse-engine, Property 10: Full rotation (double)
     fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 100 }),
-        (listLength) => {
-          const initial: ScanState = { listLength, index: 0 };
-          const final = applyNextN(initial, listLength * 2);
-          expect(final.index).toBe(0);
-          return true;
-        },
-      ),
+      fc.property(fc.integer({ min: 1, max: 100 }), (listLength) => {
+        const initial: ScanState = { listLength, index: 0 };
+        const final = applyNextN(initial, listLength * 2);
+        expect(final.index).toBe(0);
+        return true;
+      }),
       { numRuns: 300 },
     );
   });
@@ -110,15 +104,12 @@ describe("Property 10: Full rotation", () => {
 describe("Property 10: Empty list safety", () => {
   it("any number of next steps on an empty list returns index 0 without throwing", () => {
     fc.assert(
-      fc.property(
-        fc.integer({ min: 0, max: 100 }),
-        (steps) => {
-          const initial: ScanState = { listLength: 0, index: 0 };
-          const final = applyNextN(initial, steps);
-          expect(final.index).toBe(0);
-          return true;
-        },
-      ),
+      fc.property(fc.integer({ min: 0, max: 100 }), (steps) => {
+        const initial: ScanState = { listLength: 0, index: 0 };
+        const final = applyNextN(initial, steps);
+        expect(final.index).toBe(0);
+        return true;
+      }),
       { numRuns: 100 },
     );
   });

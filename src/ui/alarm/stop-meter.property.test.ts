@@ -4,7 +4,10 @@ import { stopMeterReading, stopMeterSteps } from "./stop-meter";
 
 const longHoldArb = fc.integer({ min: 240, max: 24_000 });
 /** Elapsed times from before the press to well past the long hold, in any order. */
-const samplesArb = fc.array(fc.double({ min: -1_000, max: 60_000, noNaN: true }), { minLength: 1, maxLength: 200 });
+const samplesArb = fc.array(fc.double({ min: -1_000, max: 60_000, noNaN: true }), {
+  minLength: 1,
+  maxLength: 200,
+});
 
 describe("Stop_Meter", () => {
   // Feature: phrases-and-alarm, Property 22: The stepped Stop_Meter changes at most three times a second
@@ -15,7 +18,10 @@ describe("Stop_Meter", () => {
         expect(steps).toBeGreaterThanOrEqual(1);
         expect(steps).toBeLessThanOrEqual(4);
         // The operator's samples plus an even grid over the whole hold, so every boundary is seen.
-        const grid = Array.from({ length: 241 }, (_, i) => -longHoldMs * 0.1 + (i * longHoldMs * 1.2) / 240);
+        const grid = Array.from(
+          { length: 241 },
+          (_, i) => -longHoldMs * 0.1 + (i * longHoldMs * 1.2) / 240,
+        );
         const sorted = [...samples, ...grid].sort((a, b) => a - b);
         const readings = sorted.map((elapsed) => stopMeterReading(elapsed, longHoldMs, true));
         const allowed = Array.from({ length: steps + 1 }, (_, k) => k / steps);
@@ -42,7 +48,9 @@ describe("Stop_Meter", () => {
         // counted with a prefix sum.
         const changesUpTo = [0];
         for (let k = 1; k < readings.length; k++) {
-          changesUpTo.push(changesUpTo[k - 1]! + (readings[k]!.fraction !== readings[k - 1]!.fraction ? 1 : 0));
+          changesUpTo.push(
+            changesUpTo[k - 1]! + (readings[k]!.fraction !== readings[k - 1]!.fraction ? 1 : 0),
+          );
         }
         let end = 0;
         let worst = 0;
@@ -55,10 +63,16 @@ describe("Stop_Meter", () => {
         // The value as a function of elapsed time: its own boundaries are at least 340 ms apart.
         const boundaries = Array.from({ length: steps }, (_, k) => ((k + 1) * longHoldMs) / steps);
         for (let k = 0; k < boundaries.length; k++) {
-          const window = boundaries.filter((b) => b >= boundaries[k]! && b <= boundaries[k]! + 1_000);
+          const window = boundaries.filter(
+            (b) => b >= boundaries[k]! && b <= boundaries[k]! + 1_000,
+          );
           expect(window.length).toBeLessThanOrEqual(3);
           const at = stopMeterReading(boundaries[k]!, longHoldMs, true).fraction;
-          const before = stopMeterReading(boundaries[k]! - 1e-6 * longHoldMs, longHoldMs, true).fraction;
+          const before = stopMeterReading(
+            boundaries[k]! - 1e-6 * longHoldMs,
+            longHoldMs,
+            true,
+          ).fraction;
           expect(at).toBeGreaterThan(before);
         }
       }),
@@ -69,12 +83,16 @@ describe("Stop_Meter", () => {
   // Feature: phrases-and-alarm, Property 22: The stepped Stop_Meter changes at most three times a second
   it("with reduced motion off, the fill is clamp(elapsed / longHold, 0, 1)", () => {
     fc.assert(
-      fc.property(longHoldArb, fc.double({ min: -1_000, max: 60_000, noNaN: true }), (longHoldMs, elapsed) => {
-        const r = stopMeterReading(elapsed, longHoldMs, false);
-        const expected = Math.min(1, Math.max(0, elapsed / longHoldMs));
-        expect(r.fraction).toBeCloseTo(expected, 12);
-        expect(r.step).toBeNull();
-      }),
+      fc.property(
+        longHoldArb,
+        fc.double({ min: -1_000, max: 60_000, noNaN: true }),
+        (longHoldMs, elapsed) => {
+          const r = stopMeterReading(elapsed, longHoldMs, false);
+          const expected = Math.min(1, Math.max(0, elapsed / longHoldMs));
+          expect(r.fraction).toBeCloseTo(expected, 12);
+          expect(r.step).toBeNull();
+        },
+      ),
       { numRuns: 200 },
     );
   });

@@ -74,7 +74,8 @@ export function decodePng(bytes) {
   );
   const raw = inflateSync(idat);
   const stride = width * channels;
-  if (raw.length < height * (stride + 1)) throw new Error("png: image data is shorter than the header says");
+  if (raw.length < height * (stride + 1))
+    throw new Error("png: image data is shorter than the header says");
 
   const pixels = Buffer.alloc(height * stride);
   for (let y = 0; y < height; y++) {

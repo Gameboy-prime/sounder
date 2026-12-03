@@ -21,7 +21,10 @@ function setup(mode: SwitchingMode, config: GamepadConfig) {
   const events = new FakeEventTarget();
   const out = new RecordingSink();
   pads.set(0, []);
-  const source = createGamepadSource(events, scheduler, clock, pads.provider, out.sink, { mode, config });
+  const source = createGamepadSource(events, scheduler, clock, pads.provider, out.sink, {
+    mode,
+    config,
+  });
   source.start();
   const frame = () => {
     clock.time += 16;
@@ -106,21 +109,26 @@ describe("gamepad source properties", () => {
 
   it("an up is emitted at the frame where the holding gamepad disconnects, and polling continues", () => {
     fc.assert(
-      fc.property(fc.boolean(), fc.boolean(), fc.integer({ min: 0, max: 5 }), (viaFlag, viaEvent, held) => {
-        const { out, pads, events, scheduler, frame } = setup("one-switch", {});
-        pads.set(0, [1]);
-        frame();
-        for (let i = 0; i < held; i++) frame();
-        expect(out.events.map((e) => e.type)).toEqual(["down"]);
-        if (viaFlag) pads.set(0, [1], 4, false);
-        else pads.remove(0);
-        if (viaEvent) events.dispatch("gamepaddisconnected", {});
-        frame();
-        expect(out.events.map((e) => e.type)).toEqual(["down", "up"]);
-        expect(scheduler.pendingCount).toBe(1);
-        frame();
-        expect(out.events).toHaveLength(2);
-      }),
+      fc.property(
+        fc.boolean(),
+        fc.boolean(),
+        fc.integer({ min: 0, max: 5 }),
+        (viaFlag, viaEvent, held) => {
+          const { out, pads, events, scheduler, frame } = setup("one-switch", {});
+          pads.set(0, [1]);
+          frame();
+          for (let i = 0; i < held; i++) frame();
+          expect(out.events.map((e) => e.type)).toEqual(["down"]);
+          if (viaFlag) pads.set(0, [1], 4, false);
+          else pads.remove(0);
+          if (viaEvent) events.dispatch("gamepaddisconnected", {});
+          frame();
+          expect(out.events.map((e) => e.type)).toEqual(["down", "up"]);
+          expect(scheduler.pendingCount).toBe(1);
+          frame();
+          expect(out.events).toHaveLength(2);
+        },
+      ),
     );
   });
 

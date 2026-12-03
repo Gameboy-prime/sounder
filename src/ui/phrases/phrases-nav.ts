@@ -22,7 +22,13 @@
  */
 
 import { scanReduce, updateListLength } from "../../engine";
-import { addPhrase, addRejection, deletePhrase, movePhraseUp, restoreDefaultPhrases } from "../../state";
+import {
+  addPhrase,
+  addRejection,
+  deletePhrase,
+  movePhraseUp,
+  restoreDefaultPhrases,
+} from "../../state";
 import type { AddRejection, PhraseList } from "../../state";
 import type { ScanItemView } from "../shared/ScanList";
 
@@ -143,7 +149,11 @@ function itemsFor(view: PhrasesView, ctx: NavContext): readonly ScanItemView[] {
         view.phrase === 0
           ? { id: "move-up", label: LABELS.moveUp, kind: "action", unavailable: ALREADY_FIRST }
           : { id: "move-up", label: LABELS.moveUp, kind: "action" };
-      return [moveUp, { id: "delete", label: LABELS.delete, kind: "action" }, { id: "back", label: LABELS.back, kind: "back" }];
+      return [
+        moveUp,
+        { id: "delete", label: LABELS.delete, kind: "action" },
+        { id: "back", label: LABELS.back, kind: "back" },
+      ];
     }
     case "confirm-delete":
       return [
@@ -188,7 +198,9 @@ function join(first: string, second: string): string {
 /** What is announced for a highlighted item: its label, then "Unavailable. {reason}" when it is one. */
 export function itemAnnouncement(item: ScanItemView | undefined): string {
   if (!item) return "";
-  return item.unavailable === undefined ? item.label : join(item.label, `Unavailable. ${item.unavailable}`);
+  return item.unavailable === undefined
+    ? item.label
+    : join(item.label, `Unavailable. ${item.unavailable}`);
 }
 
 /** The title of a view followed by its highlighted item (Requirement 7.6). */
@@ -200,7 +212,11 @@ function viewAnnouncement(view: PhrasesView, ctx: NavContext): string {
 /** Moves to `view` and announces its title and highlighted item. */
 function enter(view: PhrasesView, ctx: NavContext, effects: readonly NavEffect[] = []): NavResult {
   const v = normaliseView(view, ctx);
-  return { view: v, phrases: ctx.phrases, effects: [...effects, { type: "announce", text: viewAnnouncement(v, ctx) }] };
+  return {
+    view: v,
+    phrases: ctx.phrases,
+    effects: [...effects, { type: "announce", text: viewAnnouncement(v, ctx) }],
+  };
 }
 
 /** One level up (a long hold, or Back or Cancel chosen). */
@@ -233,7 +249,11 @@ function choose(view: PhrasesView, ctx: NavContext): NavResult {
   switch (view.kind) {
     case "list": {
       if (view.index < count) {
-        return { view, phrases: ctx.phrases, effects: [{ type: "speak", text: ctx.phrases[view.index] ?? "" }] };
+        return {
+          view,
+          phrases: ctx.phrases,
+          effects: [{ type: "speak", text: ctx.phrases[view.index] ?? "" }],
+        };
       }
       if (item.id === "add") {
         const result = addPhrase(ctx.phrases, ctx.message);
@@ -301,9 +321,14 @@ export function navReduce(view: PhrasesView, input: NavInput, ctx: NavContext): 
   switch (input) {
     case "next": {
       const items = itemsFor(v, ctx);
-      const index = scanReduce({ listLength: items.length, index: v.index }, { type: "next" }).state.index;
+      const index = scanReduce({ listLength: items.length, index: v.index }, { type: "next" }).state
+        .index;
       const next = { ...v, index } as PhrasesView;
-      return { view: next, phrases: ctx.phrases, effects: [{ type: "announce", text: itemAnnouncement(items[index]) }] };
+      return {
+        view: next,
+        phrases: ctx.phrases,
+        effects: [{ type: "announce", text: itemAnnouncement(items[index]) }],
+      };
     }
     case "back":
       return back(v, ctx);

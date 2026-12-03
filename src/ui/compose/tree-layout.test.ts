@@ -10,7 +10,8 @@ function firstOverlap(nodes: readonly LayoutNode[]): string | null {
     for (let j = i + 1; j < nodes.length; j++) {
       const a = nodes[i] as LayoutNode;
       const b = nodes[j] as LayoutNode;
-      if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < a.r + b.r) return `${a.key || "root"} and ${b.key || "root"}`;
+      if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < a.r + b.r)
+        return `${a.key || "root"} and ${b.key || "root"}`;
     }
   }
   return null;
@@ -19,14 +20,20 @@ function firstOverlap(nodes: readonly LayoutNode[]): string | null {
 function outside(layout: TreeLayout): string | null {
   for (const node of layout.nodes) {
     const reach = node.r + STROKE_ALLOWANCE;
-    if (node.cx - reach < 0 || node.cx + reach > layout.width || node.cy - reach < 0 || node.cy + reach > layout.height) {
+    if (
+      node.cx - reach < 0 ||
+      node.cx + reach > layout.width ||
+      node.cy - reach < 0 ||
+      node.cy + reach > layout.height
+    ) {
       return node.key || "root";
     }
   }
   return null;
 }
 
-const radiusAt = (layout: TreeLayout, level: number) => layout.nodes.find((n) => n.level === level)?.r ?? 0;
+const radiusAt = (layout: TreeLayout, level: number) =>
+  layout.nodes.find((n) => n.level === level)?.r ?? 0;
 
 describe("layoutTree", () => {
   it("never overlaps or leaves the bounds for any width from 320 to 1440 px", () => {
@@ -56,7 +63,11 @@ describe("layoutTree", () => {
   });
 
   it("keeps one height at one width whatever the sequence", () => {
-    const heights = new Set([[], ["dot"], ["dot", "dot", "dot", "dot", "dash"], SOS].map((s) => layoutTree(360, s as Element[]).height));
+    const heights = new Set(
+      [[], ["dot"], ["dot", "dot", "dot", "dot", "dash"], SOS].map(
+        (s) => layoutTree(360, s as Element[]).height,
+      ),
+    );
     expect(heights.size).toBe(1);
   });
 

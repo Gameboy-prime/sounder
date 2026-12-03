@@ -4,8 +4,8 @@ import type { TimingConfig } from "./types.js";
 
 const BASE_CONFIG: TimingConfig = {
   unitMs: 100,
-  dotDashThresholdUnits: 2,    // dot/dash boundary at 200 ms
-  longHoldThresholdUnits: 7,   // long-hold at 700 ms
+  dotDashThresholdUnits: 2, // dot/dash boundary at 200 ms
+  longHoldThresholdUnits: 7, // long-hold at 700 ms
   letterPauseUnits: 4,
   wordPauseUnits: 9,
   minimumPressMs: 30,

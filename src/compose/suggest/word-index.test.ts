@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildWordIndex, createWordIndexBuilder } from "./word-index";
 
-const TEXT = ["the", "water", "want", "was", "Water", "wat'er", "bad", "x1", "", "w", "watch"].join("\n");
+const TEXT = ["the", "water", "want", "was", "Water", "wat'er", "bad", "x1", "", "w", "watch"].join(
+  "\n",
+);
 const index = buildWordIndex(TEXT, new Set(["bad"]));
 
 describe("word index examples", () => {

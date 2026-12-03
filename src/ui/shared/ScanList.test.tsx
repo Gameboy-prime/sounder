@@ -8,7 +8,12 @@ import type { ScanItemView } from "./ScanList";
 const ITEMS: readonly ScanItemView[] = [
   { id: "p0", label: "Yes", kind: "phrase" },
   { id: "p1", label: "Thank you", kind: "phrase" },
-  { id: "add", label: "Add current message", kind: "action", unavailable: "Nothing to add. Write a message in Compose first." },
+  {
+    id: "add",
+    label: "Add current message",
+    kind: "action",
+    unavailable: "Nothing to add. Write a message in Compose first.",
+  },
   { id: "back", label: "Back", kind: "back" },
 ];
 
@@ -17,7 +22,11 @@ const scrollIntoView = vi.fn();
 beforeEach(() => {
   scrollIntoView.mockClear();
   // jsdom has no layout, so scrollIntoView does not exist there.
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, writable: true, value: scrollIntoView });
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value: scrollIntoView,
+  });
 });
 afterEach(cleanup);
 
@@ -30,19 +39,17 @@ function renderList(index: number, items = ITEMS, reducedMotion = false) {
   );
 }
 
-const highlightedItems = () => screen.getAllByTestId("scan-item").filter((el) => el.getAttribute("data-highlighted") === "true");
+const highlightedItems = () =>
+  screen.getAllByTestId("scan-item").filter((el) => el.getAttribute("data-highlighted") === "true");
 
 describe("ScanList", () => {
   it("is a listbox named by the list title, with one option per item in order", () => {
     renderList(0);
     const list = screen.getByRole("listbox", { name: "Phrases" });
     expect(list).toBeTruthy();
-    expect(screen.getAllByRole("option").map((o) => o.querySelector(".scan-item__label")?.textContent)).toEqual([
-      "Yes",
-      "Thank you",
-      "Add current message",
-      "Back",
-    ]);
+    expect(
+      screen.getAllByRole("option").map((o) => o.querySelector(".scan-item__label")?.textContent),
+    ).toEqual(["Yes", "Thank you", "Add current message", "Back"]);
   });
 
   it("highlights exactly one item, with the pointer mark and aria-selected", () => {
@@ -53,7 +60,9 @@ describe("ScanList", () => {
     expect(item.className).toContain("is-highlighted");
     expect(item.getAttribute("aria-selected")).toBe("true");
     expect(item.querySelector(".scan-item__pointer")?.textContent).toBe("\u25B6");
-    expect(screen.getAllByRole("option").filter((o) => o.getAttribute("aria-selected") === "true")).toHaveLength(1);
+    expect(
+      screen.getAllByRole("option").filter((o) => o.getAttribute("aria-selected") === "true"),
+    ).toHaveLength(1);
     for (let i = 0; i < ITEMS.length; i++) {
       rerender(
         <>
@@ -62,7 +71,9 @@ describe("ScanList", () => {
         </>,
       );
       expect(highlightedItems()).toHaveLength(1);
-      expect(screen.getAllByTestId("scan-item").indexOf(highlightedItems()[0] as HTMLElement)).toBe(i);
+      expect(screen.getAllByTestId("scan-item").indexOf(highlightedItems()[0] as HTMLElement)).toBe(
+        i,
+      );
       expect(screen.getAllByText("\u25B6")).toHaveLength(1);
     }
   });
@@ -70,7 +81,9 @@ describe("ScanList", () => {
   it("shows an Unavailable_Item's reason as visible text and keeps it in the scan order", () => {
     renderList(2);
     const reason = screen.getByTestId("scan-item-unavailable");
-    expect(reason.textContent).toBe("Unavailable: Nothing to add. Write a message in Compose first.");
+    expect(reason.textContent).toBe(
+      "Unavailable: Nothing to add. Write a message in Compose first.",
+    );
     expect(reason.className).not.toContain("sr-only");
     const item = highlightedItems()[0] as HTMLElement;
     expect(item.contains(reason)).toBe(true);
@@ -123,7 +136,9 @@ describe("ScanList", () => {
 
   it("points aria-activedescendant at the highlighted item, and at nothing when none is highlighted", () => {
     renderList(1);
-    expect(screen.getByTestId("scan-list").getAttribute("aria-activedescendant")).toBe("scan-item-p1");
+    expect(screen.getByTestId("scan-list").getAttribute("aria-activedescendant")).toBe(
+      "scan-item-p1",
+    );
     cleanup();
     renderList(ITEMS.length);
     expect(screen.getByTestId("scan-list").hasAttribute("aria-activedescendant")).toBe(false);
@@ -132,18 +147,24 @@ describe("ScanList", () => {
 
 describe("ScanList styles", () => {
   const css = readFileSync(join(process.cwd(), "src/ui/shared/scan-list.css"), "utf8");
-  const rule = (selector: string) => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+  const rule = (selector: string) =>
+    new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ??
+    "";
 
   it("draws the Scan_Highlight as a 4 px brass border and a 1.02 scale", () => {
     expect(rule(".scan-item")).toContain("border: 4px solid transparent");
     expect(rule(".scan-item.is-highlighted")).toContain("border-color: var(--color-brass)");
     expect(rule(".scan-item.is-highlighted")).toContain("transform: scale(1.02)");
-    expect(css).toMatch(/\.scan-list--reduced-motion \.scan-item\.is-highlighted \{[^}]*transform: none/);
+    expect(css).toMatch(
+      /\.scan-list--reduced-motion \.scan-item\.is-highlighted \{[^}]*transform: none/,
+    );
   });
 
   it("sets phrases at 28 px or more on phones and 40 px from 1024 px, scaled by the text size", () => {
     expect(rule(".scan-item--phrase")).toContain("calc(max(28px, 1.75rem) * var(--text-scale, 1))");
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.scan-item--phrase \{[^}]*max\(40px, 2\.5rem\) \* var\(--text-scale, 1\)/);
+    expect(css).toMatch(
+      /@media \(min-width: 1024px\) \{\s*\.scan-item--phrase \{[^}]*max\(40px, 2\.5rem\) \* var\(--text-scale, 1\)/,
+    );
     expect(rule(".scan-item")).toContain("var(--font-sans)");
   });
 

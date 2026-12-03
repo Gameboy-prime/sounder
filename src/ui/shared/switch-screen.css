@@ -1,0 +1,116 @@
+/*
+ * The frame of the scan-list screens added by settings-and-learn (Settings, About, Welcome
+ * choices, Learn). Tokens only. It follows the Phrases screen's column: 360 by 640 first, one
+ * centred column with 16 px gutters and the 8 px spacing scale; the header, meter and key styles
+ * come from src/ui/compose/compose.css.
+ */
+
+.switch-screen {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+}
+
+.switch-screen__page {
+  width: 100%;
+  max-width: var(--column-phone-max);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--gutter) var(--space-1);
+}
+
+.switch-screen__header,
+.switch-screen__heading,
+.switch-screen__notice,
+.switch-screen__controls {
+  flex: 0 0 auto;
+}
+
+.switch-screen__eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.switch-screen__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(1.5rem * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+.switch-screen__notice {
+  margin: 0;
+  padding-left: var(--space-1);
+  border-left: 4px solid var(--color-rule);
+  font-size: calc(1rem * var(--text-scale, 1));
+  line-height: 1.35;
+  color: var(--color-paper);
+}
+
+/* The content takes the room that is left; the program scrolls it to the highlight. */
+.switch-screen__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.switch-screen__content > .scan-list {
+  flex: 1 1 auto;
+}
+
+.switch-screen__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* One quiet line repeating the latest announcement (the visual twin of every cue). */
+.switch-screen__status {
+  margin: 0;
+  min-height: 22px;
+  font-size: 1rem;
+  line-height: 22px;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+/* The key fills at least a third of the viewport height (Requirement 30.3). */
+.switch-screen .brass-key {
+  min-height: calc(100dvh / 3);
+}
+
+@media (max-width: 1023px) and (max-height: 720px) {
+  .switch-screen__page {
+    gap: var(--space-hair);
+  }
+  .switch-screen__controls {
+    gap: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .switch-screen__page {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .switch-screen__title {
+    font-size: calc(2rem * var(--text-scale, 1));
+  }
+}

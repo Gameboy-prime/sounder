@@ -23,10 +23,7 @@ import type { EffectiveTiming } from "./effective-timing.js";
  *
  * The keyer resolves timings once per event and calls this directly.
  */
-export function classifyPress(
-  durationMs: number,
-  timing: EffectiveTiming,
-): PressResult {
+export function classifyPress(durationMs: number, timing: EffectiveTiming): PressResult {
   if (durationMs < timing.minimumPressMs) return "ignored";
   if (durationMs < timing.dotDashThresholdMs) return "dot";
   if (durationMs < timing.longHoldThresholdMs) return "dash";

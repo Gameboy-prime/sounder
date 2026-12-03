@@ -5,7 +5,14 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PHRASES } from "../data";
-import { PHRASE_LIST_MAX, PHRASE_MAX_LENGTH, normalisePhrase, parsePhrases, phraseKey, serialisePhrases } from "./phrases";
+import {
+  PHRASE_LIST_MAX,
+  PHRASE_MAX_LENGTH,
+  normalisePhrase,
+  parsePhrases,
+  phraseKey,
+  serialisePhrases,
+} from "./phrases";
 import type { PhraseList } from "./phrases";
 
 // ---------------------------------------------------------------------------
@@ -29,7 +36,10 @@ const stringEntry: fc.Arbitrary<string> = fc.oneof(
 const mixedEntry: fc.Arbitrary<unknown> = fc.oneof(
   { weight: 5, arbitrary: stringEntry },
   { weight: 1, arbitrary: fc.jsonValue() },
-  { weight: 1, arbitrary: fc.constantFrom(null, 0, 1, true, false, [], {}, ["Yes"], { phrases: ["Yes"] }) },
+  {
+    weight: 1,
+    arbitrary: fc.constantFrom(null, 0, 1, true, false, [], {}, ["Yes"], { phrases: ["Yes"] }),
+  },
 );
 
 const craftedArray = fc.array(mixedEntry, { maxLength: 50 });
@@ -39,14 +49,29 @@ const storedValue: fc.Arbitrary<unknown> = fc.oneof(
   fc.jsonValue(),
   fc.anything(),
   craftedArray.map((phrases) => ({ phrases })),
-  fc.tuple(craftedArray, fc.dictionary(fc.string(), fc.jsonValue())).map(([phrases, extra]) => ({ ...extra, phrases })),
+  fc
+    .tuple(craftedArray, fc.dictionary(fc.string(), fc.jsonValue()))
+    .map(([phrases, extra]) => ({ ...extra, phrases })),
   craftedArray,
-  fc.constantFrom(undefined, null, "x", 3, { phrases: "x" }, { phrases: null }, { phrases: {} }, { phrases: [] }),
+  fc.constantFrom(
+    undefined,
+    null,
+    "x",
+    3,
+    { phrases: "x" },
+    { phrases: null },
+    { phrases: {} },
+    { phrases: [] },
+  ),
 );
 
 const validList: fc.Arbitrary<PhraseList> = fc.oneof(
   craftedArray.map((phrases) => parsePhrases({ phrases })),
-  fc.constantFrom<PhraseList>([], DEFAULT_PHRASES, Array.from({ length: 30 }, (_, i) => `P ${i}`)),
+  fc.constantFrom<PhraseList>(
+    [],
+    DEFAULT_PHRASES,
+    Array.from({ length: 30 }, (_, i) => `P ${i}`),
+  ),
 );
 
 // ---------------------------------------------------------------------------

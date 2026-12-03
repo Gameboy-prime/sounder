@@ -10,12 +10,7 @@
  *   - message never starts with a space and never contains two spaces in a row
  */
 
-import type {
-  ComposerInput,
-  ComposerResult,
-  ComposerState,
-  TapeEntry,
-} from "./types";
+import type { ComposerInput, ComposerResult, ComposerState, TapeEntry } from "./types";
 import { currentToken, finishedWord } from "./suggest/tokens";
 
 const NO_EVENTS: ComposerResult["events"] = [];
@@ -25,7 +20,16 @@ export function initialComposerState(): ComposerState {
 }
 
 /** What may follow a Pronoun_I "i" up to the next Word_Boundary: I, I', I'm, I'l, I'll, I'v, I've, I'd. */
-const PRONOUN_I_TAILS: ReadonlySet<string> = new Set(["", "'", "'m", "'l", "'ll", "'v", "'ve", "'d"]);
+const PRONOUN_I_TAILS: ReadonlySet<string> = new Set([
+  "",
+  "'",
+  "'m",
+  "'l",
+  "'ll",
+  "'v",
+  "'ve",
+  "'d",
+]);
 
 const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
 
@@ -175,7 +179,11 @@ function applyCommand(
  *   caller supplies it, so the composer reads no clock. It defaults to the input's own
  *   timestamp, which is only right in tests.
  */
-export function composerReduce(state: ComposerState, input: ComposerInput, spokenAt?: number): ComposerResult {
+export function composerReduce(
+  state: ComposerState,
+  input: ComposerInput,
+  spokenAt?: number,
+): ComposerResult {
   const at = (timestamp: number) => spokenAt ?? timestamp;
   switch (input.type) {
     case "element":
@@ -218,14 +226,22 @@ export function composerReduce(state: ComposerState, input: ComposerInput, spoke
       }
       return applyCommand(state, input.command, input.timestamp, at(input.timestamp));
     case "accept-suggestion":
-      return { state: withMessage(state, acceptText(state.message, input.text, input.replaces)), events: NO_EVENTS };
+      return {
+        state: withMessage(state, acceptText(state.message, input.text, input.replaces)),
+        events: NO_EVENTS,
+      };
     case "log-phrase":
       return logPhrase(state, input.text, input.timestamp, at(input.timestamp));
   }
 }
 
 /** Appends a spoken Phrase to the log. The Message and the tape stay as they are. */
-function logPhrase(state: ComposerState, raw: string, timestamp: number, spokenAt: number): ComposerResult {
+function logPhrase(
+  state: ComposerState,
+  raw: string,
+  timestamp: number,
+  spokenAt: number,
+): ComposerResult {
   const text = raw.trim();
   if (text === "") return { state, events: NO_EVENTS };
   return {

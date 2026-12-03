@@ -4,8 +4,16 @@ import type { AlarmEvent, AlarmResult, AlarmState } from "./alarm-machine.js";
 
 const L = 1680; // the default long hold: 7 units of 240 ms
 
-const raise = (timestamp: number, pressInProgress = false): AlarmEvent => ({ type: "raise", timestamp, pressInProgress });
-const down = (timestamp: number, longHoldMs = L): AlarmEvent => ({ type: "down", timestamp, longHoldMs });
+const raise = (timestamp: number, pressInProgress = false): AlarmEvent => ({
+  type: "raise",
+  timestamp,
+  pressInProgress,
+});
+const down = (timestamp: number, longHoldMs = L): AlarmEvent => ({
+  type: "down",
+  timestamp,
+  longHoldMs,
+});
 const up = (timestamp: number): AlarmEvent => ({ type: "up", timestamp });
 const tick = (timestamp: number): AlarmEvent => ({ type: "tick", timestamp });
 const cancel = (timestamp: number): AlarmEvent => ({ type: "cancel-press", timestamp });
@@ -42,7 +50,16 @@ describe("Alarm_Machine", () => {
   });
 
   it("stays active through taps and holds shorter than the long hold", () => {
-    const results = run([raise(0), down(100), up(200), down(400), up(1100), down(1500), tick(1500 + L - 1), up(1500 + L - 1)]);
+    const results = run([
+      raise(0),
+      down(100),
+      up(200),
+      down(400),
+      up(1100),
+      down(1500),
+      tick(1500 + L - 1),
+      up(1500 + L - 1),
+    ]);
     for (const r of results.slice(1)) {
       expect(r.outputs).toEqual([]);
       expect(r.state.kind).toBe("active");
@@ -51,7 +68,14 @@ describe("Alarm_Machine", () => {
   });
 
   it("ignores a pre-alarm press held to 3 × the long hold and consumes its up", () => {
-    const results = run([raise(0, true), tick(L), tick(2 * L), tick(3 * L), down(3 * L), up(3 * L + 1)]);
+    const results = run([
+      raise(0, true),
+      tick(L),
+      tick(2 * L),
+      tick(3 * L),
+      down(3 * L),
+      up(3 * L + 1),
+    ]);
     for (const r of results.slice(1)) {
       expect(r.outputs).toEqual([]);
       expect(r.state.kind).toBe("active");
@@ -63,13 +87,21 @@ describe("Alarm_Machine", () => {
 
   it("consumes the up after a stopping long hold, and the next down in idle is not consumed", () => {
     const results = run([raise(0), down(10), tick(10 + L), up(10 + L + 300), down(3000)]);
-    expect(results[3]).toEqual({ state: { kind: "idle" }, outputs: [{ type: "up-consumed" }], consumed: true });
+    expect(results[3]).toEqual({
+      state: { kind: "idle" },
+      outputs: [{ type: "up-consumed" }],
+      consumed: true,
+    });
     expect(results[4]).toEqual({ state: { kind: "idle" }, outputs: [], consumed: false });
   });
 
   it("stops on a release past the long hold when no tick arrived, and consumes that up", () => {
     const results = run([raise(0), down(10), up(10 + L + 50)]);
-    expect(last(results)).toEqual({ state: { kind: "idle" }, outputs: [{ type: "stopped", by: "long-hold" }], consumed: true });
+    expect(last(results)).toEqual({
+      state: { kind: "idle" },
+      outputs: [{ type: "stopped", by: "long-hold" }],
+      consumed: true,
+    });
   });
 
   it("gives no output for a second raise while active", () => {
@@ -88,7 +120,11 @@ describe("Alarm_Machine", () => {
     const withPress = run([raise(0), down(10), stopButton(20), up(30)]);
     expect(withPress[2]?.state).toEqual({ kind: "draining" });
     expect(withPress[2]?.outputs).toEqual([{ type: "stopped", by: "stop-button" }]);
-    expect(withPress[3]).toEqual({ state: { kind: "idle" }, outputs: [{ type: "up-consumed" }], consumed: true });
+    expect(withPress[3]).toEqual({
+      state: { kind: "idle" },
+      outputs: [{ type: "up-consumed" }],
+      consumed: true,
+    });
     const withPreAlarm = run([raise(0, true), stopButton(20)]);
     expect(last(withPreAlarm).state).toEqual({ kind: "draining" });
   });
@@ -119,7 +155,14 @@ describe("Alarm_Machine", () => {
   });
 
   it("a raise while draining makes the still-down press pre-alarm", () => {
-    const results = run([raise(0), down(10), tick(10 + L), raise(2000), tick(10 + 3 * L), up(10 + 3 * L)]);
+    const results = run([
+      raise(0),
+      down(10),
+      tick(10 + L),
+      raise(2000),
+      tick(10 + 3 * L),
+      up(10 + 3 * L),
+    ]);
     expect(results[3]?.outputs).toEqual([{ type: "raised" }]);
     expect(results[3]?.state).toEqual({ kind: "active", press: { kind: "pre-alarm" } });
     expect(results[4]?.outputs).toEqual([]);

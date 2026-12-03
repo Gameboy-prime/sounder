@@ -26,7 +26,9 @@ describe("WelcomeScreen", () => {
   it("writes SOUNDER in Morse with the dots and bars the engine gives", () => {
     const { container } = render(<WelcomeScreen />);
     const expected = [..."SOUNDER"].flatMap((char) => encode(char)[0] ?? []);
-    const drawn = [...container.querySelectorAll("[data-mark]")].map((n) => n.getAttribute("data-mark"));
+    const drawn = [...container.querySelectorAll("[data-mark]")].map((n) =>
+      n.getAttribute("data-mark"),
+    );
     expect(drawn).toEqual(expected.map((element) => (element === "dot" ? "dot" : "dash")));
     expect(drawn).toHaveLength(18);
   });

@@ -24,14 +24,28 @@ export interface SourceTiming {
 export interface Session {
   getComposer(): ComposerState;
   setComposer(next: ComposerState): void;
-  /** Creates the default TimingConfig and adaptive state for a source on first use. */
+  /** Creates the configured TimingConfig and adaptive state for a source on first use. */
   timing(source: SwitchSource): SourceTiming;
   setAdaptive(source: SwitchSource, adaptive: AdaptiveState | null): void;
   /** effectiveTiming(config, adaptive) for the source. */
   effective(source: SwitchSource): EffectiveTiming;
+  /**
+   * The configured timing from Settings, the same for every source (Decision 6). Learned
+   * timing is kept; call `resetAdaptiveAll` when the unit changes.
+   */
+  setTimingConfig(config: TimingConfig): void;
+  /** Off empties the adaptive state of every source, so the configured timing is in force. */
+  setAdaptiveEnabled(on: boolean): void;
+  /** Starts learning again from the configured timing, for every source. */
+  resetAdaptiveAll(): void;
+  /** The adaptive state of every source, so a Timing_Check can put it back on Undo. */
+  snapshotAdaptive(): AdaptiveSnapshot;
+  restoreAdaptive(snapshot: AdaptiveSnapshot): void;
   /** Called after the Composer_State or an adaptive state changes. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
 }
+
+export type AdaptiveSnapshot = ReadonlyMap<SwitchSource, AdaptiveState | null>;
 
 /** The empty Composer_State, the same value as `initialComposerState()`. */
 function emptyComposer(): ComposerState {
@@ -41,21 +55,37 @@ function emptyComposer(): ComposerState {
 export function createSession(initial?: ComposerState): Session {
   let composer: ComposerState = initial ?? emptyComposer();
   const timings = new Map<SwitchSource, SourceTiming>();
-  const effectiveMemo = new Map<SwitchSource, { timing: SourceTiming; effective: EffectiveTiming }>();
+  const effectiveMemo = new Map<
+    SwitchSource,
+    { timing: SourceTiming; effective: EffectiveTiming }
+  >();
   const listeners = new Set<() => void>();
+  /** Null until Settings applies its timing: each source then starts from its own defaults. */
+  let configured: TimingConfig | null = null;
+  let adaptiveEnabled = true;
 
   function notify(): void {
     for (const listener of [...listeners]) listener();
   }
 
+  function freshAdaptive(config: TimingConfig): AdaptiveState | null {
+    return adaptiveEnabled ? resetAdaptive(config) : null;
+  }
+
   function timing(source: SwitchSource): SourceTiming {
     let current = timings.get(source);
     if (!current) {
-      const config = defaultTimingConfig(source);
-      current = { config, adaptive: resetAdaptive(config) };
+      const config = configured ?? defaultTimingConfig(source);
+      current = { config, adaptive: freshAdaptive(config) };
       timings.set(source, current);
     }
     return current;
+  }
+
+  /** Replaces every known source's timing with `update(current)` and notifies once. */
+  function updateAll(update: (current: SourceTiming) => SourceTiming): void {
+    for (const [source, current] of timings) timings.set(source, update(current));
+    notify();
   }
 
   return {
@@ -79,6 +109,27 @@ export function createSession(initial?: ComposerState): Session {
       const effective = effectiveTiming(current.config, current.adaptive);
       effectiveMemo.set(source, { timing: current, effective });
       return effective;
+    },
+    setTimingConfig(config) {
+      configured = config;
+      updateAll((current) => ({ config, adaptive: current.adaptive }));
+    },
+    setAdaptiveEnabled(on) {
+      if (on === adaptiveEnabled) return;
+      adaptiveEnabled = on;
+      updateAll((current) => ({ config: current.config, adaptive: freshAdaptive(current.config) }));
+    },
+    resetAdaptiveAll() {
+      updateAll((current) => ({ config: current.config, adaptive: freshAdaptive(current.config) }));
+    },
+    snapshotAdaptive() {
+      return new Map([...timings].map(([source, current]) => [source, current.adaptive]));
+    },
+    restoreAdaptive(snapshot) {
+      for (const [source, adaptive] of snapshot) {
+        timings.set(source, { config: timing(source).config, adaptive });
+      }
+      notify();
     },
     subscribe(listener) {
       listeners.add(listener);

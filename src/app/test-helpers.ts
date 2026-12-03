@@ -15,7 +15,8 @@ export function fakeHub() {
       };
     },
     emit(type: SwitchEvent["type"], timestamp = 0) {
-      for (const sink of [...sinks]) sink({ type, switchId: "primary", source: "keyboard", timestamp });
+      for (const sink of [...sinks])
+        sink({ type, switchId: "primary", source: "keyboard", timestamp });
     },
     get size() {
       return sinks.size;

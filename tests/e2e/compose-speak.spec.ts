@@ -13,9 +13,13 @@ test.describe("Compose: speak", () => {
     await longHold(page);
     await expect(page.getByTestId("action-menu")).toBeVisible();
     // The top suggestions for "Hi" come first now; scan on to Speak.
-    await expect(page.locator('[data-testid="menu-item"] .action-menu__label').first()).toHaveText("His");
+    await expect(page.locator('[data-testid="menu-item"] .action-menu__label').first()).toHaveText(
+      "His",
+    );
     await scanTo(page, "Speak");
-    await expect(page.locator('[data-testid="menu-item"][data-highlighted="true"]')).toContainText("Speak");
+    await expect(page.locator('[data-testid="menu-item"][data-highlighted="true"]')).toContainText(
+      "Speak",
+    );
     await hold(page); // choose
 
     await expect(page.getByTestId("action-menu")).toHaveCount(0);

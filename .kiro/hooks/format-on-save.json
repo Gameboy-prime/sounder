@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "format-on-save",
+      "trigger": "PostFileSave",
+      "description": "Format the one saved TypeScript, TSX, CSS or .mjs file under src, tests or tools with Prettier, so every saved file stays formatted.",
+      "matcher": "^(?!(.*/)?node_modules/)(.*/)?(src|tests|tools)/.+\\.(ts|tsx|css|mjs)$",
+      "action": {
+        "type": "command",
+        "command": "npx --no-install prettier --write --log-level warn '{{filePath}}' >&2",
+        "timeout": 15
+      }
+    }
+  ]
+}

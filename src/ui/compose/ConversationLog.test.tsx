@@ -7,7 +7,11 @@ import { formatClockTime } from "./clock-time";
 afterEach(cleanup);
 
 const at = (h: number, m: number) => new Date(2026, 11, 3, h, m).getTime();
-const entry = (text: string, spokenAt: number): LogEntry => ({ text, timestamp: spokenAt, spokenAt });
+const entry = (text: string, spokenAt: number): LogEntry => ({
+  text,
+  timestamp: spokenAt,
+  spokenAt,
+});
 
 describe("ConversationLog", () => {
   it("says what it is for when empty", () => {
@@ -17,9 +21,18 @@ describe("ConversationLog", () => {
   });
 
   it("shows the three newest messages, oldest at the top and newest last", () => {
-    const log = [entry("one", at(9, 1)), entry("two", at(9, 2)), entry("three", at(9, 3)), entry("four", at(9, 4))];
+    const log = [
+      entry("one", at(9, 1)),
+      entry("two", at(9, 2)),
+      entry("three", at(9, 3)),
+      entry("four", at(9, 4)),
+    ];
     render(<ConversationLog log={log} speechUnavailable={false} />);
-    expect(screen.getAllByTestId("log-entry").map((n) => n.textContent)).toEqual(["two", "three", "four"]);
+    expect(screen.getAllByTestId("log-entry").map((n) => n.textContent)).toEqual([
+      "two",
+      "three",
+      "four",
+    ]);
   });
 
   it("makes older entries smaller and muted, and the newest the largest", () => {
@@ -32,8 +45,16 @@ describe("ConversationLog", () => {
   });
 
   it("shows the time each message was spoken", () => {
-    render(<ConversationLog log={[entry("hello", at(7, 5)), entry("bye", at(23, 59))]} speechUnavailable={false} />);
-    expect(screen.getAllByTestId("log-time").map((n) => n.textContent)).toEqual([formatClockTime(at(7, 5)), "23:59"]);
+    render(
+      <ConversationLog
+        log={[entry("hello", at(7, 5)), entry("bye", at(23, 59))]}
+        speechUnavailable={false}
+      />,
+    );
+    expect(screen.getAllByTestId("log-time").map((n) => n.textContent)).toEqual([
+      formatClockTime(at(7, 5)),
+      "23:59",
+    ]);
     expect(screen.getAllByTestId("log-time")[0]?.textContent).toBe("07:05");
   });
 
@@ -58,6 +79,8 @@ describe("ConversationLog", () => {
     const { rerender } = render(<ConversationLog log={[]} speechUnavailable={false} />);
     expect(screen.queryByTestId("word-list-unavailable")).toBeNull();
     rerender(<ConversationLog log={[]} speechUnavailable={false} wordListUnavailable />);
-    expect(screen.getByTestId("word-list-unavailable").textContent).toBe("Word suggestions are not available on this device");
+    expect(screen.getByTestId("word-list-unavailable").textContent).toBe(
+      "Word suggestions are not available on this device",
+    );
   });
 });

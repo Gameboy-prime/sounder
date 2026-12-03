@@ -36,15 +36,24 @@ describe("ComposeScreen", () => {
   it("lays out header, log, message and suggestions on the left, and tree, tape and controls on the right", () => {
     const rig = createRig();
     const { container } = mount(rig);
-    const classes = (selector: string) => [...container.querySelectorAll(selector)].map((d) => d.className);
+    const classes = (selector: string) =>
+      [...container.querySelectorAll(selector)].map((d) => d.className);
     expect(classes(".compose__col--left > div")).toEqual([
       "compose__header",
       "compose__log",
       "compose__message",
       "compose__suggestions",
     ]);
-    expect(classes(".compose__col--right > div")).toEqual(["compose__tree", "compose__tape", "compose__controls"]);
-    expect(classes(".compose__controls > div")).toEqual(["meter-row", "compose__status", "compose__key"]);
+    expect(classes(".compose__col--right > div")).toEqual([
+      "compose__tree",
+      "compose__tape",
+      "compose__controls",
+    ]);
+    expect(classes(".compose__controls > div")).toEqual([
+      "meter-row",
+      "compose__status",
+      "compose__key",
+    ]);
     // One page wrapper holds both columns, so the desktop layout can put them side by side.
     expect(container.querySelectorAll(".compose__page > .compose__col")).toHaveLength(2);
   });
@@ -153,20 +162,26 @@ describe("ComposeScreen", () => {
     // One cycle of at least 1.2 s is under one blink a second, well below three a second.
     expect(Number(/([\d.]+)s/.exec(only ?? "")?.[1])).toBeGreaterThanOrEqual(1.2);
     expect(css).toMatch(/\.reduced-motion \.message__caret\s*\{\s*animation:\s*none/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.message__caret\s*\{\s*animation:\s*none/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\)[\s\S]*\.message__caret\s*\{\s*animation:\s*none/,
+    );
     expect(css).not.toMatch(/pulse|glow|flash/i);
   });
 
   it("has no glow under reduced motion", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     expect(css).toMatch(/\.reduced-motion \.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\)[\s\S]*\.tree-edge\.is-lit\s*\{\s*filter:\s*none/,
+    );
   });
 });
 
 describe("ComposeScreen with suggestions", () => {
   it("shows the word-list status and passes suggestions to the strip", async () => {
-    const rig = createRig({ suggestions: { loadWordList: () => Promise.reject(new Error("offline")) } });
+    const rig = createRig({
+      suggestions: { loadWordList: () => Promise.reject(new Error("offline")) },
+    });
     const { container } = render(
       <ComposeScreen
         deps={{
@@ -186,30 +201,58 @@ describe("ComposeScreen with suggestions", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe("failed");
-    expect(screen.getByTestId("word-list-unavailable").textContent).toBe("Word suggestions are not available on this device");
+    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe(
+      "failed",
+    );
+    expect(screen.getByTestId("word-list-unavailable").textContent).toBe(
+      "Word suggestions are not available on this device",
+    );
     // T then Y keys "Ty", whose shorthand expansion works without the word list.
     act(() => {
-      rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+      rig.hub.emit({
+        type: "down",
+        switchId: "primary",
+        source: "keyboard",
+        timestamp: rig.clock.now(),
+      });
       rig.clock.set(rig.clock.now() + 720);
-      rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+      rig.hub.emit({
+        type: "up",
+        switchId: "primary",
+        source: "keyboard",
+        timestamp: rig.clock.now(),
+      });
       rig.settle(1010);
     });
     for (const ms of [720, 240, 720, 720]) {
       act(() => {
-        rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+        rig.hub.emit({
+          type: "down",
+          switchId: "primary",
+          source: "keyboard",
+          timestamp: rig.clock.now(),
+        });
         rig.clock.set(rig.clock.now() + ms);
-        rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+        rig.hub.emit({
+          type: "up",
+          switchId: "primary",
+          source: "keyboard",
+          timestamp: rig.clock.now(),
+        });
         rig.settle(240);
       });
     }
     act(() => rig.settle(1010));
     expect(screen.getByTestId("message-text").textContent).toBe("Ty");
-    expect(screen.getAllByTestId("suggestion-pill").map((p) => p.textContent)).toEqual(["ty\u2192Thank you, shorthand"]);
+    expect(screen.getAllByTestId("suggestion-pill").map((p) => p.textContent)).toEqual([
+      "ty\u2192Thank you, shorthand",
+    ]);
   });
 
   it("marks the word list off when no service is wired", () => {
     const { container } = mount(createRig());
-    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe("off");
+    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe(
+      "off",
+    );
   });
 });

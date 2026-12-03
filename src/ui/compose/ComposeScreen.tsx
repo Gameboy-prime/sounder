@@ -48,7 +48,10 @@ interface ComposeScreenProps {
  * The controls sit above the menu's scrim, so the key and the meter stay visible.
  */
 export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScreenProps) {
-  const { snapshot, controller } = useComposeController(deps, onNavigate ? { onNavigate } : undefined);
+  const { snapshot, controller } = useComposeController(
+    deps,
+    onNavigate ? { onNavigate } : undefined,
+  );
   const reducedMotion = useReducedMotion();
   const controlsRef = useRef<HTMLDivElement>(null);
   const controlsHeight = useElementHeight(controlsRef);
@@ -59,11 +62,19 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
   }, [controller, onAlarmRequested]);
 
   const { composer, timing, now, menu } = snapshot;
-  const holdZone = snapshot.pressStartedAt === null ? null : holdMeterZone(now - snapshot.pressStartedAt, timing).zone;
+  const holdZone =
+    snapshot.pressStartedAt === null
+      ? null
+      : holdMeterZone(now - snapshot.pressStartedAt, timing).zone;
   return (
     <main
       className={`compose${reducedMotion ? " reduced-motion" : ""}${menu.open ? " compose--menu" : ""}`}
-      style={{ "--text-scale": snapshot.settings.textScale, "--controls-height": `${controlsHeight}px` } as React.CSSProperties}
+      style={
+        {
+          "--text-scale": snapshot.settings.textScale,
+          "--controls-height": `${controlsHeight}px`,
+        } as React.CSSProperties
+      }
       data-testid="compose"
       data-word-list={snapshot.wordListStatus}
     >
@@ -95,7 +106,12 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
           </div>
           <div className="compose__controls" ref={controlsRef}>
             <div className="meter-row">
-              <HoldMeter timing={timing} pressStartedAt={snapshot.pressStartedAt} now={now} reducedMotion={reducedMotion} />
+              <HoldMeter
+                timing={timing}
+                pressStartedAt={snapshot.pressStartedAt}
+                now={now}
+                reducedMotion={reducedMotion}
+              />
               <LetterPauseRing
                 sequence={snapshot.sequence}
                 startedAt={snapshot.letterPauseStartedAt}
@@ -117,7 +133,10 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
               ) : null}
             </div>
             <div className="compose__key">
-              <BrassKey pressed={snapshot.pressStartedAt !== null} activeSource={snapshot.activeSource} />
+              <BrassKey
+                pressed={snapshot.pressStartedAt !== null}
+                activeSource={snapshot.activeSource}
+              />
             </div>
           </div>
         </div>

@@ -66,9 +66,7 @@ export function effectiveTiming(
   const unitMs = learned !== null ? learned.unitEstimate : config.unitMs;
 
   const dotDashThresholdMs =
-    learned !== null
-      ? learned.threshold
-      : config.dotDashThresholdUnits * config.unitMs;
+    learned !== null ? learned.threshold : config.dotDashThresholdUnits * config.unitMs;
 
   // Pause floor: pauses and the long hold never drop below their configured
   // values, however fast the operator's presses are.
@@ -76,8 +74,7 @@ export function effectiveTiming(
 
   const longHoldThresholdMs = config.longHoldThresholdUnits * pauseUnitMs;
   const letterPauseMs = config.letterPauseUnits * pauseUnitMs;
-  const wordPauseMs =
-    config.wordPauseUnits !== null ? config.wordPauseUnits * pauseUnitMs : null;
+  const wordPauseMs = config.wordPauseUnits !== null ? config.wordPauseUnits * pauseUnitMs : null;
 
   return {
     unitMs,

@@ -12,7 +12,9 @@ describe("Header", () => {
   it("shows the wordmark, the source and the speed in words per minute", () => {
     render(<Header activeSource="keyboard" timing={timing} />);
     expect(screen.getByTestId("chip-source").textContent).toBe("Input: Keyboard");
-    expect(screen.getByTestId("chip-speed").textContent).toBe(`Speed: ${wordsPerMinute(timing.unitMs)}\u00a0wpm words per minute`);
+    expect(screen.getByTestId("chip-speed").textContent).toBe(
+      `Speed: ${wordsPerMinute(timing.unitMs)}\u00a0wpm words per minute`,
+    );
     expect(screen.getByText("Sounder")).toBeTruthy();
   });
 
@@ -36,7 +38,9 @@ describe("Header", () => {
 
   it("is information only: no buttons, links or inputs", () => {
     const { container } = render(<Header activeSource="gamepad" timing={timing} />);
-    expect(container.querySelectorAll("button, a, input, select, [role=button], [tabindex]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll("button, a, input, select, [role=button], [tabindex]"),
+    ).toHaveLength(0);
   });
 
   it("keeps a Compose heading for assistive technology", () => {

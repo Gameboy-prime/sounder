@@ -1,6 +1,12 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
+
+/**
+ * The reduced motion in force, resolved by the App from the Settings choice and the system
+ * (Follow system, On, Off). Null where no App provides it, as in a component test.
+ */
+export const ReducedMotionContext = createContext<boolean | null>(null);
 
 function subscribe(listener: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
@@ -10,10 +16,16 @@ function subscribe(listener: () => void): () => void {
 }
 
 function getSnapshot(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(QUERY).matches;
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(QUERY).matches
+  );
 }
 
-/** True when the operator's system asks for reduced motion. An in-app setting comes in a later spec. */
+/** True when motion should be reduced: the App's resolved setting, or the system's when there is no App. */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  const resolved = useContext(ReducedMotionContext);
+  const system = useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return resolved ?? system;
 }

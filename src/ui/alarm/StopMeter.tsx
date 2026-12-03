@@ -22,7 +22,11 @@ export function StopMeter({ elapsedMs, longHoldMs, reducedMotion }: StopMeterPro
   const pressed = elapsedMs !== null && longHoldMs !== null;
   const reading = pressed ? stopMeterReading(elapsedMs, longHoldMs, reducedMotion) : null;
   return (
-    <div className="alarm-stop-meter" data-testid="stop-meter" data-pressed={pressed ? "true" : "false"}>
+    <div
+      className="alarm-stop-meter"
+      data-testid="stop-meter"
+      data-pressed={pressed ? "true" : "false"}
+    >
       {reading ? (
         <>
           <p className="alarm-stop-meter__label">{STOP_METER_TEXT}</p>
@@ -35,7 +39,10 @@ export function StopMeter({ elapsedMs, longHoldMs, reducedMotion }: StopMeterPro
             aria-valuenow={Math.round(reading.fraction * 100)}
             data-step={reading.step === null ? undefined : String(reading.step)}
           >
-            <div className="alarm-stop-meter__fill" style={{ transform: `scaleX(${reading.fraction})` }} />
+            <div
+              className="alarm-stop-meter__fill"
+              style={{ transform: `scaleX(${reading.fraction})` }}
+            />
           </div>
         </>
       ) : null}

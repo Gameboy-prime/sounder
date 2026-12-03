@@ -25,8 +25,16 @@ describe("BrassKey", () => {
     expect(key.getAttribute("aria-pressed")).toBe("true");
   });
   it("shows another screen's gesture hint when given one", () => {
-    const { container } = render(<BrassKey pressed={false} activeSource={null} hint="Tap next · Hold choose · Long hold back" />);
-    expect(container.querySelector(".brass-key__hint")?.textContent).toBe("Tap next · Hold choose · Long hold back");
+    const { container } = render(
+      <BrassKey
+        pressed={false}
+        activeSource={null}
+        hint="Tap next · Hold choose · Long hold back"
+      />,
+    );
+    expect(container.querySelector(".brass-key__hint")?.textContent).toBe(
+      "Tap next · Hold choose · Long hold back",
+    );
     expect(screen.getByRole("button", { name: /^Key/ }).textContent).toContain("Long hold back");
   });
 });
@@ -34,10 +42,14 @@ describe("BrassKey", () => {
 describe("BrassKey plate", () => {
   it("says what each gesture does under a round knob, with the source pill on the plate", () => {
     const { container } = render(<BrassKey pressed={false} activeSource="keyboard" />);
-    expect(container.querySelector(".brass-key__hint")?.textContent).toBe("Tap dot · Hold dash · Long hold menu");
+    expect(container.querySelector(".brass-key__hint")?.textContent).toBe(
+      "Tap dot · Hold dash · Long hold menu",
+    );
     expect(screen.getByTestId("key-knob").getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByTestId("active-source").className).toContain("brass-key__source");
-    expect(container.querySelector(".brass-key")?.contains(screen.getByTestId("active-source"))).toBe(true);
+    expect(
+      container.querySelector(".brass-key")?.contains(screen.getByTestId("active-source")),
+    ).toBe(true);
   });
 
   it("keeps its accessible name starting with Key, including the gestures", () => {
@@ -61,7 +73,9 @@ describe("BrassKey plate", () => {
 
   it("gives the knob an inner shadow when pressed", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
-    expect(/\.brass-key--down \.brass-key__knob \{([^}]*)\}/.exec(css)?.[1]).toContain("inset 0 4px 8px");
+    expect(/\.brass-key--down \.brass-key__knob \{([^}]*)\}/.exec(css)?.[1]).toContain(
+      "inset 0 4px 8px",
+    );
   });
 });
 

@@ -2,7 +2,7 @@
  * The action menu registry.
  *
  * The menu component renders whatever `buildMenuItems` returns and never special-cases
- * an item by id, so later specs add Phrases, Settings, Learn, About and suggestions by
+ * an item by id, so features add their items (Phrases, More, Alarm, suggestions) by
  * appending to the registry.
  */
 
@@ -24,10 +24,13 @@ export interface ComposeControllerActions {
   /** Forgets every learned word and word pair. Keeps the operator's shorthand. */
   clearLearnedWords(): void;
   /** Asks the App to show another screen, after the menu has closed. */
-  navigate(target: "phrases"): void;
+  navigate(target: NavigationTarget): void;
   /** Raises the alarm through the same channel as keyed SOS. */
   raiseAlarm(): void;
 }
+
+/** The screens a menu item may ask the App to show. */
+export type NavigationTarget = "phrases" | "settings" | "learn" | "about";
 
 export interface MenuItem {
   readonly id: string;
@@ -39,6 +42,8 @@ export interface MenuItem {
   readonly order: number;
   /** When set, choosing the item first shows a two-item confirmation. */
   readonly confirm?: { readonly confirmLabel: string; readonly cancelLabel: string };
+  /** When set, choosing the item shows these items, then Back, in place of the top list. */
+  readonly submenu?: readonly MenuItem[];
   action(controller: ComposeControllerActions): void;
 }
 
@@ -51,9 +56,27 @@ export function buildMenuItems(registry: readonly MenuItem[]): readonly MenuItem
 }
 
 export const coreMenuItems: readonly MenuItem[] = [
-  { id: "space", label: "Space", commandHint: "cmd:space", order: 10, action: (c) => c.applyCommand("cmd:space") },
-  { id: "delete", label: "Delete", commandHint: "cmd:delete-char", order: 20, action: (c) => c.applyCommand("cmd:delete-char") },
-  { id: "speak", label: "Speak", commandHint: "cmd:speak", order: 30, action: (c) => c.applyCommand("cmd:speak") },
+  {
+    id: "space",
+    label: "Space",
+    commandHint: "cmd:space",
+    order: 10,
+    action: (c) => c.applyCommand("cmd:space"),
+  },
+  {
+    id: "delete",
+    label: "Delete",
+    commandHint: "cmd:delete-char",
+    order: 20,
+    action: (c) => c.applyCommand("cmd:delete-char"),
+  },
+  {
+    id: "speak",
+    label: "Speak",
+    commandHint: "cmd:speak",
+    order: 30,
+    action: (c) => c.applyCommand("cmd:speak"),
+  },
   {
     id: "clear",
     label: "Clear message",
@@ -83,7 +106,31 @@ export const phrasesMenuItems: readonly MenuItem[] = [
 
 /** The Alarm item: after the other commands, before Close (1000). The App appends it. */
 export const alarmMenuItems: readonly MenuItem[] = [
-  { id: "alarm", label: "Alarm", commandHint: "cmd:alarm", order: 900, action: (c) => c.raiseAlarm() },
+  {
+    id: "alarm",
+    label: "Alarm",
+    commandHint: "cmd:alarm",
+    order: 900,
+    action: (c) => c.raiseAlarm(),
+  },
+];
+
+/**
+ * The More item: after Clear learned words, before Alarm (900). Choosing it shows Settings,
+ * Learn and About, then Back (settings-and-learn Requirement 8). The App appends it.
+ */
+export const moreMenuItems: readonly MenuItem[] = [
+  {
+    id: "more",
+    label: "More",
+    order: 850,
+    submenu: [
+      { id: "settings", label: "Settings", order: 1, action: (c) => c.navigate("settings") },
+      { id: "learn", label: "Learn", order: 2, action: (c) => c.navigate("learn") },
+      { id: "about", label: "About", order: 3, action: (c) => c.navigate("about") },
+    ],
+    action: () => undefined,
+  },
 ];
 
 /**
@@ -112,6 +159,10 @@ export function suggestionMenuItems(suggestions: readonly SuggestionView[]): rea
     spokenLabel: s.spokenLabel,
     order: 1 + i,
     action: (c: ComposeControllerActions) =>
-      c.acceptSuggestion(s.replaces ? { kind: s.kind, text: s.text, replaces: s.replaces } : { kind: s.kind, text: s.text }),
+      c.acceptSuggestion(
+        s.replaces
+          ? { kind: s.kind, text: s.text, replaces: s.replaces }
+          : { kind: s.kind, text: s.text },
+      ),
   }));
 }

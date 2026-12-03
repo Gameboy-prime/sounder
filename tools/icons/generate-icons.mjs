@@ -40,7 +40,9 @@ async function launchChromium() {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/Executable doesn't exist|playwright install/i.test(message)) {
-      throw new GeneratorError("Chromium is not installed. Run `npx playwright install chromium` first.");
+      throw new GeneratorError(
+        "Chromium is not installed. Run `npx playwright install chromium` first.",
+      );
     }
     throw error;
   }
@@ -90,13 +92,15 @@ async function main(argv) {
   const check = argv.includes("--check");
   if (!existsSync(SOURCE)) throw new GeneratorError(`${SOURCE_LABEL} is missing.`);
   const svg = readFileSync(SOURCE, "utf8");
-  if (!/<svg[\s>]/.test(svg)) throw new GeneratorError(`${SOURCE_LABEL} could not be parsed as SVG.`);
+  if (!/<svg[\s>]/.test(svg))
+    throw new GeneratorError(`${SOURCE_LABEL} could not be parsed as SVG.`);
 
   const browser = await launchChromium();
   try {
     if (!check) {
       await renderAll(browser, svg, ICONS_DIR);
-      for (const icon of ICON_SET) console.log(`generate-icons: wrote public/icons/${icon.file} (${icon.size}x${icon.size}).`);
+      for (const icon of ICON_SET)
+        console.log(`generate-icons: wrote public/icons/${icon.file} (${icon.size}x${icon.size}).`);
       return 0;
     }
 
@@ -112,8 +116,12 @@ async function main(argv) {
         const committedPath = join(ICONS_DIR, icon.file);
         if (a !== b) failures.push(`${icon.file}: two renders differ (${a} vs ${b})`);
         if (!existsSync(committedPath)) failures.push(`${icon.file}: missing from public/icons/`);
-        else if (sha256(committedPath) !== a) failures.push(`${icon.file}: the committed file differs from a fresh render`);
-        else console.log(`generate-icons: ${icon.file} is deterministic and matches the committed file.`);
+        else if (sha256(committedPath) !== a)
+          failures.push(`${icon.file}: the committed file differs from a fresh render`);
+        else
+          console.log(
+            `generate-icons: ${icon.file} is deterministic and matches the committed file.`,
+          );
       }
       for (const failure of failures) console.error(`generate-icons: ${failure}.`);
       return failures.length === 0 ? 0 : 1;

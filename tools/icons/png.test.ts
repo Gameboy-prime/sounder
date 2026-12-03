@@ -48,10 +48,42 @@ describe("decodePng", () => {
   it("decodes RGBA scanlines with the Sub, Up, Average and Paeth filters", () => {
     // 2 x 4 RGBA. Every row decodes to pixel 0 = (10, 20, 30, 255), pixel 1 = (40, 50, 60, 128).
     const png = makePng(2, 4, 6, [
-      1, 10, 20, 30, 255, 30, 30, 30, 129, // Sub: the second pixel stores the difference
-      2, 0, 0, 0, 0, 0, 0, 0, 0, // Up: identical to the row above
-      3, 5, 10, 15, 128, 15, 15, 15, 193, // Average: floor((left + up) / 2); 128 - 191 wraps to 193
-      4, 0, 0, 0, 0, 0, 0, 0, 0, // Paeth: predicts the value above here
+      1,
+      10,
+      20,
+      30,
+      255,
+      30,
+      30,
+      30,
+      129, // Sub: the second pixel stores the difference
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0, // Up: identical to the row above
+      3,
+      5,
+      10,
+      15,
+      128,
+      15,
+      15,
+      15,
+      193, // Average: floor((left + up) / 2); 128 - 191 wraps to 193
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0, // Paeth: predicts the value above here
     ]);
     const { width, height, rgba } = decodePng(png);
     expect([width, height]).toEqual([2, 4]);

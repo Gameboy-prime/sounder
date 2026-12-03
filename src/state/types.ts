@@ -1,8 +1,8 @@
 /**
- * Settings and persisted state types.
+ * Settings types (settings-and-learn Requirement 9).
  *
- * All timing values are stored in their natural units (ms or unit-multiples)
- * and validated against the ranges in morse-engine.md before use.
+ * Timing values are stored in their natural units (ms or units) and kept inside the ranges
+ * `clampTimingConfig` enforces (morse-engine.md).
  */
 
 import type { SoundMode } from "../speech/types";
@@ -12,49 +12,78 @@ export type KeyingMode = "one-switch" | "two-switch";
 
 export type Theme = "telegraph" | "high-contrast" | "paper";
 
-export interface TimingSettings {
-  /** Base unit in ms. Default 240 (5 wpm). Range 60–1200. */
-  unitMs: number;
-  /** Long-hold threshold in units. Default 7. Range 4–20. */
-  longHoldThresholdUnits: number;
-  /** Letter pause in units. Default 4. Range 2–12. */
-  letterPauseUnits: number;
-  /** Word pause in units. Default 9. Range 6–30. Null = off. */
-  wordPauseUnits: number | null;
-  /** Minimum press in ms (bounce filter). Default 30 (blink: 250). Range 0–500. */
-  minimumPressMs: number;
-  /** Whether adaptive timing is enabled. */
-  adaptiveEnabled: boolean;
+/** "system" follows `prefers-reduced-motion`. */
+export type ReducedMotionSetting = "system" | "on" | "off";
+
+/** Keyboard `event.code` values for each switch. All three differ. */
+export interface KeyboardKeys {
+  readonly primary: string;
+  readonly dot: string;
+  readonly dash: string;
 }
+
+/** The configured timing, one profile for every switch source (Decision 6). */
+export interface TimingSettings {
+  /** 60 to 1200 ms. */
+  readonly unitMs: number;
+  /** 4 to 20 units. */
+  readonly longHoldThresholdUnits: number;
+  /** 2 to 12 units. */
+  readonly letterPauseUnits: number;
+  /** 6 to 30 units, or null for Off. */
+  readonly wordPauseUnits: number | null;
+  /** 0 to 500 ms, always shorter than the dot/dash threshold (Safe_Timing). */
+  readonly minimumPressMs: number;
+}
+
+/** The switch sources a helper can turn on and off. Blink has no source yet. */
+export type SettableSource = Exclude<SwitchSource, "blink">;
 
 export interface Settings {
-  inputSource: SwitchSource;
-  keyingMode: KeyingMode;
-  timing: TimingSettings;
-  voiceURI: string | null;
-  soundMode: SoundMode;
-  theme: Theme;
-  /** Text size scale factor. 1 = default. Range 0.5–2.0. */
-  textScale: number;
-  reducedMotion: boolean;
-  highContrast: boolean;
-}
-
-/** The settings the Compose screen reads. Later specs expose them in Settings. */
-export interface ComposeSettings {
-  soundMode: SoundMode;
+  /** In the fixed order keyboard, pointer, gamepad; never empty. */
+  readonly enabledSources: readonly SettableSource[];
+  readonly keyingMode: KeyingMode;
+  readonly keyboardKeys: KeyboardKeys;
+  readonly timing: TimingSettings;
+  readonly adaptiveEnabled: boolean;
   /** `voiceURI` of the chosen voice, or null for the browser default. */
-  voiceURI: string | null;
-  /** Text size scale. 1 is 100 percent. Range 0.5 to 2.0. */
-  textScale: number;
-  keyingMode: KeyingMode;
+  readonly voiceURI: string | null;
+  /** 0.5 to 2.0. */
+  readonly voiceRate: number;
+  /** 0.5 to 2.0. */
+  readonly voicePitch: number;
+  readonly soundMode: SoundMode;
+  /** 0 to 1; shown as 0 to 100 percent. */
+  readonly volume: number;
+  readonly vibration: boolean;
+  /** Null until the operator chooses: the App follows the system until then. */
+  readonly theme: Theme | null;
+  /** 1.0 to 2.0; 1 is 100 percent. */
+  readonly textScale: number;
+  readonly reducedMotion: ReducedMotionSetting;
 }
 
-export interface ComposeSettingsStore {
-  getSettings(): ComposeSettings;
-  setSoundMode(mode: SoundMode): void;
-  setVoiceURI(uri: string | null): void;
-  setTextScale(scale: number): void;
+export interface SettingsStore {
+  getSettings(): Settings;
+  /** Stores several fields at once, as one change; every field is sanitised. */
+  update(change: Partial<Settings>): void;
+  setEnabledSources(sources: readonly SettableSource[]): void;
   setKeyingMode(mode: KeyingMode): void;
-  subscribe(listener: (settings: ComposeSettings) => void): () => void;
+  setKeyboardKeys(keys: KeyboardKeys): void;
+  setTiming(timing: TimingSettings): void;
+  setAdaptiveEnabled(on: boolean): void;
+  setVoiceURI(uri: string | null): void;
+  setVoiceRate(rate: number): void;
+  setVoicePitch(pitch: number): void;
+  setSoundMode(mode: SoundMode): void;
+  setVolume(volume: number): void;
+  setVibration(on: boolean): void;
+  setTheme(theme: Theme | null): void;
+  setTextScale(scale: number): void;
+  setReducedMotion(mode: ReducedMotionSetting): void;
+  /** Voice, Sound and Display back to their defaults; Input and Timing stay (Decision 12). */
+  resetVoiceSoundDisplay(): void;
+  subscribe(listener: (settings: Settings) => void): () => void;
+  /** "memory-only" when settings cannot be saved on this device. */
+  persistence(): "saved" | "memory-only";
 }

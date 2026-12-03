@@ -55,7 +55,11 @@ export const ICON_SET = Object.freeze([
 /** Manifest `icons` entries built from ICON_SET, with `src` relative to the manifest URL. */
 export function manifestIcons() {
   return ICON_SET.filter((icon) => icon.manifest !== null).map((icon) => {
-    const entry = { src: `icons/${icon.file}`, sizes: icon.manifest.sizes, type: icon.manifest.type };
+    const entry = {
+      src: `icons/${icon.file}`,
+      sizes: icon.manifest.sizes,
+      type: icon.manifest.type,
+    };
     return icon.manifest.purpose ? { ...entry, purpose: icon.manifest.purpose } : entry;
   });
 }

@@ -38,7 +38,9 @@ Use the current Node LTS and npm. Before adding or calling a library, check its 
 | `npm run test:e2e` | Playwright end-to-end tests |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run check` | Typecheck, lint and unit tests together. Run before every commit |
+| `npm run format` | Prettier over the repository (width 100). A hook also formats each saved file |
+| `npm run format:check` | Fail when any file is not Prettier-formatted |
+| `npm run check` | Typecheck, lint, format check and unit tests together. Run before every commit |
 
 ## Hard constraints
 
@@ -65,3 +67,14 @@ Use the current Node LTS and npm. Before adding or calling a library, check its 
 - No new runtime dependency without a one-line justification in the design document of the spec that adds it.
 - Create and edit files with Kiro's file tools (write, str_replace), never with shell redirection such as cat >, echo >, tee or sed -i, so that the file hooks run on every change.
 - Commit small and often, with imperative messages ("Add adaptive timing"). One logical change per commit.
+
+## Code style
+
+Prettier owns layout. These rules cover what Prettier cannot.
+
+- **Names.** Use the domain vocabulary of `structure.md` and `morse-engine.md` (operator, press, tap, hold, unit, letter pause, scan). No abbreviations except well-known ones (`ms`, `id`, `wpm`, `url`).
+- **One responsibility per module, one task per function.** Split a function or closure that grows past about 60 lines or holds many unrelated pieces of state. A file over about 300 lines (tests and generated data excluded) needs a stated reason in its header comment.
+- **Logic out of components.** Pure logic lives in plain TypeScript modules with tests. React components render state and forward events only.
+- **Comments explain why**, never restate what the code says. No commented-out code, dead code, unused exports or stray debug logging.
+- **Errors are handled where they can be acted on**, with a message that says what happened and what to do next. No empty `catch` blocks: a deliberate ignore carries a comment saying why it is safe.
+- **Tests read as specifications.** Name each test for what the operator experiences, test one behaviour per test, and never copy logic from the code under test to compute an expected value.

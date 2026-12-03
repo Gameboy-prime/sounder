@@ -29,14 +29,17 @@ describe("built-in shorthand", () => {
       expect(checkShorthandEntry(key, expansion), key).toBeNull();
       expect(key).toBe(key.toLowerCase());
       expect(blocked.has(key), key).toBe(false);
-      for (const word of expansion.split(" ")) expect(blocked.has(normaliseWord(word)), word).toBe(false);
+      for (const word of expansion.split(" "))
+        expect(blocked.has(normaliseWord(word)), word).toBe(false);
     }
   });
 
   it("each entry expands through the shorthand expander", () => {
     const expander = createShorthandExpander(mergeShorthand(BUILT_IN_SHORTHAND, []));
     for (const [key, expansion] of REQUIRED) {
-      expect(expander.expand({ message: key.toUpperCase(), token: key.toUpperCase() })).toEqual([{ text: expansion }]);
+      expect(expander.expand({ message: key.toUpperCase(), token: key.toUpperCase() })).toEqual([
+        { text: expansion },
+      ]);
     }
   });
 });

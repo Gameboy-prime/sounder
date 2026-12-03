@@ -22,7 +22,15 @@
 import type { Expander } from "./expander";
 import { ABSENT_RANK, compareCandidates } from "./rank";
 import type { Candidate } from "./rank";
-import { WORD_TOKEN, currentToken, endsSentence, finishedWord, normaliseWord, previousRaw, suggestMode } from "./tokens";
+import {
+  WORD_TOKEN,
+  currentToken,
+  endsSentence,
+  finishedWord,
+  normaliseWord,
+  previousRaw,
+  suggestMode,
+} from "./tokens";
 import type { WordIndex } from "./word-index";
 
 export type SuggestionKind = "completion" | "next-word" | "expansion";
@@ -188,8 +196,14 @@ function nextWords(input: SuggestInput): readonly Suggestion[] {
   const candidates = [...(seconds ?? [])]
     .filter(([word, count]) => count > 0 && word !== "")
     .map(([word, count]) => ({ word, count, rank: rankOf(input.index, word) }))
-    .sort((a, b) => b.count - a.count || a.rank - b.rank || (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
-  return finalise([...forFinished, ...candidates.map((c): Suggestion => ({ kind: "next-word", text: c.word }))]);
+    .sort(
+      (a, b) =>
+        b.count - a.count || a.rank - b.rank || (a.word < b.word ? -1 : a.word > b.word ? 1 : 0),
+    );
+  return finalise([
+    ...forFinished,
+    ...candidates.map((c): Suggestion => ({ kind: "next-word", text: c.word })),
+  ]);
 }
 
 export function computeSuggestions(input: SuggestInput): readonly Suggestion[] {
@@ -202,7 +216,12 @@ export function computeSuggestions(input: SuggestInput): readonly Suggestion[] {
   for (const expander of input.expanders) {
     for (const candidate of expander.expand({ message: input.message, token })) {
       if (candidate.text.trim() === "") continue;
-      expansions.push({ kind: "expansion", text: candidate.text, trigger: token, source: expander.id });
+      expansions.push({
+        kind: "expansion",
+        text: candidate.text,
+        trigger: token,
+        source: expander.id,
+      });
     }
   }
   const words = WORD_TOKEN.test(token) ? completions(input, token, expansions.length) : [];

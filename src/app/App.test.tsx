@@ -5,7 +5,7 @@ import type { Screen } from "./App";
 import { CARRY_OVER_KEY } from "./carry-over";
 import { createServices } from "./services";
 import { fakeAdapter } from "./test-helpers";
-import { OFFLINE_READY_SEEN_KEY } from "../state";
+import { OFFLINE_READY_SEEN_KEY, WELCOME_CHOICE_KEY } from "../state";
 
 afterEach(() => {
   cleanup();
@@ -14,19 +14,30 @@ afterEach(() => {
 });
 
 function key(type: "keydown" | "keyup", code = "Space"): void {
-  window.dispatchEvent(new KeyboardEvent(type, { code, key: " ", bubbles: true, cancelable: true }));
+  window.dispatchEvent(
+    new KeyboardEvent(type, { code, key: " ", bubbles: true, cancelable: true }),
+  );
 }
 
 describe("App", () => {
-  it("shows Welcome first, then Compose on the first press, which is not keyed", () => {
+  it("shows Welcome first; the first press ends on Welcome_Choices and is not keyed", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Sounder" })).toBeTruthy();
     expect(screen.queryByTestId("compose")).toBeNull();
 
     act(() => key("keydown"));
-    expect(screen.getByTestId("compose")).toBeTruthy();
     act(() => key("keyup"));
+    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+    expect(screen.getByText("Start talking")).toBeTruthy();
+    expect(screen.getByText("Learn Morse first")).toBeTruthy();
+  });
 
+  it("goes straight to Compose on the first press once a choice is stored, with nothing keyed", () => {
+    localStorage.setItem(WELCOME_CHOICE_KEY, JSON.stringify({ version: 1, chosen: "start" }));
+    render(<App />);
+    act(() => key("keydown"));
+    act(() => key("keyup"));
+    expect(screen.getByTestId("compose")).toBeTruthy();
     // The press that woke the app left no mark on the tape and no sequence.
     expect(screen.getByTestId("tape").textContent).toContain("The tape shows what you key.");
     expect(screen.getByTestId("message-prompt")).toBeTruthy();
@@ -41,22 +52,21 @@ describe("App", () => {
     act(() => {
       target.dispatchEvent(down);
     });
-    expect(screen.getByTestId("compose")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Sounder" })).toBeNull();
     const up = new Event("pointerup", { bubbles: true, cancelable: true });
     Object.assign(up, { pointerId: 7, pointerType: "touch", button: 0 });
     act(() => {
       window.dispatchEvent(up);
     });
-    expect(screen.getByTestId("tape").textContent).toContain("The tape shows what you key.");
+    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Sounder" })).toBeNull();
   });
 
-  it("wires suggestions, Phrases and Alarm: the word-list status is shown and the menu lists every item in order", () => {
-    render(<App />);
-    act(() => key("keydown"));
-    act(() => key("keyup"));
+  it("wires suggestions, Phrases, More and Alarm: the word-list status is shown and the menu lists every item in order", () => {
+    render(<App initialScreen="compose" />);
     const compose = screen.getByTestId("compose");
-    expect(["idle", "loading", "ready", "failed"]).toContain(compose.getAttribute("data-word-list"));
+    expect(["idle", "loading", "ready", "failed"]).toContain(
+      compose.getAttribute("data-word-list"),
+    );
     // A long hold opens the menu. Step the clock the browser environment reads, keeping it
     // monotonic with the real time already seen.
     const base = performance.now();
@@ -66,10 +76,21 @@ describe("App", () => {
       act(() => key("keydown"));
       offset = 2500;
       act(() => key("keyup"));
-      const labels = screen.getAllByTestId("menu-item").map((item) => item.querySelector(".action-menu__label")?.textContent);
-      // phrases-and-alarm Requirement 1.3: with no suggestions shown, the whole list in order.
-      // (Was: the last two were Clear learned words, Close.)
-      expect(labels).toEqual(["Space", "Delete", "Speak", "Phrases", "Clear message", "Clear learned words", "Alarm", "Close"]);
+      const labels = screen
+        .getAllByTestId("menu-item")
+        .map((item) => item.querySelector(".action-menu__label")?.textContent);
+      // phrases-and-alarm Requirement 1.3, with More added by settings-and-learn Requirement 8.1.
+      expect(labels).toEqual([
+        "Space",
+        "Delete",
+        "Speak",
+        "Phrases",
+        "Clear message",
+        "Clear learned words",
+        "More",
+        "Alarm",
+        "Close",
+      ]);
     } finally {
       spy.mockRestore();
     }
@@ -91,10 +112,13 @@ function expectScreen(name: Screen): void {
       expect(screen.getByTestId("phrases")).toBeTruthy();
       break;
     case "learn":
+      expect(screen.getByTestId("learn")).toBeTruthy();
+      break;
     case "settings":
+      expect(screen.getByTestId("settings")).toBeTruthy();
+      break;
     case "about":
-      expect(screen.getByTestId("screen-placeholder")).toBeTruthy();
-      expect(screen.getByRole("heading", { name: name[0]?.toUpperCase() + name.slice(1) })).toBeTruthy();
+      expect(screen.getByTestId("about")).toBeTruthy();
       break;
   }
 }
@@ -129,7 +153,14 @@ function virtualTime() {
 }
 
 describe("App shell: alarm and navigation", () => {
-  const SCREENS: readonly Screen[] = ["welcome", "compose", "learn", "phrases", "settings", "about"];
+  const SCREENS: readonly Screen[] = [
+    "welcome",
+    "compose",
+    "learn",
+    "phrases",
+    "settings",
+    "about",
+  ];
 
   for (const name of SCREENS) {
     it(`on ${name}, raising the Alarm shows the overlay above the inert screen, and stopping shows ${name} again`, () => {
@@ -151,19 +182,25 @@ describe("App shell: alarm and navigation", () => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(screen.getByTestId("app-screen").hasAttribute("inert")).toBe(false);
       expectScreen(name);
-      expect(screen.getAllByTestId("live-region").some((r) => r.textContent === "Alarm stopped")).toBe(true);
+      expect(
+        screen.getAllByTestId("live-region").some((r) => r.textContent === "Alarm stopped"),
+      ).toBe(true);
     });
   }
 
   for (const name of ["learn", "settings", "about"] as const) {
-    it(`the ${name} placeholder states its switch path and a press goes to Compose`, () => {
+    it(`a long hold on ${name} returns to Compose, keeping the Message`, () => {
       const services = createServices();
+      services.session.setComposer({ message: "HI", log: [], tape: [] });
       render(<App services={services} initialScreen={name} />);
-      expect(screen.getByText("Press the switch to go to Compose.")).toBeTruthy();
-      act(() => key("keydown"));
+      const time = virtualTime();
+      try {
+        time.longHold();
+      } finally {
+        time.restore();
+      }
       expectScreen("compose");
-      act(() => key("keyup"));
-      expect(screen.getByTestId("tape").textContent).toContain("The tape shows what you key.");
+      expect(screen.getByTestId("message-text").textContent).toContain("HI");
     });
   }
 
@@ -174,10 +211,11 @@ describe("App shell: alarm and navigation", () => {
     act(() => key("keydown"));
     act(() => key("keyup"));
     expectScreen("welcome");
+    expect(screen.queryByTestId("welcome-choices")).toBeNull();
     act(() => services.alarm.stopFromButton());
     act(() => key("keydown"));
-    expectScreen("compose");
     act(() => key("keyup"));
+    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
   });
 
   it("Compose to Phrases and back keeps the Message and the log", () => {
@@ -195,7 +233,9 @@ describe("App shell: alarm and navigation", () => {
     try {
       // Long hold opens the menu: Space, Delete, Speak, Phrases, ... Three taps, then hold.
       time.longHold();
-      const labels = screen.getAllByTestId("menu-item").map((item) => item.querySelector(".action-menu__label")?.textContent);
+      const labels = screen
+        .getAllByTestId("menu-item")
+        .map((item) => item.querySelector(".action-menu__label")?.textContent);
       expect(labels.indexOf("Phrases")).toBe(3);
       time.tap();
       time.tap();
@@ -218,11 +258,15 @@ describe("App shell: alarm and navigation", () => {
 });
 
 describe("App shell: offline and update (offline-and-deploy)", () => {
-  const liveTexts = () => screen.getAllByTestId("live-region").map((region) => region.textContent ?? "");
+  const liveTexts = () =>
+    screen.getAllByTestId("live-region").map((region) => region.textContent ?? "");
   const menuLabels = () =>
-    screen.getAllByTestId("menu-item").map((item) => item.querySelector(".action-menu__label")?.textContent ?? "");
+    screen
+      .getAllByTestId("menu-item")
+      .map((item) => item.querySelector(".action-menu__label")?.textContent ?? "");
   const highlighted = () =>
-    document.querySelector('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label')?.textContent ?? "";
+    document.querySelector('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label')
+      ?.textContent ?? "";
 
   function renderWithPwa(initialScreen: Screen = "compose") {
     const fake = fakeAdapter();
@@ -271,7 +315,11 @@ describe("App shell: offline and update (offline-and-deploy)", () => {
 
   it("need-refresh with the menu open leaves it alone; the next open has Update ready between Alarm and Close", () => {
     const { fake, services } = renderWithPwa();
-    services.session.setComposer({ message: "HI", log: [{ text: "Good morning", timestamp: 0, spokenAt: 5 }], tape: [] });
+    services.session.setComposer({
+      message: "HI",
+      log: [{ text: "Good morning", timestamp: 0, spokenAt: 5 }],
+      tape: [],
+    });
     const time = virtualTime();
     try {
       time.longHold();

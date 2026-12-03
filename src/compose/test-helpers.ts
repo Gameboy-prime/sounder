@@ -26,10 +26,19 @@ const timestampArb = fc.integer({ min: 0, max: 1_000_000 });
 export const keyerOutputArb: fc.Arbitrary<KeyerOutput> = fc.oneof(
   fc
     .tuple(elementArb, fc.array(elementArb, { minLength: 1, maxLength: 6 }), timestampArb)
-    .map(([value, sequence, timestamp]): KeyerOutput => ({ type: "element", value, sequence, timestamp })),
-  fc.tuple(characterArb, timestampArb).map(([value, timestamp]): KeyerOutput => ({ type: "character", value, timestamp })),
+    .map(([value, sequence, timestamp]): KeyerOutput => ({
+      type: "element",
+      value,
+      sequence,
+      timestamp,
+    })),
+  fc
+    .tuple(characterArb, timestampArb)
+    .map(([value, timestamp]): KeyerOutput => ({ type: "character", value, timestamp })),
   timestampArb.map((timestamp): KeyerOutput => ({ type: "space", timestamp })),
-  fc.tuple(commandArb, timestampArb).map(([value, timestamp]): KeyerOutput => ({ type: "command", value, timestamp })),
+  fc
+    .tuple(commandArb, timestampArb)
+    .map(([value, timestamp]): KeyerOutput => ({ type: "command", value, timestamp })),
   timestampArb.map((timestamp): KeyerOutput => ({ type: "long-hold", timestamp })),
   fc
     .tuple(fc.array(elementArb, { minLength: 1, maxLength: 9 }), timestampArb)
@@ -41,19 +50,24 @@ export const composerInputArb: fc.Arbitrary<ComposerInput> = fc.oneof(
   {
     weight: 1,
     arbitrary: fc
-      .tuple(fc.constantFrom<CommandCode | "clear-confirmed">(
-        "cmd:space",
-        "cmd:delete-char",
-        "cmd:delete-word",
-        "cmd:speak",
-        "cmd:alarm",
-        "clear-confirmed",
-      ), timestampArb)
+      .tuple(
+        fc.constantFrom<CommandCode | "clear-confirmed">(
+          "cmd:space",
+          "cmd:delete-char",
+          "cmd:delete-word",
+          "cmd:speak",
+          "cmd:alarm",
+          "clear-confirmed",
+        ),
+        timestampArb,
+      )
       .map(([command, timestamp]): ComposerInput => ({ type: "menu-command", command, timestamp })),
   },
 );
 
-export const inputsArb: fc.Arbitrary<ComposerInput[]> = fc.array(composerInputArb, { maxLength: 60 });
+export const inputsArb: fc.Arbitrary<ComposerInput[]> = fc.array(composerInputArb, {
+  maxLength: 60,
+});
 
 /** Applies inputs in order, returning every intermediate state and every event. */
 export function run(

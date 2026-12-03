@@ -44,12 +44,26 @@ describe("suggestionViews", () => {
         label: "wtr \u2192 Water",
         spokenLabel: "wtr, shorthand for Water",
       },
-      { id: "suggestion-1", kind: "completion", text: "wtrs", display: "Wtrs", label: "Wtrs", spokenLabel: "Wtrs" },
+      {
+        id: "suggestion-1",
+        kind: "completion",
+        text: "wtrs",
+        display: "Wtrs",
+        label: "Wtrs",
+        spokenLabel: "Wtrs",
+      },
     ]);
   });
 
   it("a next word on a message with a space is appended, not replaced", () => {
     const [view] = suggestionViews("I need ", [{ kind: "next-word", text: "water" }]);
-    expect(view).toEqual({ id: "suggestion-0", kind: "next-word", text: "water", display: "water", label: "water", spokenLabel: "water" });
+    expect(view).toEqual({
+      id: "suggestion-0",
+      kind: "next-word",
+      text: "water",
+      display: "water",
+      label: "water",
+      spokenLabel: "water",
+    });
   });
 });

@@ -15,6 +15,7 @@ src/
   state/               Persisted stores: settings, vocabulary, phrases
   data/                Word list, shorthand dictionary, default phrases, lessons
   ui/
+    about/             About screen and its timeline
     alarm/             Alarm overlay, stop meter and alarm controller
     compose/           Compose screen: tree, tape, message, suggestions, action menu
     learn/             First-minute guide and lessons
@@ -26,7 +27,10 @@ src/
 tests/
   e2e/                 Playwright tests, switch-only
 tools/
-  ghost-operator/      MCP server that keys Morse into the running app (development tool)
+  hooks/               Scripts run by Kiro hooks (offline-guard, write-guard)
+  icons/               Icon generator
+  word-list/           Word-list and blocklist generator and checker
+  *.mjs                Build checks and shared PWA constants
 docs/                  Screenshots and notes for the submission
 ```
 

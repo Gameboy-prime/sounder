@@ -132,11 +132,7 @@ describe("decode", () => {
 
   it("decodes the alarm / SOS command code", () => {
     // ...---... = cmd:alarm
-    const sos: Element[] = [
-      "dot","dot","dot",
-      "dash","dash","dash",
-      "dot","dot","dot",
-    ];
+    const sos: Element[] = ["dot", "dot", "dot", "dash", "dash", "dash", "dot", "dot", "dot"];
     const result = decode(sos);
     expect(result).toEqual({ kind: "command", value: "cmd:alarm" });
   });
@@ -168,10 +164,12 @@ describe("round trip", () => {
   it("encodes and decodes a multi-character word", () => {
     const word = "HELLO";
     const sequences = encode(word);
-    const decoded = sequences.map(seq => {
-      const r = decode(seq);
-      return r.kind === "character" ? r.value : "";
-    }).join("");
+    const decoded = sequences
+      .map((seq) => {
+        const r = decode(seq);
+        return r.kind === "character" ? r.value : "";
+      })
+      .join("");
     expect(decoded).toBe(word);
   });
 });

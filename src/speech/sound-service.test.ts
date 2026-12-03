@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ALARM_GAIN, ALARM_HIGH_HZ, ALARM_LOW_HZ, ALARM_RAMP_SECONDS, ALARM_STOP_SECONDS, ALARM_TONE_SECONDS, renderAlarmCycle } from "./alarm-sound";
+import {
+  ALARM_GAIN,
+  ALARM_HIGH_HZ,
+  ALARM_LOW_HZ,
+  ALARM_RAMP_SECONDS,
+  ALARM_STOP_SECONDS,
+  ALARM_TONE_SECONDS,
+  renderAlarmCycle,
+} from "./alarm-sound";
 import {
   ALARM_STOP_AFTER_SECONDS,
   CUE_PATTERNS,
@@ -31,7 +39,14 @@ function fakeContext(state = "suspended") {
       resumed++;
     },
     createOscillator() {
-      const record = { type: "", hz: [] as number[], started: [] as number[], stopped: [] as number[], gainSets: [] as Ramp[], gainRamps: [] as Ramp[] };
+      const record = {
+        type: "",
+        hz: [] as number[],
+        started: [] as number[],
+        stopped: [] as number[],
+        gainSets: [] as Ramp[],
+        gainRamps: [] as Ramp[],
+      };
       oscillators.push(record);
       const param: AudioParamLike = {
         value: 0,
@@ -73,6 +88,29 @@ function fakeContext(state = "suspended") {
 }
 
 describe("createSoundService", () => {
+  it("plays the sidetone and cues at the chosen volume", () => {
+    const f = fakeContext("running");
+    const sound = createSoundService(() => f.ctx);
+    sound.startSidetone();
+    sound.stopSidetone();
+    sound.setVolume(0.5);
+    sound.startSidetone();
+    const full = f.oscillators[0]?.gainRamps[0]?.value ?? 0;
+    const half = f.oscillators[1]?.gainRamps[0]?.value ?? 0;
+    expect(half).toBeCloseTo(full / 2);
+  });
+
+  it("plays a sample of a sound mode even while another mode is set", () => {
+    const f = fakeContext("running");
+    const sound = createSoundService(() => f.ctx);
+    sound.setMode("off");
+    sound.playSample("sounder");
+    expect(f.oscillators).toHaveLength(2);
+    sound.playSample("off");
+    expect(f.oscillators).toHaveLength(2);
+    sound.playSample("tone");
+    expect(f.oscillators[2]?.hz).toEqual([SIDETONE_HZ]);
+  });
   it("creates the context lazily and resumes it when suspended", () => {
     let made = 0;
     const f = fakeContext("suspended");
@@ -175,7 +213,12 @@ interface SourceRecord {
 }
 
 /** A context with buffer support, a settable state and a statechange trigger. */
-function alarmContext(options?: { state?: string; sampleRate?: number; buffers?: boolean; throwOnSource?: boolean }) {
+function alarmContext(options?: {
+  state?: string;
+  sampleRate?: number;
+  buffers?: boolean;
+  throwOnSource?: boolean;
+}) {
   const gains: GainRecord[] = [];
   const sources: SourceRecord[] = [];
   const oscillators: { stopped: number[] }[] = [];
@@ -246,7 +289,13 @@ function alarmContext(options?: { state?: string; sampleRate?: number; buffers?:
     };
     ctx.createBufferSource = () => {
       if (options?.throwOnSource) throw new Error("no source");
-      const record: SourceRecord = { buffer: null, loop: false, started: [], stopped: [], connected: false };
+      const record: SourceRecord = {
+        buffer: null,
+        loop: false,
+        started: [],
+        stopped: [],
+        connected: false,
+      };
       sources.push(record);
       return {
         get buffer(): AudioBufferLike | null {
@@ -325,6 +374,14 @@ describe("Sound_Service alarm", () => {
     expect(gain.ramps[0]?.value).toBe(1.0);
     expect(gain.ramps[0]?.time).toBeCloseTo(2 + 0.006);
     expect(ALARM_RAMP_SECONDS).toBeGreaterThanOrEqual(0.005);
+  });
+
+  it("keeps the alarm at full gain whatever the volume", () => {
+    const f = alarmContext();
+    const sound = createSoundService(() => f.ctx);
+    sound.setVolume(0);
+    sound.startAlarm();
+    expect(alarmGain(f).ramps[0]?.value).toBe(ALARM_GAIN);
   });
 
   it.each(["tone", "sounder", "off"] as const)("plays at gain 1.0 in %s mode", (mode) => {

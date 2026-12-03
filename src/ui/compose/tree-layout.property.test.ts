@@ -5,7 +5,10 @@ import { STROKE_ALLOWANCE, layoutTree } from "./tree-layout";
 import type { LayoutNode } from "./tree-layout";
 
 const widthArb = fc.integer({ min: 320, max: 1440 });
-const sequenceArb = fc.array(fc.constantFrom<Element>("dot", "dash"), { minLength: 0, maxLength: 9 });
+const sequenceArb = fc.array(fc.constantFrom<Element>("dot", "dash"), {
+  minLength: 0,
+  maxLength: 9,
+});
 
 function overlapping(nodes: readonly LayoutNode[]): [LayoutNode, LayoutNode] | null {
   for (let i = 0; i < nodes.length; i++) {

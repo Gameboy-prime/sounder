@@ -20,7 +20,9 @@ interface LiveRegionProps {
 export function LiveRegion({ announcement }: LiveRegionProps) {
   return (
     <p className="sr-only live-region" aria-live="polite" data-testid="live-region">
-      {announcement && announcement.text !== "" ? <span key={announcement.id}>{announcement.text}</span> : null}
+      {announcement && announcement.text !== "" ? (
+        <span key={announcement.id}>{announcement.text}</span>
+      ) : null}
     </p>
   );
 }
