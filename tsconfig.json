@@ -12,6 +12,8 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
+    "allowJs": true,
+    "checkJs": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
@@ -28,6 +30,6 @@
       "@app/*": ["src/app/*"]
     }
   },
-  "include": ["src", "tests"],
-  "exclude": ["node_modules", "dist", "tools"]
+  "include": ["src", "tests", "tools/hooks"],
+  "exclude": ["node_modules", "dist"]
 }

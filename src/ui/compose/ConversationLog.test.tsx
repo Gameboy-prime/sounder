@@ -1,0 +1,56 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { LogEntry } from "../../compose";
+import { ConversationLog } from "./ConversationLog";
+import { formatClockTime } from "./clock-time";
+
+afterEach(cleanup);
+
+const at = (h: number, m: number) => new Date(2026, 11, 3, h, m).getTime();
+const entry = (text: string, spokenAt: number): LogEntry => ({ text, timestamp: spokenAt, spokenAt });
+
+describe("ConversationLog", () => {
+  it("says what it is for when empty", () => {
+    render(<ConversationLog log={[]} speechUnavailable={false} />);
+    expect(screen.getByText("Messages you speak appear here.")).toBeTruthy();
+    expect(screen.queryAllByTestId("log-entry")).toHaveLength(0);
+  });
+
+  it("shows the three newest messages, oldest at the top and newest last", () => {
+    const log = [entry("one", at(9, 1)), entry("two", at(9, 2)), entry("three", at(9, 3)), entry("four", at(9, 4))];
+    render(<ConversationLog log={log} speechUnavailable={false} />);
+    expect(screen.getAllByTestId("log-entry").map((n) => n.textContent)).toEqual(["two", "three", "four"]);
+  });
+
+  it("makes older entries smaller and muted, and the newest the largest", () => {
+    const log = [entry("one", at(9, 1)), entry("two", at(9, 2)), entry("three", at(9, 3))];
+    render(<ConversationLog log={log} speechUnavailable={false} />);
+    const [oldest, older, latest] = screen.getAllByTestId("log-entry");
+    expect(oldest?.className).toContain("log__entry--oldest");
+    expect(older?.className).toContain("log__entry--older");
+    expect(latest?.className).toContain("log__entry--latest");
+  });
+
+  it("shows the time each message was spoken", () => {
+    render(<ConversationLog log={[entry("hello", at(7, 5)), entry("bye", at(23, 59))]} speechUnavailable={false} />);
+    expect(screen.getAllByTestId("log-time").map((n) => n.textContent)).toEqual([formatClockTime(at(7, 5)), "23:59"]);
+    expect(screen.getAllByTestId("log-time")[0]?.textContent).toBe("07:05");
+  });
+
+  it("wraps a long message in full with nothing truncated", () => {
+    const text = "word ".repeat(60).trim();
+    render(<ConversationLog log={[entry(text, at(9, 0))]} speechUnavailable={false} />);
+    expect(screen.getByTestId("log-entry").textContent).toBe(text);
+  });
+
+  it("explains missing speech and enlarges the latest entry", () => {
+    render(<ConversationLog log={[entry("hi", at(9, 0))]} speechUnavailable />);
+    expect(screen.getByTestId("speech-unavailable").textContent).toMatch(/no speaking voice/);
+    expect(screen.getByTestId("log-entry").className).toContain("log__entry--large");
+  });
+
+  it("keeps its accessible name", () => {
+    render(<ConversationLog log={[]} speechUnavailable={false} />);
+    expect(screen.getByRole("region", { name: "Conversation log" })).toBeTruthy();
+  });
+});

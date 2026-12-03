@@ -1,5 +1,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ActionMenu } from "./ActionMenu";
 import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
@@ -80,6 +82,33 @@ describe("ActionMenu", () => {
     const { container } = renderMenu(rig);
     expect(labels(container)).toEqual(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.label));
     expect(labels(container)[3]).toBe("Phrases");
+  });
+
+  it("dims the screen behind with a scrim that has no role, no handler and is hidden from assistive technology", () => {
+    const rig = createRig();
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    const scrim = container.querySelector('[data-testid="action-menu-scrim"]');
+    expect(scrim).not.toBeNull();
+    expect(scrim?.getAttribute("aria-hidden")).toBe("true");
+    expect(scrim?.getAttribute("role")).toBeNull();
+    expect(scrim?.getAttribute("tabindex")).toBeNull();
+    expect(scrim?.hasAttribute("onclick")).toBe(false);
+  });
+
+  it("styles the scrim as ink at about 70 percent, with the controls above it and the menu above the controls' height", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(/\.action-menu-scrim \{([^}]*)\}/.exec(css)?.[1]).toContain("var(--color-shade)");
+    expect(readFileSync(join(process.cwd(), "src/ui/theme.css"), "utf8")).toMatch(/--color-shade: color-mix\(in srgb, var\(--color-ink\) 70%/);
+    const z = (selector: string) => Number(new RegExp(`${selector} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
+    expect(z("\\.compose__controls")).toBeGreaterThan(z("\\.action-menu"));
+    expect(z("\\.action-menu")).toBeGreaterThan(z("\\.action-menu-scrim"));
+    expect(/\n\.action-menu \{([^}]*)\}/.exec(css)?.[1]).toContain("var(--controls-height");
+  });
+
+  it("does not scale the highlighted item under reduced motion", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(css).toMatch(/\.reduced-motion \.action-menu__item\.is-highlighted \{\s*transform: none/);
   });
 
   it("has text help for the three gestures", () => {

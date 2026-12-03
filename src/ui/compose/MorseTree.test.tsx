@@ -27,14 +27,50 @@ describe("MorseTree", () => {
     expect(checked).toBeGreaterThanOrEqual(50);
   });
 
-  it("draws the root and four levels, with letters at the nodes", () => {
+  it("draws the root and every letter, and leaves unused slots empty", () => {
     const { container } = render(<MorseTree sequence={[]} />);
     const nodes = container.querySelectorAll('[data-testid="tree-node"]');
-    expect(nodes).toHaveLength(1 + 2 + 4 + 8 + 16);
+    // The root and the 26 letters on the four base levels. The four slots on level four
+    // that hold no letter are drawn as faint ticks, not as nodes.
+    expect(nodes).toHaveLength(1 + 2 + 4 + 8 + 12);
+    expect(container.querySelectorAll("[data-tick]")).toHaveLength(4);
     const e = container.querySelector('[data-path="."]');
     expect(e?.textContent).toBe("E");
     const t = container.querySelector('[data-path="-"]');
     expect(t?.textContent).toBe("T");
+  });
+
+  it("draws a legend under the root and dotted and dashed branches", () => {
+    const { container, getByTestId } = render(<MorseTree sequence={[]} />);
+    expect(getByTestId("tree-legend").textContent).toMatch(/^dot ←\s+→ dash$/);
+    expect(container.querySelectorAll(".tree-edge--dot").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".tree-edge--dash").length).toBeGreaterThan(0);
+  });
+
+  it("draws the lit path at least twice as thick as an unlit branch, and the current node filled", () => {
+    const { container } = render(<MorseTree sequence={["dot", "dash"]} />);
+    const width = (selector: string) => Number(container.querySelector(selector)?.getAttribute("stroke-width"));
+    expect(width('[data-edge=".-"]')).toBeGreaterThanOrEqual(2 * width('[data-edge="-"]'));
+    expect(container.querySelector('[data-path=".-"]')?.getAttribute("class")).toContain("is-current");
+    expect(container.querySelectorAll(".is-current")).toHaveLength(1);
+  });
+
+  it("draws every base level at 320, 360, 390 and 1280 px", () => {
+    const original = Element.prototype.getBoundingClientRect;
+    try {
+      for (const width of [320, 360, 390, 1280]) {
+        Element.prototype.getBoundingClientRect = () => ({ width, height: 200, top: 0, left: 0, right: width, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
+        const { container, unmount } = render(<MorseTree sequence={[]} />);
+        expect(container.querySelector("svg")?.getAttribute("viewBox")?.split(" ")[2]).toBe(String(width));
+        for (const level of [1, 2, 3, 4]) {
+          const onLevel = [...container.querySelectorAll('[data-testid="tree-node"].has-letter')].filter((n) => (n.getAttribute("data-path") ?? "").length === level);
+          expect(onLevel.length, `level ${level} at ${width}`).toBeGreaterThan(0);
+        }
+        unmount();
+      }
+    } finally {
+      Element.prototype.getBoundingClientRect = original;
+    }
   });
 
   it("puts a dot to the left and a dash to the right", () => {
@@ -77,8 +113,12 @@ describe("MorseTree", () => {
     expect(label).toContain("dash for A");
   });
 
-  it("is an SVG sized to a 360 unit viewBox so labels stay at least 12 px at 360 px wide", () => {
+  it("is an SVG whose viewBox is the layout's width and height, so labels keep their size", () => {
     const { container } = render(<MorseTree sequence={[]} />);
-    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 360 150");
+    const box = container.querySelector("svg")?.getAttribute("viewBox")?.split(" ").map(Number) ?? [];
+    expect(box[0]).toBe(0);
+    expect(box[1]).toBe(0);
+    expect(box[2]).toBeGreaterThanOrEqual(320);
+    expect(box[3]).toBeGreaterThan(100);
   });
 });

@@ -18,6 +18,7 @@ function mount(rig: Rig) {
       deps={{
         hub: rig.hub,
         clock: rig.clock,
+        wallClock: rig.wallClock,
         scheduler: rig.scheduler,
         speaker: rig.speaker,
         sound: rig.sound,
@@ -29,19 +30,28 @@ function mount(rig: Rig) {
 }
 
 describe("ComposeScreen", () => {
-  it("lays out log, message, tree, tape, suggestions and key in that order", () => {
+  it("lays out header, log, message and suggestions on the left, and tree, tape and controls on the right", () => {
     const rig = createRig();
     const { container } = mount(rig);
-    const order = [...container.querySelectorAll(".compose > div")].map((d) => d.className);
-    expect(order).toEqual([
+    const classes = (selector: string) => [...container.querySelectorAll(selector)].map((d) => d.className);
+    expect(classes(".compose__col--left > div")).toEqual([
+      "compose__header",
       "compose__log",
       "compose__message",
-      "compose__tree",
-      "compose__tape",
       "compose__suggestions",
-      "compose__status",
-      "compose__key",
     ]);
+    expect(classes(".compose__col--right > div")).toEqual(["compose__tree", "compose__tape", "compose__controls"]);
+    expect(classes(".compose__controls > div")).toEqual(["meter-row", "compose__status", "compose__key"]);
+    // One page wrapper holds both columns, so the desktop layout can put them side by side.
+    expect(container.querySelectorAll(".compose__page > .compose__col")).toHaveLength(2);
+  });
+
+  it("has a header with the wordmark, chips and a Compose heading", () => {
+    mount(createRig());
+    expect(screen.getByText("Sounder")).toBeTruthy();
+    expect(screen.getByTestId("chip-source")).toBeTruthy();
+    expect(screen.getByTestId("chip-speed")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Compose");
   });
 
   it("teaches the first letter while the message is empty", () => {
@@ -130,10 +140,23 @@ describe("ComposeScreen", () => {
     }
   });
 
-  it("has no infinite or pulsing animation, so nothing flashes", () => {
+  it("flashes nothing: the only endless animation is the slow caret, under reduced motion it is off", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     expect(css.length).toBeGreaterThan(1000);
-    expect(css).not.toMatch(/animation:[^;]*infinite/);
+    const endless = [...css.matchAll(/animation:([^;]*infinite[^;]*);/g)].map((m) => m[1] ?? "");
+    expect(endless).toHaveLength(1);
+    const [only] = endless;
+    expect(only).toContain("caret-blink");
+    // One cycle of at least 1.2 s is under one blink a second, well below three a second.
+    expect(Number(/([\d.]+)s/.exec(only ?? "")?.[1])).toBeGreaterThanOrEqual(1.2);
+    expect(css).toMatch(/\.reduced-motion \.message__caret\s*\{\s*animation:\s*none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.message__caret\s*\{\s*animation:\s*none/);
     expect(css).not.toMatch(/pulse|glow|flash/i);
+  });
+
+  it("has no glow under reduced motion", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(css).toMatch(/\.reduced-motion \.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
   });
 });

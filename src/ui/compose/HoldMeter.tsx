@@ -1,5 +1,8 @@
+import { useRef } from "react";
 import type { EffectiveTiming } from "../../engine";
+import { useElementWidth } from "../shared/useElementWidth";
 import { holdMeterBoundaries, holdMeterZone, steppedFraction } from "./hold-meter";
+import type { HoldZone } from "./hold-meter";
 
 interface HoldMeterProps {
   readonly timing: EffectiveTiming;
@@ -9,19 +12,35 @@ interface HoldMeterProps {
   readonly reducedMotion: boolean;
 }
 
-const ZONE_NAME = { dot: "Dot", dash: "Dash", menu: "Menu" } as const;
+const ZONE_NAME: Readonly<Record<HoldZone, string>> = { dot: "Dot", dash: "Dash", menu: "Menu" };
+/** Width used before the first measurement and where layout cannot be measured. */
+const FALLBACK_TRACK_WIDTH = 270;
+/** A zone narrower than this many px shows only its first letter. */
+const NARROW_ZONE_PX = 34;
 
 /**
- * The hold meter: while the switch is down it fills through three marked zones, dot, dash
- * and menu. The boundaries come from the timings in force, so they move with adaptive
- * timing. With reduced motion it fills a whole zone at a time.
+ * The hold meter: one slim track with three zones (dot, dash, menu), fine tick marks
+ * between them and the zone names in small caps underneath. While the switch is down a
+ * signal fill grows along the track. The zone widths come from the timings in force, so
+ * they move with adaptive timing. With reduced motion the fill grows a whole zone at a time.
+ *
+ * Switch path: none. The meter is information only and has no scan target.
  */
 export function HoldMeter({ timing, pressStartedAt, now, reducedMotion }: HoldMeterProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const trackWidth = useElementWidth(trackRef, FALLBACK_TRACK_WIDTH);
   const { dashStart, menuStart } = holdMeterBoundaries(timing);
   const reading = pressStartedAt === null ? null : holdMeterZone(now - pressStartedAt, timing);
   const fill = reading === null ? 0 : reducedMotion ? steppedFraction(reading, timing) : reading.fraction;
   const zone = reading?.zone ?? null;
   const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
+
+  const zones: readonly { name: HoldZone; start: number; end: number }[] = [
+    { name: "dot", start: 0, end: dashStart },
+    { name: "dash", start: dashStart, end: Math.max(dashStart, menuStart) },
+    { name: "menu", start: menuStart, end: 1 },
+  ];
+
   return (
     <div
       className="hold-meter"
@@ -33,29 +52,32 @@ export function HoldMeter({ timing, pressStartedAt, now, reducedMotion }: HoldMe
       aria-valuetext={zone ? `${ZONE_NAME[zone]} zone` : "Switch up"}
       data-zone={zone ?? "none"}
     >
-      <div className="hold-meter__track">
+      <div className="hold-meter__track" ref={trackRef}>
         <div className="hold-meter__fill" style={{ width: percent(fill) }} />
-        <div
-          className={`hold-meter__zone${zone === "dot" ? " is-current" : ""}`}
-          data-zone-name="dot"
-          style={{ left: 0, width: percent(dashStart) }}
-        >
-          <span>Dot</span>
-        </div>
-        <div
-          className={`hold-meter__zone${zone === "dash" ? " is-current" : ""}`}
-          data-zone-name="dash"
-          style={{ left: percent(dashStart), width: percent(Math.max(0, menuStart - dashStart)) }}
-        >
-          <span>Dash</span>
-        </div>
-        <div
-          className={`hold-meter__zone${zone === "menu" ? " is-current" : ""}`}
-          data-zone-name="menu"
-          style={{ left: percent(menuStart), width: percent(Math.max(0, 1 - menuStart)) }}
-        >
-          <span>Menu</span>
-        </div>
+        <span className="hold-meter__tick" style={{ left: percent(dashStart) }} data-testid="meter-tick" />
+        <span className="hold-meter__tick" style={{ left: percent(menuStart) }} data-testid="meter-tick" />
+      </div>
+      <div className="hold-meter__labels">
+        {zones.map(({ name, start, end }) => {
+          const narrow = (end - start) * trackWidth < NARROW_ZONE_PX;
+          return (
+            <div
+              key={name}
+              className={`hold-meter__zone${zone === name ? " is-current" : ""}`}
+              data-zone-name={name}
+              style={{ left: percent(start), width: percent(end - start) }}
+            >
+              {narrow ? (
+                <>
+                  <span aria-hidden="true">{ZONE_NAME[name].charAt(0)}</span>
+                  <span className="sr-only">{ZONE_NAME[name]}</span>
+                </>
+              ) : (
+                ZONE_NAME[name]
+              )}
+            </div>
+          );
+        })}
       </div>
       <p className="hold-meter__zone-text" data-testid="hold-zone">
         {zone ? ZONE_NAME[zone] : "Ready"}

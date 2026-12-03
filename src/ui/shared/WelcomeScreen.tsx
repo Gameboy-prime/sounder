@@ -1,4 +1,9 @@
 import { switchTargetProps } from "../../input";
+import { BAR_WIDTH, DOT_RADIUS, MARK_HEIGHT, layoutMorseWord } from "./morse-word-layout";
+
+/** The word written in Morse on the Welcome screen. */
+const WORDMARK = "SOUNDER";
+const WORD_LAYOUT = layoutMorseWord(WORDMARK);
 
 /**
  * WelcomeScreen
@@ -7,24 +12,42 @@ import { switchTargetProps } from "../../input";
  * advances to the Compose screen. This screen has no scan list; every press
  * is equivalent to "begin".
  *
- * Scan order: single focus target — the "begin" surface that fills the viewport.
+ * Scan order: single focus target: the "begin" surface that fills the viewport.
+ *
+ * The brass rule, the word in Morse and the knob are still pictures. Nothing here moves.
  */
 export function WelcomeScreen() {
+  const { marks, width } = WORD_LAYOUT;
+  const height = MARK_HEIGHT;
   return (
-    <main
-      className="welcome-screen"
-      role="main"
-      aria-label="Welcome to Sounder"
-    >
+    <main className="welcome-screen" role="main" aria-label="Welcome to Sounder">
       {/* Live region: announces state changes to screen-reader users */}
       <div aria-live="polite" aria-atomic="true" className="sr-only" />
 
       <div className="welcome-content">
         <h1 className="welcome-title">Sounder</h1>
 
-        <p className="welcome-tagline">
-          Press any key, tap or click to begin
-        </p>
+        <div className="welcome-rule" aria-hidden="true" data-testid="welcome-rule" />
+        <svg
+          className="welcome-morse"
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+          height={height}
+          role="img"
+          aria-label="SOUNDER in Morse code"
+          data-testid="welcome-morse"
+        >
+          {marks.map((mark, i) =>
+            mark.element === "dot" ? (
+              <circle key={i} cx={mark.x + DOT_RADIUS} cy={height / 2} r={DOT_RADIUS} data-mark="dot" />
+            ) : (
+              <rect key={i} x={mark.x} y={0} width={BAR_WIDTH} height={height} rx={height / 2} data-mark="dash" />
+            ),
+          )}
+        </svg>
+
+        <p className="welcome-tagline">Press any key, tap or click to begin</p>
+        <span className="welcome-knob" aria-hidden="true" data-testid="welcome-knob" />
 
         <p className="welcome-story">
           The key fell silent in 1999.
@@ -63,8 +86,11 @@ export function WelcomeScreen() {
         .welcome-content {
           position: relative;
           z-index: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
           text-align: center;
-          padding: 2rem 1.5rem;
+          padding: var(--space-4) var(--space-3);
           pointer-events: none;
         }
 
@@ -74,21 +100,53 @@ export function WelcomeScreen() {
           font-weight: 600;
           color: var(--color-paper);
           letter-spacing: -0.02em;
-          margin: 0 0 1rem;
+          margin: 0 0 var(--space-2);
           line-height: 1;
+        }
+
+        /* A fine brass rule under the wordmark, then the word in Morse. */
+        .welcome-rule {
+          width: min(100%, 15rem);
+          height: 1px;
+          background-color: var(--color-brass);
+          margin: 0 0 var(--space-2);
+        }
+
+        .welcome-morse {
+          display: block;
+          max-width: 100%;
+          fill: var(--color-brass);
+          margin: 0 0 var(--space-4);
         }
 
         .welcome-tagline {
           font-family: var(--font-sans);
           font-size: clamp(1.125rem, 4vw, 1.5rem);
           color: var(--color-paper);
-          margin: 0 0 2rem;
+          margin: 0 0 var(--space-2);
           line-height: 1.4;
+        }
+
+        /* A quiet hint of the key's knob, near the prompt. */
+        .welcome-knob {
+          display: block;
+          width: 32px;
+          height: 32px;
+          margin: 0 0 var(--space-3);
+          border-radius: 50%;
+          background-image: radial-gradient(
+            circle at 35% 28%,
+            color-mix(in srgb, var(--color-ink) 70%, var(--color-paper)) 0%,
+            var(--color-ink) 65%
+          );
+          box-shadow:
+            0 0 0 2px var(--color-brass),
+            inset 0 2px 0 color-mix(in srgb, var(--color-paper) 22%, transparent);
         }
 
         .welcome-story {
           font-family: var(--font-sans);
-          font-size: clamp(0.875rem, 3vw, 1.125rem);
+          font-size: clamp(1rem, 3vw, 1.125rem);
           color: var(--color-muted);
           margin: 0;
           line-height: 1.6;

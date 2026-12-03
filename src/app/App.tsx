@@ -38,6 +38,7 @@ export function App() {
     () => ({
       hub: services.hub,
       clock: services.clock,
+      wallClock: services.wallClock,
       scheduler: services.scheduler,
       speaker: services.speaker,
       sound: services.sound,

@@ -100,6 +100,7 @@ describe("compose controller", () => {
     const snap = rig.controller.getSnapshot();
     expect(rig.speaker.spoken).toEqual(["Hi"]);
     expect(snap.composer.log.map((l) => l.text)).toEqual(["Hi"]);
+    expect(snap.composer.log[0]?.spokenAt).toBe(rig.wallClock.now());
     expect(snap.composer.message).toBe("");
     expect(snap.menu.open).toBe(false);
     expect(snap.announcement.text).toBe("Spoken: Hi");

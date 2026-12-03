@@ -1,5 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { defaultTimingConfig, effectiveTiming } from "../../engine";
 import { HoldMeter } from "./HoldMeter";
 import { LetterPauseRing } from "./LetterPauseRing";
@@ -44,6 +46,52 @@ describe("HoldMeter", () => {
 });
 
 describe("LetterPauseRing", () => {
+  it("is labelled for screen readers at the end of the meter row", () => {
+    const { container } = render(
+      <LetterPauseRing sequence={["dot"]} startedAt={0} letterPauseMs={1000} now={100} reducedMotion={false} />,
+    );
+    expect(container.textContent).toContain("time left before the letter is committed");
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("HoldMeter design", () => {
+  it("draws two fine tick marks between the three zones", () => {
+    render(<HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />);
+    expect(screen.getAllByTestId("meter-tick")).toHaveLength(2);
+  });
+
+  it("moves the zone widths and ticks together when the timing changes", () => {
+    const { rerender } = render(<HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} />);
+    const ticks = () => screen.getAllByTestId("meter-tick").map((t) => t.getAttribute("style"));
+    const before = ticks();
+    rerender(
+      <HoldMeter timing={{ ...timing, dotDashThresholdMs: timing.dotDashThresholdMs * 1.4 }} pressStartedAt={null} now={0} reducedMotion={false} />,
+    );
+    expect(ticks()).not.toEqual(before);
+  });
+
+  it("keeps the full zone name for screen readers when a zone is too narrow to show it", () => {
+    const narrow = { ...timing, dotDashThresholdMs: 20 };
+    const { container } = render(<HoldMeter timing={narrow} pressStartedAt={null} now={0} reducedMotion={false} />);
+    const dot = container.querySelector('[data-zone-name="dot"]');
+    expect(dot?.querySelector('[aria-hidden="true"]')?.textContent).toBe("D");
+    expect(dot?.querySelector(".sr-only")?.textContent).toBe("Dot");
+  });
+
+  it("is one 14 px track with the zone names in small caps underneath", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(/\.hold-meter__track \{([^}]*)\}/.exec(css)?.[1]).toContain("height: 14px");
+    expect(/\.hold-meter__zone \{([^}]*)\}/.exec(css)?.[1]).toContain("all-small-caps");
+  });
+
+  it("reads out the zone for screen readers", () => {
+    render(<HoldMeter timing={timing} pressStartedAt={0} now={timing.dotDashThresholdMs + 10} reducedMotion={false} />);
+    expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe("Dash zone");
+  });
+});
+
+describe("LetterPauseRing (original)", () => {
   it("is hidden when no letter is waiting and shows the draining ring when one is", () => {
     const { container, rerender } = render(
       <LetterPauseRing sequence={[]} startedAt={null} letterPauseMs={960} now={0} reducedMotion={false} />,

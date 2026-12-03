@@ -7,12 +7,12 @@ describe("composer speak", () => {
   // Feature: compose-screen, Property 7: Speaking a non-empty message moves it to the log
   it("Property 7: speaking a non-empty message moves it to the log", () => {
     fc.assert(
-      fc.property(stateArb, fc.nat(), (state, timestamp) => {
+      fc.property(stateArb, fc.nat(), fc.nat(), (state, timestamp, spokenAt) => {
         fc.pre(state.message.trim() !== "");
-        const result = composerReduce(state, { type: "command", value: "cmd:speak", timestamp });
+        const result = composerReduce(state, { type: "command", value: "cmd:speak", timestamp }, spokenAt);
         const text = state.message.trim();
         expect(result.state.message).toBe("");
-        expect(result.state.log).toEqual([...state.log, { text, timestamp }]);
+        expect(result.state.log).toEqual([...state.log, { text, timestamp, spokenAt }]);
         expect(result.state.tape).toEqual(state.tape);
         expect(result.events).toEqual([{ type: "spoken", text }]);
       }),

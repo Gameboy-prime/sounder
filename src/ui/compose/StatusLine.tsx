@@ -1,18 +1,41 @@
 import type { Announcement } from "./compose-controller";
+import type { HoldZone } from "./hold-meter";
 
 interface StatusLineProps {
   readonly announcement: Announcement;
+  /** The zone of the press in progress, or null while the switch is up. */
+  readonly holdZone?: HoldZone | null;
 }
 
+const ZONE_NAME: Readonly<Record<HoldZone, string>> = { dot: "Dot", dash: "Dash", menu: "Menu" };
+
 /**
- * Says in words what just happened: a letter, a spoken message, a menu change. It is a
- * polite live region and also the visible equivalent of every sound cue. It stays until
- * something replaces it; nothing here disappears on a timer.
+ * Says in words what just happened: a letter, a spoken message, a menu change. While the
+ * switch is down it names the zone of the press ("Dash"). One calm line in the body font.
+ *
+ * It is a polite live region and the visible equivalent of every sound cue. The
+ * announcement stays in the live region while the zone name is shown, so screen readers
+ * hear what happened, not every zone change. Nothing here disappears on a timer.
+ *
+ * Switch path: none. The status is information only and has no scan target.
  */
-export function StatusLine({ announcement }: StatusLineProps) {
+export function StatusLine({ announcement, holdZone = null }: StatusLineProps) {
   return (
-    <p className="status" role="status" aria-live="polite" aria-atomic="true" data-testid="status">
-      <span key={announcement.id}>{announcement.text || "Ready"}</span>
+    <p
+      className={`status${holdZone ? " status--zone" : ""}`}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="status"
+    >
+      <span className="status__text" key={announcement.id}>
+        {announcement.text || "Ready"}
+      </span>
+      {holdZone ? (
+        <span className="status__zone" aria-hidden="true" data-testid="status-zone">
+          {ZONE_NAME[holdZone]}
+        </span>
+      ) : null}
     </p>
   );
 }

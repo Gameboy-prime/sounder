@@ -75,11 +75,11 @@ function deleteWord(state: ComposerState): ComposerState {
   return withMessage(state, state.message.replace(/[^ ]+ *$/, ""));
 }
 
-function speak(state: ComposerState, timestamp: number): ComposerResult {
+function speak(state: ComposerState, timestamp: number, spokenAt: number): ComposerResult {
   const text = state.message.trim();
   if (text === "") return { state, events: [{ type: "nothing-to-say" }] };
   return {
-    state: { ...state, message: "", log: [...state.log, { text, timestamp }] },
+    state: { ...state, message: "", log: [...state.log, { text, timestamp, spokenAt }] },
     events: [{ type: "spoken", text }],
   };
 }
@@ -90,7 +90,12 @@ function withTape(state: ComposerState, entry: TapeEntry): ComposerState {
 
 type CommandValue = Extract<ComposerInput, { type: "command" }>["value"];
 
-function applyCommand(state: ComposerState, command: CommandValue, timestamp: number): ComposerResult {
+function applyCommand(
+  state: ComposerState,
+  command: CommandValue,
+  timestamp: number,
+  spokenAt: number,
+): ComposerResult {
   switch (command) {
     case "cmd:space":
       return { state: appendSpace(state), events: NO_EVENTS };
@@ -99,13 +104,19 @@ function applyCommand(state: ComposerState, command: CommandValue, timestamp: nu
     case "cmd:delete-word":
       return { state: deleteWord(state), events: NO_EVENTS };
     case "cmd:speak":
-      return speak(state, timestamp);
+      return speak(state, timestamp, spokenAt);
     case "cmd:alarm":
       return { state, events: [{ type: "alarm-requested" }] };
   }
 }
 
-export function composerReduce(state: ComposerState, input: ComposerInput): ComposerResult {
+/**
+ * @param spokenAt Wall-clock time (epoch ms) stored on a log entry if this input speaks. The
+ *   caller supplies it, so the composer reads no clock. It defaults to the input's own
+ *   timestamp, which is only right in tests.
+ */
+export function composerReduce(state: ComposerState, input: ComposerInput, spokenAt?: number): ComposerResult {
+  const at = (timestamp: number) => spokenAt ?? timestamp;
   switch (input.type) {
     case "element":
       return {
@@ -129,7 +140,7 @@ export function composerReduce(state: ComposerState, input: ComposerInput): Comp
     case "space":
       return { state: appendSpace(state), events: NO_EVENTS };
     case "command":
-      return applyCommand(state, input.value, input.timestamp);
+      return applyCommand(state, input.value, input.timestamp, at(input.timestamp));
     case "long-hold":
       return { state, events: NO_EVENTS };
     case "rejected":
@@ -145,6 +156,6 @@ export function composerReduce(state: ComposerState, input: ComposerInput): Comp
       if (input.command === "clear-confirmed") {
         return { state: { ...state, message: "" }, events: NO_EVENTS };
       }
-      return applyCommand(state, input.command, input.timestamp);
+      return applyCommand(state, input.command, input.timestamp, at(input.timestamp));
   }
 }

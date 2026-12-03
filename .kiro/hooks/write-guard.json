@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "write-guard",
+      "description": "Block shell commands that write into src/, tests/ or tools/ by redirection, tee, sed -i or a heredoc, so files are written with the file tools and the file hooks run.",
+      "trigger": "PreToolUse",
+      "matcher": "execute_bash|shell|bash|executeBash",
+      "action": {
+        "type": "command",
+        "command": "node tools/hooks/write-guard.mjs"
+      },
+      "timeout": 10
+    }
+  ]
+}

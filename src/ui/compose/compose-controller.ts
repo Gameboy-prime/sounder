@@ -87,9 +87,15 @@ export type ComposeHub = Pick<
   "subscribe" | "start" | "stop" | "setSwitchingMode" | "getFirstSource"
 >;
 
+export interface WallClock {
+  /** Time of day as epoch milliseconds. Used only to label log entries. */
+  now(): number;
+}
+
 export interface ComposeControllerDeps {
   hub: ComposeHub;
   clock: Clock;
+  wallClock: WallClock;
   scheduler: Scheduler;
   speaker: Speaker;
   sound: SoundService;
@@ -128,7 +134,7 @@ const COMMAND_ANNOUNCEMENT: Readonly<Record<CommandCode, string>> = {
 };
 
 export function createComposeController(deps: ComposeControllerDeps): ComposeController {
-  const { hub, clock, scheduler, speaker, sound, settings } = deps;
+  const { hub, clock, wallClock, scheduler, speaker, sound, settings } = deps;
   const items = buildMenuItems(deps.menuRegistry);
 
   let composer = initialComposerState();
@@ -243,7 +249,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   }
 
   function applyToComposer(input: Parameters<typeof composerReduce>[1]): void {
-    const result = composerReduce(composer, input);
+    const result = composerReduce(composer, input, wallClock.now());
     composer = result.state;
     handleComposerEvents(result.events);
   }

@@ -47,14 +47,16 @@ test.describe("Compose: accessibility and layout", () => {
     }
   });
 
-  test("the key is large on a wide screen and the tree sits beside the log", async ({ page }) => {
-    await page.setViewportSize({ width: 1100, height: 800 });
+  test("on a wide screen the key is at least 280 px tall and the tree sits in a right column beside the log", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     const key = await page.getByRole("button", { name: /^Key/ }).boundingBox();
-    expect(key?.height ?? 0).toBeGreaterThanOrEqual(200);
-    expect(key?.width ?? 0).toBeGreaterThanOrEqual(550);
+    expect(key?.height ?? 0).toBeGreaterThanOrEqual(280);
+    expect(key?.width ?? 0).toBeGreaterThanOrEqual(500);
     const log = await page.getByTestId("log").boundingBox();
     const tree = await page.getByTestId("morse-tree").boundingBox();
-    expect(Math.abs((log?.y ?? 0) - (tree?.y ?? 0))).toBeLessThan(200);
+    const header = await page.locator(".compose__header").boundingBox();
+    // The tree and the header share a top edge, and the tree is to the right of the log.
+    expect(Math.abs((header?.y ?? 0) - (tree?.y ?? 0))).toBeLessThan(40);
     expect(tree?.x ?? 0).toBeGreaterThan((log?.x ?? 0) + (log?.width ?? 0) - 5);
   });
 });

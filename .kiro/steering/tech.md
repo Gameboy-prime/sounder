@@ -63,4 +63,5 @@ Use the current Node LTS and npm. Before adding or calling a library, check its 
 - Named exports only. No default exports except where a tool requires one.
 - Pure functions and reducers in the engine. Side effects (audio, speech, storage, camera) live behind small interfaces in their own modules so they can be faked in tests.
 - No new runtime dependency without a one-line justification in the design document of the spec that adds it.
+- Create and edit files with Kiro's file tools (write, str_replace), never with shell redirection such as cat >, echo >, tee or sed -i, so that the file hooks run on every change.
 - Commit small and often, with imperative messages ("Add adaptive timing"). One logical change per commit.

@@ -43,6 +43,7 @@ Then open <http://localhost:5173> in a browser.
 | `npm run preview` | Serve the production build locally |
 | `npm run test` | Unit and property tests (single run) |
 | `npm run test:e2e` | Playwright end-to-end tests |
+| `npm run screenshots` | Regenerate the README screenshots in `docs/screenshots/` (needs the dev server's port free, or an existing one on 5173) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript type-check only |
 | `npm run check` | Typecheck + lint + unit tests (run before every commit) |
@@ -94,6 +95,22 @@ Switch path: tap is a dot, hold is a dash, long hold opens the action menu (Spac
 
 Logic lives in `src/compose` (composer reducer), `src/speech` (speaker, sound), `src/state` (settings) and `src/ui/compose` (controller and components). End-to-end flows are in `tests/e2e/compose-*.spec.ts` and use only Space keydown and keyup with a fake clock and a fake `speechSynthesis`.
 
+### How it looks
+
+The design is "a telegraph office at night": one lamp, a brass key, a strip of paper tape. On a phone it is one column with 16 px gutters: a slim header (the wordmark, and quiet chips for the active switch source and the speed in words per minute), the last messages as a short conversation, the message in large type with a brass caret, the Morse tree, the paper tape with its print head, the hold meter, one calm status line and the brass key. From 1024 px wide it becomes two columns, up to 1200 px: header, log and message on the left; tree, tape, meter and key on the right.
+
+The tree is laid out by a pure function (`src/ui/compose/tree-layout.ts`) from the width it has, so no two nodes overlap from 320 to 1440 px. This is checked as a property test.
+
+| | Phone 360 × 640 | Phone 390 × 844 | Desktop 1280 × 800 |
+|---|---|---|---|
+| Welcome | ![Welcome at 360 by 640](docs/screenshots/welcome-360x640.png) | ![Welcome at 390 by 844](docs/screenshots/welcome-390x844.png) | ![Welcome at 1280 by 800](docs/screenshots/welcome-1280x800.png) |
+| Compose, empty | ![Compose empty at 360 by 640](docs/screenshots/compose-empty-360x640.png) | ![Compose empty at 390 by 844](docs/screenshots/compose-empty-390x844.png) | ![Compose empty at 1280 by 800](docs/screenshots/compose-empty-1280x800.png) |
+| Mid-letter, switch held | ![Mid-letter at 360 by 640](docs/screenshots/compose-mid-letter-360x640.png) | ![Mid-letter at 390 by 844](docs/screenshots/compose-mid-letter-390x844.png) | ![Mid-letter at 1280 by 800](docs/screenshots/compose-mid-letter-1280x800.png) |
+| Message and log | ![Message and log at 360 by 640](docs/screenshots/compose-message-and-log-360x640.png) | ![Message and log at 390 by 844](docs/screenshots/compose-message-and-log-390x844.png) | ![Message and log at 1280 by 800](docs/screenshots/compose-message-and-log-1280x800.png) |
+| Menu open | ![Menu open at 360 by 640](docs/screenshots/compose-menu-open-360x640.png) | ![Menu open at 390 by 844](docs/screenshots/compose-menu-open-390x844.png) | ![Menu open at 1280 by 800](docs/screenshots/compose-menu-open-1280x800.png) |
+
+Regenerate them with `npm run screenshots`. They are driven with Space keydown and keyup only.
+
 ## One-switch rule
 
 Every feature must be fully usable with a single switch that can only report "down" and "up". Keyboard, pointer, gamepad and blink are different ways of delivering the same two events. The three gestures are:
@@ -111,6 +128,8 @@ End-to-end tests complete every user flow using only `keydown` and `keyup` of th
 ## How Kiro was used
 
 This project was built with [Kiro](https://kiro.dev), an agentic IDE. The `.kiro/` directory contains the steering files that guided every decision: product principles, one-switch interaction model, design language, Morse engine specification, project structure, and technology choices. All code was generated and reviewed inside Kiro.
+
+File hooks (`engine-guard`, `offline-guard`, `one-switch-review`) only respond to Kiro's file tools, so files are written with the write and replace tools, never with shell redirection. The `write-guard` hook (`tools/hooks/write-guard.mjs`) blocks shell commands that write into `src/`, `tests/` or `tools/`.
 
 ---
 

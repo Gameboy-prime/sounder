@@ -1,5 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { TapeEntry } from "../../compose";
 import { Tape } from "./Tape";
 
@@ -47,5 +49,36 @@ describe("Tape", () => {
   it("says what it is for when empty", () => {
     render(<Tape entries={[]} now={0} reducedMotion={false} />);
     expect(screen.getByText("The tape shows what you key.")).toBeTruthy();
+  });
+
+  it("has a fixed print head, and fades older marks at the left edge", () => {
+    const { container } = render(<Tape entries={[]} now={0} reducedMotion={false} />);
+    const head = screen.getByTestId("tape-head");
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector(".tape")?.contains(head)).toBe(true);
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(/\.tape__head \{([^}]*)\}/.exec(css)?.[1]).toContain("left: 70%");
+    expect(/\.tape__strip \{([^}]*)\}/.exec(css)?.[1]).toContain("mask-image");
+  });
+
+  it("strikes a rejected group in the alarm colour in the stylesheet, and marks it in text", () => {
+    const entries: TapeEntry[] = [el("dot", 1, 100), { kind: "rejected", sequence: ["dot"], timestamp: 900 }];
+    render(<Tape entries={entries} now={1000} reducedMotion={false} />);
+    expect(screen.getByTestId("tape-letter").textContent).toContain("?");
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(css).toMatch(/\.is-rejected \.marks--struck::after \{[^}]*var\(--color-alarm\)/);
+  });
+
+  it("does not glide in under reduced motion", () => {
+    const entries: TapeEntry[] = [el("dot", 1, 100)];
+    const { container } = render(<Tape entries={entries} now={200} reducedMotion />);
+    expect(container.querySelector(".tape--steps")).not.toBeNull();
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(css).toMatch(/\.tape--steps \.tape__group \{\s*animation: none/);
+  });
+
+  it("announces decoded letters through the status line, not the tape", () => {
+    const { container } = render(<Tape entries={[]} now={0} reducedMotion={false} />);
+    expect(container.querySelector("[aria-live]")).toBeNull();
   });
 });

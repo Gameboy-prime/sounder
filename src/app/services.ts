@@ -5,6 +5,7 @@
 
 import { createBrowserEnvironment, createSwitchHub } from "../input";
 import type { Clock, Scheduler, SwitchHub } from "../input";
+import type { WallClock } from "../ui/compose/compose-controller";
 import { createBrowserAudioContext, createSoundService, createSpeaker } from "../speech";
 import type { SoundService, Speaker, SpeechSynthesisLike } from "../speech";
 import { createComposeSettingsStore } from "../state";
@@ -13,6 +14,7 @@ import type { ComposeSettingsStore } from "../state";
 export interface AppServices {
   readonly hub: SwitchHub;
   readonly clock: Clock;
+  readonly wallClock: WallClock;
   readonly scheduler: Scheduler;
   readonly speaker: Speaker;
   readonly sound: SoundService;
@@ -29,6 +31,7 @@ export function getServices(): AppServices {
   const created: AppServices = {
     hub: createSwitchHub(env),
     clock: env.clock,
+    wallClock: { now: () => Date.now() },
     scheduler: env.scheduler,
     speaker: createSpeaker(synth),
     sound: createSoundService(createBrowserAudioContext),

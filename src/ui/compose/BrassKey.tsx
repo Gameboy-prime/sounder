@@ -1,12 +1,6 @@
 import { switchTargetProps } from "../../input";
 import type { SwitchSource } from "../../input";
-
-const SOURCE_LABEL: Readonly<Record<SwitchSource, string>> = {
-  keyboard: "Keyboard",
-  pointer: "Touch or mouse",
-  gamepad: "Gamepad",
-  blink: "Blink",
-};
+import { sourceLabel } from "./source-label";
 
 interface BrassKeyProps {
   readonly pressed: boolean;
@@ -14,11 +8,13 @@ interface BrassKeyProps {
 }
 
 /**
- * The brass key. It is the pointer switch target, depresses on down and returns on up,
- * and says which switch source is active.
+ * The brass key: a raised brass plate with a round dark knob. It is the pointer switch
+ * target. On down the plate and knob drop 3 px at once and the plate darkens; on up they
+ * return. The line under the knob says what each gesture does, and a small pill in the top
+ * right corner names the active switch source.
  *
- * Switch path: scan position none (it is the switch itself). Tap, hold and long hold
- * on it are the three gestures.
+ * Switch path: scan position none (it is the switch itself). Tap, hold and long hold on
+ * it are the three gestures. The visible text is the same as the accessible text.
  */
 export function BrassKey({ pressed, activeSource }: BrassKeyProps) {
   return (
@@ -30,14 +26,11 @@ export function BrassKey({ pressed, activeSource }: BrassKeyProps) {
       className={`brass-key${pressed ? " brass-key--down" : ""}`}
       data-pressed={pressed ? "true" : "false"}
     >
-      <span className="brass-key__name">
-        Key
-      </span>
-      <span className="brass-key__hint">
-        Tap dot. Hold dash. Long hold menu.
-      </span>
+      <span className="sr-only">Key. </span>
+      <span className="brass-key__knob" aria-hidden="true" data-testid="key-knob" />
+      <span className="brass-key__hint">Tap dot · Hold dash · Long hold menu</span>
       <span className="brass-key__source" data-testid="active-source">
-        {activeSource ? SOURCE_LABEL[activeSource] : "Any switch"}
+        {sourceLabel(activeSource)}
       </span>
     </div>
   );

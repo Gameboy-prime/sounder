@@ -42,6 +42,31 @@
   --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-display: "Fraunces", serif;
+
+  /* ── Spacing scale (8 px base) and layout ──────────────────── */
+  --space-hair: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --gutter: 16px;
+  --column-phone-max: 640px;
+  --column-desktop-max: 1200px;
+  --header-height: 56px;
+}
+
+/*
+ * Derived brass tones for the key plate. Declared on every theme selector so each theme's
+ * own --color-brass is the source.
+ */
+:root,
+.theme-high-contrast,
+.theme-paper {
+  --color-brass-hi: color-mix(in srgb, var(--color-brass) 70%, white);
+  --color-brass-lo: color-mix(in srgb, var(--color-brass) 62%, black);
+  --color-brass-mid: color-mix(in srgb, var(--color-brass) 88%, black);
+  --color-shade: color-mix(in srgb, var(--color-ink) 70%, transparent);
 }
 
 /* ── Base styles ─────────────────────────────────────────────── */
@@ -82,7 +107,7 @@ body {
   --color-paper: #2a2118;
   --color-paper-ink: #f2e8d5;
   --color-muted: #6b5d4f;
-  --color-brass: #8b6820;
+  --color-brass: #7a5a18;
   --color-signal: #c47800;
   --color-alarm: #c0392b;
 }

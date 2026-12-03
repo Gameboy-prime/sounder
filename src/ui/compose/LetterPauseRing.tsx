@@ -1,5 +1,4 @@
 import type { Element } from "../../engine";
-import { MorseMarks } from "../shared/MorseMarks";
 import { remainingPause } from "./pause-ring";
 
 interface LetterPauseRingProps {
@@ -15,15 +14,16 @@ const RADIUS = 13;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
- * The current sequence, with a small ring beside it that drains while the keyer waits to
- * commit the letter. The space is reserved when nothing is waiting, so nothing shifts.
+ * A small ring at the right end of the meter row that drains while the keyer waits to
+ * commit the letter. It is always drawn, so nothing shifts. Its text label says what it is.
+ *
+ * Switch path: none. The ring is information only and has no scan target.
  */
 export function LetterPauseRing({ sequence, startedAt, letterPauseMs, now, reducedMotion }: LetterPauseRingProps) {
   const waiting = startedAt !== null && sequence.length > 0;
   const remaining = waiting ? remainingPause(startedAt, letterPauseMs, now, reducedMotion) : 0;
   return (
     <div className="pause-ring" data-waiting={waiting ? "true" : "false"} data-testid="pause-ring">
-      <MorseMarks sequence={sequence} />
       <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" className="pause-ring__svg" focusable="false">
         <circle className="pause-ring__track" cx="16" cy="16" r={RADIUS} />
         {waiting ? (
@@ -38,7 +38,9 @@ export function LetterPauseRing({ sequence, startedAt, letterPauseMs, now, reduc
           />
         ) : null}
       </svg>
-      <span className="pause-ring__text">{waiting ? "Letter pause" : "No letter waiting"}</span>
+      <span className="pause-ring__text">
+        {waiting ? "Letter pause: time left before the letter is committed" : "No letter waiting"}
+      </span>
     </div>
   );
 }

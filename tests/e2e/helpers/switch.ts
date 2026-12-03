@@ -47,21 +47,31 @@ export async function wait(page: Page, ms: number): Promise<void> {
   await page.clock.runFor(ms);
 }
 
-/** Keys a dot-dash pattern such as ".-.-", then waits out the letter pause. */
-export async function keyPattern(page: Page, pattern: string): Promise<void> {
+/**
+ * A pause between letters that works whatever the adaptive timing has settled on: it is
+ * longer than the default letter pause (960 ms with the gap) and shorter than the word pause
+ * once the unit has adapted to fast keying.
+ */
+export const SAFE_PAUSE = 880;
+
+/** Keys a dot-dash pattern such as ".-.-", then waits out the letter pause (or `pauseMs`). */
+export async function keyPattern(page: Page, pattern: string, pauseMs: number = PRESS.letterPause): Promise<void> {
   for (const mark of pattern) {
     await press(page, mark === "." ? PRESS.dot : PRESS.dash);
     await wait(page, PRESS.gap);
   }
-  await wait(page, PRESS.letterPause);
+  await wait(page, pauseMs);
 }
 
-/** Keys letters A to Z, one after the other. */
-export async function keyLetters(page: Page, letters: string): Promise<void> {
+/**
+ * Keys letters A to Z, one after the other. Adaptive timing shortens the unit as the keying
+ * speeds up, so a long run of letters can use a shorter `pauseMs` to stay under the word pause.
+ */
+export async function keyLetters(page: Page, letters: string, pauseMs: number = PRESS.letterPause): Promise<void> {
   for (const letter of letters.toUpperCase()) {
     const pattern = MORSE[letter];
     if (!pattern) throw new Error(`No Morse for ${letter}`);
-    await keyPattern(page, pattern);
+    await keyPattern(page, pattern, pauseMs);
   }
 }
 

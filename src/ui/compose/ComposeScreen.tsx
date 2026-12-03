@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useElementHeight } from "../shared/useElementHeight";
 import { useReducedMotion } from "../shared/useReducedMotion";
 import { ActionMenu } from "./ActionMenu";
 import { BrassKey } from "./BrassKey";
 import { ConversationLog } from "./ConversationLog";
+import { Header } from "./Header";
 import { HoldMeter } from "./HoldMeter";
 import { LetterPauseRing } from "./LetterPauseRing";
 import { MessageLine } from "./MessageLine";
@@ -10,6 +12,7 @@ import { MorseTree } from "./MorseTree";
 import { StatusLine } from "./StatusLine";
 import { SuggestionStrip } from "./SuggestionStrip";
 import { Tape } from "./Tape";
+import { holdMeterZone } from "./hold-meter";
 import { useComposeController } from "./useComposeController";
 import type { ComposeControllerDeps } from "./compose-controller";
 import "./compose.css";
@@ -30,11 +33,18 @@ interface ComposeScreenProps {
  * leave to yet, so every route out is through the menu.
  *
  * Scan order: the key is the only switch target; the menu list, when open, scans top to
- * bottom and wraps.
+ * bottom and wraps. Everything else on the screen is information.
+ *
+ * Layout: one column on phones (header, log, message, suggestions, tree, tape, meter row,
+ * status, key) and two columns from 1024 px. The left column holds the header, log, message
+ * and suggestions; the right holds the tree, tape and the controls (meter row, status, key).
+ * The controls sit above the menu's scrim, so the key and the meter stay visible.
  */
 export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
   const { snapshot, controller } = useComposeController(deps);
   const reducedMotion = useReducedMotion();
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const controlsHeight = useElementHeight(controlsRef);
 
   useEffect(() => {
     if (!onAlarmRequested) return undefined;
@@ -42,48 +52,59 @@ export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
   }, [controller, onAlarmRequested]);
 
   const { composer, timing, now, menu } = snapshot;
+  const holdZone = snapshot.pressStartedAt === null ? null : holdMeterZone(now - snapshot.pressStartedAt, timing).zone;
   return (
     <main
       className={`compose${reducedMotion ? " reduced-motion" : ""}${menu.open ? " compose--menu" : ""}`}
-      style={{ "--text-scale": snapshot.settings.textScale } as React.CSSProperties}
+      style={{ "--text-scale": snapshot.settings.textScale, "--controls-height": `${controlsHeight}px` } as React.CSSProperties}
       data-testid="compose"
     >
-      <h1 className="sr-only">Compose</h1>
-      <div className="compose__log">
-        <ConversationLog log={composer.log} speechUnavailable={snapshot.speechUnavailable} />
-      </div>
-      <div className="compose__message">
-        <MessageLine message={composer.message} />
-      </div>
-      <div className="compose__tree">
-        <MorseTree sequence={snapshot.sequence} />
-      </div>
-      <div className="compose__tape">
-        <Tape entries={composer.tape} now={now} reducedMotion={reducedMotion} />
-      </div>
-      <div className="compose__suggestions">
-        <SuggestionStrip />
-      </div>
-      <div className="compose__status">
-        <StatusLine announcement={snapshot.announcement} />
-        {snapshot.nothingToSay ? (
-          <p className="compose__nothing" data-testid="nothing-to-say">
-            Nothing to say yet. Key a message first.
-          </p>
-        ) : null}
-      </div>
-      <div className="compose__key">
-        <div className="compose__signals">
-          <HoldMeter timing={timing} pressStartedAt={snapshot.pressStartedAt} now={now} reducedMotion={reducedMotion} />
-          <LetterPauseRing
-            sequence={snapshot.sequence}
-            startedAt={snapshot.letterPauseStartedAt}
-            letterPauseMs={timing.letterPauseMs}
-            now={now}
-            reducedMotion={reducedMotion}
-          />
+      <div className="compose__page">
+        <div className="compose__col compose__col--left">
+          <div className="compose__header">
+            <Header activeSource={snapshot.activeSource} timing={timing} />
+          </div>
+          <div className="compose__log">
+            <ConversationLog log={composer.log} speechUnavailable={snapshot.speechUnavailable} />
+          </div>
+          <div className="compose__message">
+            <MessageLine message={composer.message} />
+          </div>
+          <div className="compose__suggestions">
+            <SuggestionStrip />
+          </div>
         </div>
-        <BrassKey pressed={snapshot.pressStartedAt !== null} activeSource={snapshot.activeSource} />
+        <div className="compose__col compose__col--right">
+          <div className="compose__tree">
+            <MorseTree sequence={snapshot.sequence} />
+          </div>
+          <div className="compose__tape">
+            <Tape entries={composer.tape} now={now} reducedMotion={reducedMotion} />
+          </div>
+          <div className="compose__controls" ref={controlsRef}>
+            <div className="meter-row">
+              <HoldMeter timing={timing} pressStartedAt={snapshot.pressStartedAt} now={now} reducedMotion={reducedMotion} />
+              <LetterPauseRing
+                sequence={snapshot.sequence}
+                startedAt={snapshot.letterPauseStartedAt}
+                letterPauseMs={timing.letterPauseMs}
+                now={now}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+            <div className="compose__status">
+              <StatusLine announcement={snapshot.announcement} holdZone={holdZone} />
+              {snapshot.nothingToSay ? (
+                <p className="compose__nothing" data-testid="nothing-to-say">
+                  Nothing to say yet. Key a message first.
+                </p>
+              ) : null}
+            </div>
+            <div className="compose__key">
+              <BrassKey pressed={snapshot.pressStartedAt !== null} activeSource={snapshot.activeSource} />
+            </div>
+          </div>
+        </div>
       </div>
       <ActionMenu menu={menu} />
     </main>

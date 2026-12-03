@@ -57,8 +57,14 @@ describe("composer", () => {
   it("speak moves the trimmed message to the log with the input timestamp", () => {
     const r = apply(initialComposerState(), char("H"), char("I"), space, cmd("cmd:speak", 42));
     expect(r.state.message).toBe("");
-    expect(r.state.log).toEqual([{ text: "Hi", timestamp: 42 }]);
+    expect(r.state.log).toEqual([{ text: "Hi", timestamp: 42, spokenAt: 42 }]);
     expect(r.events).toEqual([{ type: "spoken", text: "Hi" }]);
+  });
+
+  it("speak stores the supplied wall-clock time and keeps timestamp as the ordering time", () => {
+    const withMessage = apply(initialComposerState(), char("H"), char("I")).state;
+    const r = composerReduce(withMessage, cmd("cmd:speak", 42), 1_700_000_000_000);
+    expect(r.state.log).toEqual([{ text: "Hi", timestamp: 42, spokenAt: 1_700_000_000_000 }]);
   });
 
   it("speaking nothing changes nothing and reports it", () => {

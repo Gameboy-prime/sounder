@@ -7,7 +7,7 @@ import type { FakeSpeaker, SoundService } from "../../speech";
 import { createComposeSettingsStore } from "../../state";
 import type { Clock, Scheduler, SwitchEvent, SwitchId, SwitchSource } from "../../input";
 import { createComposeController } from "./compose-controller";
-import type { ComposeController, ComposeHub } from "./compose-controller";
+import type { ComposeController, ComposeHub, WallClock } from "./compose-controller";
 import { buildMenuItems, coreMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 
@@ -75,6 +75,16 @@ export function createFakeClock(start = 0): FakeClock {
   return { now: () => t, set: (ms) => void (t = ms) };
 }
 
+export interface FakeWallClock extends WallClock {
+  set(epochMs: number): void;
+}
+
+/** A wall clock fixed at 2026-12-03 09:41 UTC unless moved. */
+export function createFakeWallClock(start = Date.UTC(2026, 11, 3, 9, 41)): FakeWallClock {
+  let t = start;
+  return { now: () => t, set: (ms) => void (t = ms) };
+}
+
 export interface FakeScheduler extends Scheduler {
   readonly pending: number;
   readonly requested: number;
@@ -132,6 +142,7 @@ export interface Rig {
   controller: ComposeController;
   hub: FakeHub;
   clock: FakeClock;
+  wallClock: FakeWallClock;
   scheduler: FakeScheduler;
   speaker: FakeSpeaker;
   sound: SoundCalls;
@@ -146,17 +157,19 @@ export interface Rig {
 export function createRig(options?: { menuRegistry?: readonly MenuItem[]; speechAvailable?: boolean }): Rig {
   const hub = createFakeHub();
   const clock = createFakeClock(1000);
+  const wallClock = createFakeWallClock();
   const scheduler = createFakeScheduler();
   const speaker = createFakeSpeaker({ available: options?.speechAvailable ?? true });
   const sound = createFakeSound();
   const settings = createComposeSettingsStore(memoryStorage());
   const menuRegistry = options?.menuRegistry ?? coreMenuItems;
-  const controller = createComposeController({ hub, clock, scheduler, speaker, sound, settings, menuRegistry });
+  const controller = createComposeController({ hub, clock, wallClock, scheduler, speaker, sound, settings, menuRegistry });
   controller.start();
   return {
     controller,
     hub,
     clock,
+    wallClock,
     scheduler,
     speaker,
     sound,

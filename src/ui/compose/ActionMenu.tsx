@@ -16,11 +16,17 @@ interface ActionMenuProps {
  *
  * Scan order is list order. The component renders the list it is given and does not
  * special-case any item.
+ *
+ * A scrim (the ink colour at about 70 percent) dims the screen behind the menu. The menu
+ * stops above the meter row and the key, and those sit above the scrim, so the operator
+ * sees the press fill and the key move while scanning. The scrim has no handler and no role.
  */
 export function ActionMenu({ menu }: ActionMenuProps) {
   if (!menu.open) return null;
   return (
-    <div className="action-menu" data-testid="action-menu">
+    <>
+      <div className="action-menu-scrim" aria-hidden="true" data-testid="action-menu-scrim" />
+      <div className="action-menu" data-testid="action-menu">
       <h2 className="action-menu__title" id="action-menu-title">
         {menu.title}
       </h2>
@@ -53,6 +59,7 @@ export function ActionMenu({ menu }: ActionMenuProps) {
         })}
       </ul>
       <p className="action-menu__help">Tap: next. Hold: choose. Long hold: {menu.confirming ? "cancel" : "close"}.</p>
-    </div>
+      </div>
+    </>
   );
 }

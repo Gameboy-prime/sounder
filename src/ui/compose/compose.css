@@ -1,6 +1,7 @@
 /*
- * Compose screen styles. Tokens only: colours come from src/ui/theme.css.
- * Layout is designed for 360 by 640 first, with no scrolling.
+ * Compose screen styles. Tokens only: colours and spacing come from src/ui/theme.css.
+ * Designed for 360 by 640 first, then 390 by 844, then desktop (1024 px and up).
+ * One content column with 16 px gutters and an 8 px spacing scale.
  */
 
 .sr-only {
@@ -18,16 +19,8 @@
 .compose {
   --text-scale: 1;
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows:
-    minmax(0, 0.9fr) /* log */
-    minmax(0, 1fr) /* message */
-    auto /* tree */
-    auto /* tape */
-    auto /* suggestions */
-    auto /* status */
-    auto; /* key */
+  display: flex;
+  justify-content: center;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -36,20 +29,78 @@
   font-family: var(--font-sans);
 }
 
-.compose > div {
-  min-height: 0;
-  min-width: 0;
-}
+/* ── Page: one centred column on phones ─────────────────── */
 
-/* ── Log ───────────────────────────────────────────────── */
-
-.log {
+.compose__page {
+  width: 100%;
+  max-width: var(--column-phone-max);
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 6px 14px 2px;
+  gap: var(--space-1);
+  padding: 0 var(--gutter) var(--space-1);
+  min-height: 0;
+}
+/* On phones the two columns are transparent, so their children join the single column. */
+.compose__col {
+  display: contents;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+
+.compose__header {
+  flex: 0 0 auto;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  height: var(--header-height);
+}
+.header__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--color-paper);
+}
+.header__chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+/* ── Log ────────────────────────────────────────────────── */
+
+.compose__log {
+  flex: 0 1 auto;
+  min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.log {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-hair);
+  min-height: 0;
 }
 .log__list {
   list-style: none;
@@ -57,41 +108,82 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-hair);
+}
+.log__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+/*
+ * Show as many entries as fit, whole ones only: one on short phones, two from 720 px of
+ * height, three from 800 px and on desktop. Never a half-cut line.
+ */
+.log__row:nth-last-child(n + 2) {
+  display: none;
+}
+@media (min-height: 720px) {
+  .log__row:nth-last-child(2) {
+    display: flex;
+  }
+}
+@media (min-height: 800px), (min-width: 1024px) {
+  .log__row:nth-last-child(3) {
+    display: flex;
+  }
 }
 .log__entry {
+  min-width: 0;
   font-size: calc(1.0625rem * var(--text-scale));
   line-height: 1.25;
-  color: var(--color-paper);
+  color: var(--color-muted);
   overflow-wrap: anywhere;
+}
+.log__entry--oldest {
+  font-size: calc(0.9375rem * var(--text-scale));
+}
+.log__entry--latest {
+  font-size: calc(1.5rem * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-paper);
 }
 .log__entry--large {
   font-size: calc(1.75rem * var(--text-scale));
-  font-weight: 700;
+}
+.log__time {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-muted);
 }
 .log__empty,
 .log__note {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: var(--color-muted);
 }
 
-/* ── Message ───────────────────────────────────────────── */
+/* ── Message ────────────────────────────────────────────── */
 
+.compose__message {
+  flex: 0 0 auto;
+}
 .message {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding: 4px 14px;
+  display: block;
+  height: calc(80px * var(--text-scale) + var(--space-2));
+  padding: var(--space-1) var(--space-2);
   overflow: hidden;
-  border-top: 1px solid var(--color-rule);
-  border-bottom: 1px solid var(--color-rule);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
   background-color: var(--color-ink-raised);
 }
 .message__text,
 .message__prompt {
   margin: 0;
-  font-size: calc(1.75rem * var(--text-scale));
+  font-family: var(--font-sans);
+  font-size: calc(2.125rem * var(--text-scale));
   line-height: 1.15;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -106,125 +198,265 @@
 .message__caret {
   display: inline-block;
   width: 3px;
-  height: 1em;
+  height: 0.95em;
   margin-left: 3px;
   vertical-align: text-bottom;
   background-color: var(--color-brass);
+  animation: caret-blink 1.2s steps(1, end) infinite;
+}
+@keyframes caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
 }
 
-/* ── Tree ──────────────────────────────────────────────── */
+/* ── Suggestions: a reserved row, no weight while empty ─── */
 
+.compose__suggestions {
+  flex: 0 0 auto;
+}
+.suggestions {
+  display: flex;
+  gap: var(--space-1);
+  min-height: 40px;
+}
+.suggestions__pill {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 33%;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  background-color: var(--color-ink-raised);
+  color: var(--color-paper);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Tree ───────────────────────────────────────────────── */
+
+.compose__tree {
+  flex: 1 1 0;
+  min-height: 112px;
+}
+.morse-tree-wrap {
+  width: 100%;
+  height: 100%;
+}
 .morse-tree {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .tree-edge {
   stroke: var(--color-rule);
-  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+}
+.tree-edge--dot {
+  stroke-dasharray: 0.1 4.5;
+}
+.tree-edge--dash {
+  stroke-dasharray: 7 4;
 }
 .tree-edge.is-lit {
   stroke: var(--color-signal);
-  stroke-width: 5;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px var(--color-signal));
 }
-.tree-edge.is-unmatched {
+.tree-edge.is-lit.is-unmatched {
   stroke-dasharray: 4 3;
+}
+.tree-tick {
+  stroke: var(--color-rule);
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.tree-legend {
+  fill: var(--color-muted);
+  font-family: var(--font-mono);
+  paint-order: stroke;
+  stroke: var(--color-ink);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 .tree-node circle {
   fill: var(--color-ink-raised);
   stroke: var(--color-rule);
-  stroke-width: 1.5;
 }
 .tree-node text {
   fill: var(--color-paper);
   font-family: var(--font-mono);
-  font-size: 13px;
   font-weight: 700;
 }
-.tree-node.is-next circle {
-  stroke: var(--color-brass);
-  stroke-width: 3.5;
+.tree-node:first-child circle,
+.tree-node[data-path=""] circle {
+  fill: var(--color-rule);
 }
 .tree-node.is-lit circle {
-  fill: var(--color-signal);
+  fill: color-mix(in srgb, var(--color-signal) 30%, var(--color-ink-raised));
   stroke: var(--color-signal);
 }
 .tree-node.is-lit text {
+  fill: var(--color-paper);
+}
+.tree-node.is-current circle {
+  fill: var(--color-signal);
+  stroke: var(--color-signal);
+}
+.tree-node.is-current text {
   fill: var(--color-ink);
 }
-.tree-node:not(.has-letter) circle {
-  fill: var(--color-rule);
-}
-.tree-node.is-lit:not(.has-letter) circle {
-  fill: var(--color-signal);
+.tree-node.is-next circle {
+  stroke: var(--color-signal);
 }
 .tree-unmatched {
   fill: var(--color-paper);
   font-family: var(--font-mono);
-  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--color-ink);
+  stroke-width: 4px;
 }
 
-/* ── Tape ──────────────────────────────────────────────── */
+/* ── Tape ───────────────────────────────────────────────── */
 
+.compose__tape {
+  flex: 0 0 auto;
+}
 .tape {
+  --tape-ink: var(--color-paper-ink);
   position: relative;
-  height: 56px;
-  margin: 0 14px;
-  padding: 3px 10px;
+  height: 72px;
   overflow: hidden;
   background-color: var(--color-paper);
-  color: var(--color-paper-ink);
-  border-radius: 3px;
+  color: var(--tape-ink);
+  border-radius: 4px;
+}
+/* The faint lengthwise guide line the marks sit on. */
+.tape::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 25px;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--tape-ink) 22%, var(--color-paper));
+}
+/* The print head: a fixed mark about 70 percent of the way across. */
+.tape__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 70%;
+  width: 1px;
+  background-color: color-mix(in srgb, var(--tape-ink) 30%, var(--color-paper));
+  pointer-events: none;
+}
+.tape__head::before,
+.tape__head::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+}
+.tape__head::before {
+  top: 0;
+  border-top: 6px solid var(--tape-ink);
+}
+.tape__head::after {
+  bottom: 0;
+  border-bottom: 6px solid var(--tape-ink);
 }
 .tape__empty {
   position: absolute;
-  inset: 0 10px;
+  left: var(--space-2);
+  right: 32%;
+  top: 8px;
+  bottom: 8px;
   display: flex;
   align-items: center;
   margin: 0;
   font-size: 0.9375rem;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--tape-ink) 78%, var(--color-paper));
 }
 .tape__strip {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 30% 0 0;
   height: 100%;
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
-  gap: 14px;
+  gap: var(--space-2);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--color-paper-ink) 22%);
+  mask-image: linear-gradient(to right, transparent 0, var(--color-paper-ink) 22%);
 }
 .tape__group {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 2px;
+  padding-top: 14px;
+  /* The group's centre sits on the print head when it is the newest. */
+  transform: translateX(50%);
   animation: tape-in 120ms linear;
 }
 .tape--steps .tape__group {
   animation: none;
 }
+.tape .marks__shapes {
+  min-height: 22px;
+  gap: 6px;
+}
+.tape .mark {
+  height: 9px;
+  background-color: var(--tape-ink);
+}
+.tape .mark--dot {
+  width: 9px;
+}
+.tape .mark--dash {
+  width: 22px;
+  border-radius: 4.5px;
+}
 .tape__letter {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   line-height: 1;
-  min-height: 1.25rem;
+  min-height: 1.125rem;
+  color: var(--tape-ink);
+}
+.tape__group.is-rejected .marks--struck::after {
+  background-color: var(--color-alarm);
+  height: 3px;
 }
 @keyframes tape-in {
   from {
-    transform: translateX(14px);
+    transform: translateX(calc(50% + 14px));
     opacity: 0.4;
   }
   to {
-    transform: none;
+    transform: translateX(50%);
     opacity: 1;
   }
 }
 
-/* ── Marks: dots and bars as shapes ────────────────────── */
+/* ── Marks: dots and bars as shapes ─────────────────────── */
 
 .marks {
   position: relative;
@@ -261,35 +493,20 @@
   transform: rotate(-4deg);
 }
 
-/* ── Suggestions and status ────────────────────────────── */
+/* ── Controls: meter row, status, key ───────────────────── */
 
-.suggestions {
-  min-height: 24px;
-  margin: 0 14px;
-}
-.compose__status {
-  padding: 0 14px;
-  min-height: 22px;
-}
-.status {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
-  color: var(--color-paper);
-}
-.compose__nothing {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--color-muted);
-}
-
-/* ── Signals: hold meter and pause ring ────────────────── */
-
-.compose__signals {
+.compose__controls {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 3;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 0 6px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.meter-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 .hold-meter {
   flex: 1 1 auto;
@@ -297,38 +514,46 @@
 }
 .hold-meter__track {
   position: relative;
-  height: 28px;
-  background-color: var(--color-ink-raised);
-  border: 1px solid var(--color-rule);
+  height: 14px;
+  border-radius: 7px;
   overflow: hidden;
+  background-color: var(--color-ink-raised);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
 }
 .hold-meter__fill {
   position: absolute;
   inset: 0 auto 0 0;
   background-color: var(--color-signal);
-  opacity: 0.85;
+}
+.hold-meter__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background-color: var(--color-muted);
+}
+.hold-meter__labels {
+  position: relative;
+  height: 18px;
+  margin-top: var(--space-hair);
 }
 .hold-meter__zone {
   position: absolute;
   top: 0;
   bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-left: 2px solid var(--color-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  padding-left: var(--space-hair);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+.hold-meter__zone.is-current {
   color: var(--color-paper);
-  mix-blend-mode: normal;
-}
-.hold-meter__zone span {
-  padding: 0 4px;
-  background-color: var(--color-ink);
-  border-radius: 2px;
-}
-.hold-meter__zone.is-current span {
-  background-color: var(--color-brass);
-  color: var(--color-ink);
+  font-weight: 700;
 }
 .hold-meter__zone-text {
   position: absolute;
@@ -338,15 +563,15 @@
   clip: rect(0, 0, 0, 0);
 }
 .pause-ring {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  min-width: 96px;
+  height: 14px;
   color: var(--color-paper);
 }
 .pause-ring__svg {
-  flex: 0 0 auto;
+  display: block;
+  margin: -9px 0;
 }
 .pause-ring__track {
   fill: none;
@@ -366,65 +591,161 @@
   clip: rect(0, 0, 0, 0);
 }
 
-/* ── Brass key ─────────────────────────────────────────── */
+/* ── Status ─────────────────────────────────────────────── */
 
-.compose__key {
-  padding: 0 14px 10px;
+.compose__status {
+  position: relative;
+  height: 24px;
 }
+.status {
+  position: relative;
+  margin: 0;
+  height: 24px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 24px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status--zone .status__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.status__zone {
+  color: var(--color-paper);
+  font-weight: 700;
+}
+.compose__nothing {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background-color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 24px;
+  color: var(--color-paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Brass key ──────────────────────────────────────────── */
+
 .brass-key {
+  position: relative;
+  container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 33.4dvh;
-  min-height: max(33.4dvh, 150px);
-  background-color: var(--color-brass);
+  gap: var(--space-2);
+  min-height: 160px;
+  height: 33.4dvh;
+  padding: var(--space-2);
+  border-radius: 24px;
+  background-image: linear-gradient(to bottom, var(--color-brass) 0%, var(--color-brass-mid) 100%);
   color: var(--color-ink);
-  border-radius: 14px;
-  border-bottom: 10px solid var(--color-ink-raised);
-  box-shadow: 0 0 0 2px var(--color-rule);
+  box-shadow:
+    inset 0 2px 0 var(--color-brass-hi),
+    inset 0 -3px 0 var(--color-brass-lo),
+    0 4px 0 var(--color-brass-lo),
+    0 6px 10px var(--color-shade);
   cursor: pointer;
-  transition: transform 80ms linear, border-bottom-width 80ms linear;
+  transition: transform 80ms linear;
 }
 .brass-key:focus-visible {
   outline: 4px solid var(--color-paper);
-  outline-offset: 3px;
+  outline-offset: 6px;
 }
-.brass-key--down {
-  transform: translateY(8px);
-  border-bottom-width: 2px;
-  background-color: var(--color-signal);
-}
-.brass-key__name {
-  font-size: 2rem;
-  font-weight: 700;
+.brass-key__knob {
+  flex: 0 0 auto;
+  width: 30cqh;
+  height: 30cqh;
+  border-radius: 50%;
+  background-image: radial-gradient(
+    circle at 35% 28%,
+    color-mix(in srgb, var(--color-ink) 78%, var(--color-paper)) 0%,
+    var(--color-ink) 62%
+  );
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--color-paper) 22%, transparent),
+    0 3px 6px var(--color-shade);
 }
 .brass-key__hint {
-  font-size: 0.9375rem;
+  margin: 0;
+  max-width: 100%;
+  text-align: center;
+  font-size: 1rem;
   font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink);
 }
 .brass-key__source {
-  font-size: 0.875rem;
-  font-weight: 700;
-  padding: 1px 8px;
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 2px 10px;
   border: 2px solid var(--color-ink);
-  border-radius: 4px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+/* Pressed: the plate and knob drop 3 px at once, the plate darkens and loses its top light. */
+.brass-key--down {
+  transition: none;
+  transform: translateY(3px);
+  background-image: linear-gradient(
+    to bottom,
+    var(--color-brass-mid) 0%,
+    color-mix(in srgb, var(--color-brass-mid) 82%, black) 100%
+  );
+  box-shadow:
+    inset 0 -3px 0 var(--color-brass-lo),
+    0 1px 0 var(--color-brass-lo),
+    0 2px 6px var(--color-shade);
+}
+.brass-key--down .brass-key__knob {
+  box-shadow:
+    inset 0 4px 8px var(--color-shade),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-paper) 8%, transparent);
+}
+.brass-key--down .brass-key__hint,
+.brass-key--down .brass-key__source {
+  color: var(--color-ink);
 }
 
-/* ── Action menu ───────────────────────────────────────── */
+/* ── Action menu: a scrim, then the list above the controls ─ */
 
+.action-menu-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: var(--color-shade);
+  pointer-events: none;
+}
 .action-menu {
   position: absolute;
-  inset: 0 0 auto 0;
   z-index: 2;
-  max-height: calc(100% - 20dvh);
-  padding: 10px 14px 12px;
+  top: var(--space-1);
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--controls-height, 0px) + var(--space-2));
+  max-width: calc(var(--column-phone-max) - 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
+  overflow: hidden;
   background-color: var(--color-ink);
-  border-bottom: 2px solid var(--color-rule);
+  border: 2px solid var(--color-rule);
+  border-radius: 16px;
 }
 .action-menu__title {
   margin: 0;
@@ -438,20 +759,20 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 .action-menu__item {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 2px 12px;
   border: 4px solid transparent;
   background-color: var(--color-ink-raised);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-paper);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .action-menu__item.is-highlighted {
   border-color: var(--color-brass);
@@ -471,78 +792,167 @@
 }
 .action-menu__help {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: var(--color-muted);
 }
 
-/* ── Wide screens: tree beside the log, key stays large ── */
+/* ── Short phones: tighter, so the key keeps a third of the screen ─ */
 
-@media (min-width: 768px) {
-  .compose {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto;
-    grid-template-areas:
-      "log tree"
-      "message message"
-      "tape tape"
-      "suggestions suggestions"
-      "status status"
-      "key key";
+@media (max-width: 1023px) and (max-height: 720px) {
+  .compose__page {
+    gap: var(--space-hair);
+    padding-bottom: var(--space-1);
+  }
+  .compose__controls {
+    gap: var(--space-hair);
+  }
+  .header {
+    height: 40px;
   }
   .compose__log {
-    grid-area: log;
+    min-height: 22px;
   }
-  .compose__tree {
-    grid-area: tree;
-    display: flex;
-    align-items: center;
+  .message {
+    height: calc(76px * var(--text-scale) + var(--space-1));
+    padding-top: var(--space-hair);
+    padding-bottom: var(--space-hair);
   }
-  .compose__message {
-    grid-area: message;
-    min-height: 100px;
+  .tape {
+    height: 56px;
   }
-  .compose__tape {
-    grid-area: tape;
+  .tape::before {
+    top: 20px;
   }
-  .compose__suggestions {
-    grid-area: suggestions;
+  .tape__group {
+    padding-top: 10px;
   }
-  .compose__status {
-    grid-area: status;
+  .tape__letter {
+    font-size: 1rem;
   }
-  .compose__key {
-    grid-area: key;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  .hold-meter__labels {
+    height: 16px;
+    margin-top: 2px;
   }
-  .compose__signals {
-    width: 50vw;
-    min-width: 360px;
+  .hold-meter__zone {
+    line-height: 16px;
+  }
+  .compose__status,
+  .status {
+    height: 22px;
+    line-height: 22px;
+  }
+  .suggestions {
+    min-height: 0;
   }
   .brass-key {
-    width: 50vw;
-    min-width: 360px;
-    min-height: 200px;
+    gap: var(--space-1);
   }
-  .message__text,
-  .message__prompt {
-    font-size: calc(2.5rem * var(--text-scale));
-  }
-  .log__entry {
-    font-size: calc(1.5rem * var(--text-scale));
-  }
-  .action-menu {
-    inset: 0 25% auto 25%;
+  .action-menu__item {
+    min-height: 40px;
+    font-size: 1.25rem;
   }
 }
 
-/* ── Reduced motion: no glide and no scaling ─────── */
+/* ── Tablets: the phone layout in a centred column ──────── */
+
+@media (min-width: 768px) {
+  .compose__page {
+    max-width: var(--column-phone-max);
+  }
+}
+
+/* ── Desktop: a centred two-column layout ───────────────── */
+
+@media (min-width: 1024px) {
+  .compose__page {
+    max-width: var(--column-desktop-max);
+    flex-direction: row;
+    gap: var(--space-6);
+    padding: var(--space-3);
+  }
+  .compose__col {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    gap: var(--space-2);
+  }
+  .compose__log {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+  .log {
+    justify-content: flex-start;
+  }
+  .log__entry {
+    font-size: calc(1.375rem * var(--text-scale));
+  }
+  .log__entry--latest {
+    font-size: calc(2rem * var(--text-scale));
+  }
+  .log__entry--oldest {
+    font-size: calc(1.125rem * var(--text-scale));
+  }
+  .log__entry--large {
+    font-size: calc(2.25rem * var(--text-scale));
+  }
+  .compose__message {
+    flex: 1 1 0;
+    min-height: 120px;
+  }
+  /*
+   * The suggestion row is reserved over the bottom of the message panel, so the panel's
+   * bottom edge lines up with the key's. Pills, when they come, sit inside the panel.
+   */
+  .compose__suggestions {
+    position: relative;
+    margin-top: -56px;
+    padding: 0 var(--space-2);
+    transform: translateY(-8px);
+  }
+  .message {
+    height: 100%;
+    padding: var(--space-2) var(--space-3) calc(var(--space-6) + var(--space-1));
+  }
+  .message__text,
+  .message__prompt {
+    font-size: calc(3rem * var(--text-scale));
+  }
+  .compose__tree {
+    min-height: 220px;
+  }
+  .compose__controls {
+    gap: var(--space-2);
+  }
+  .brass-key {
+    height: clamp(280px, 36dvh, 340px);
+    min-height: 280px;
+  }
+  .action-menu {
+    top: var(--space-3);
+    left: var(--space-3);
+    right: auto;
+    bottom: auto;
+    max-height: calc(100% - 2 * var(--space-3));
+    width: calc(50% - var(--space-6));
+    max-width: none;
+    margin: 0;
+  }
+}
+
+/* ── Reduced motion: no glide, no halo, no scaling, steady caret ─ */
 
 .reduced-motion .brass-key,
 .reduced-motion .tape__group {
   transition: none;
   animation: none;
+}
+.reduced-motion .message__caret {
+  animation: none;
+}
+.reduced-motion .tree-edge.is-lit {
+  filter: none;
 }
 .reduced-motion .action-menu__item.is-highlighted {
   transform: none;
@@ -550,6 +960,15 @@
 @media (prefers-reduced-motion: reduce) {
   .brass-key {
     transition: none;
+  }
+  .message__caret {
+    animation: none;
+  }
+  .tape__group {
+    animation: none;
+  }
+  .tree-edge.is-lit {
+    filter: none;
   }
   .action-menu__item.is-highlighted {
     transform: none;

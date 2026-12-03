@@ -23,7 +23,10 @@ export type TapeEntry =
 /** A spoken message in the conversation log. */
 export interface LogEntry {
   readonly text: string;
+  /** Monotonic clock time, for ordering. Not a time of day. */
   readonly timestamp: number;
+  /** Wall-clock time in epoch milliseconds, for display only. Supplied by the caller. */
+  readonly spokenAt: number;
 }
 
 export interface ComposerState {
