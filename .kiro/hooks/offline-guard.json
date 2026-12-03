@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "offline-guard",
+      "description": "Fail when a saved src file uses fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon or imports from an http or https URL (tech.md: no network at runtime).",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/.*\\.tsx?$",
+      "action": {
+        "type": "command",
+        "command": "node tools/hooks/offline-guard.mjs '{{filePath}}'"
+      },
+      "timeout": 15
+    }
+  ]
+}

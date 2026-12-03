@@ -6,7 +6,12 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: false,
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.property.test.ts"],
+    include: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "src/**/*.property.test.ts",
+      "tools/hooks/**/*.test.ts",
+    ],
     passWithNoTests: true,
     coverage: {
       provider: "v8",

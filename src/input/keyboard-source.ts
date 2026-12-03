@@ -104,14 +104,14 @@ export function createKeyboardSource(
 
   const onKeyUp = (raw: unknown): void => {
     const event = raw as KeyEventLike;
-    if (typeof event.code !== "string" || isEditable(event.target)) return;
-    if (resolve(event.code) === null) return;
-    event.preventDefault?.();
-    if (inProgress && inProgress.code === event.code) {
-      const { switchId } = inProgress;
-      inProgress = null;
-      emit("up", switchId);
-    }
+    if (typeof event.code !== "string") return;
+    // The keyup that releases a press in flight is never dropped, wherever focus has moved to.
+    const releases = inProgress !== null && inProgress.code === event.code;
+    const editable = isEditable(event.target);
+    if (editable && !releases) return;
+    if (!releases && resolve(event.code) === null) return;
+    if (!editable) event.preventDefault?.();
+    if (releases) flush();
   };
 
   return {

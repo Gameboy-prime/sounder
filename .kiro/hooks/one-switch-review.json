@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "one-switch-review",
+      "description": "Review each new UI component against one-switch.md and fix violations.",
+      "trigger": "PostFileCreate",
+      "matcher": "(^|/)src/ui/.*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new component was just created under src/ui/. Review it against .kiro/steering/one-switch.md before going on. Check each point and name the line where it fails:\n\n1. Scan order: the component states its place in the scan order (a comment or the screen's switch-path note), and focus order equals scan order with one highlighted item at a time.\n2. No pointer-only or keyboard-only interaction: every action can be reached and completed with tap, hold and long hold alone. Click, hover, drag and scroll handlers and physical-keyboard shortcuts may exist only as extras for a helper.\n3. Feedback for every press: each down and up gives immediate visual feedback, sound where sound is on, and a text equivalent for any cue that matters.\n4. Text labels: every control and icon has a visible or accessible text label. Labels are verbs or plain nouns.\n5. Long hold goes back: long hold backs out or closes, and every list ends with an explicit Back or Close item.\n6. Nothing important disappears on a timer, destructive actions need a switch-selectable confirmation, and no logic for Morse or timing lives in the component.\n\nList the violations, then fix them in the file. If the component has none, say so in one line. If a fix needs a decision from the user (for example a change to the scan order of a whole screen), list it instead of guessing."
+      }
+    }
+  ]
+}

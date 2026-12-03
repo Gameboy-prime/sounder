@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "build-log",
+      "description": "Append one row to docs/build-log.md for each completed spec task.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task has just finished. Append exactly one row to docs/build-log.md for it.\n\nFormat: a table row `| date | task | what changed | surprises and findings |`, the same columns as the existing rows.\n- date: today's date as YYYY-MM-DD.\n- task: the spec name and the task number and title, for example `switch-input 5.1 Gamepad source`. The existing tables are grouped by spec, so add the row to the end of the table for this spec. If this spec has no table yet, add a line naming the spec and its tasks.md path, then a new table with the same header.\n- what changed: one sentence on what the task changed, naming the files or modules.\n- surprises and findings: anything unexpected, such as a property-test counter-example (give the shrunk input), a design change, a bug found by a test, or a requirement that turned out wrong. Write `None.` if there was nothing.\n\nAdd the one row only. Do not edit or reorder existing rows, and do not tick tasks or change spec files."
+      }
+    }
+  ]
+}

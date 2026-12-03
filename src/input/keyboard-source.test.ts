@@ -124,6 +124,41 @@ describe("keyboard source (jsdom)", () => {
     expect(out.events).toEqual([]);
   });
 
+  it("releases a press in flight when its keyup arrives in an editable element", () => {
+    make();
+    clock.time = 5;
+    key("keydown", "Space");
+    const input = document.body.appendChild(document.createElement("input"));
+    clock.time = 90;
+    const up = key("keyup", "Space", { on: input });
+    input.remove();
+    expect(up.defaultPrevented).toBe(false);
+    expect(out.events.map((e) => `${e.type}:${e.switchId}@${e.timestamp}`)).toEqual([
+      "down:primary@5",
+      "up:primary@90",
+    ]);
+  });
+
+  it("does not start a press from a keydown in an editable element, and ignores its keyup", () => {
+    make();
+    const input = document.body.appendChild(document.createElement("input"));
+    key("keydown", "Space", { on: input });
+    key("keyup", "Space", { on: input });
+    input.remove();
+    expect(out.events).toEqual([]);
+  });
+
+  it("drops a keyup of another key in an editable element while a press is in flight", () => {
+    make("two-switch");
+    key("keydown", "KeyF");
+    const input = document.body.appendChild(document.createElement("input"));
+    key("keyup", "KeyJ", { on: input });
+    expect(out.events.map((e) => e.type)).toEqual(["down"]);
+    key("keyup", "KeyF", { on: input });
+    input.remove();
+    expect(out.events.map((e) => e.type)).toEqual(["down", "up"]);
+  });
+
   it("uses configured keys from the next event with no restart", () => {
     make();
     source.setConfig({ primaryKey: "Enter", dotKey: "KeyD", dashKey: "KeyK" });

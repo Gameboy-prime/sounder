@@ -1,6 +1,6 @@
 # Build log
 
-One line per task of the `morse-engine` spec (`.kiro/specs/morse-engine/tasks.md`): date, task, what changed, and anything surprising.
+One line per task: date, task, what changed, and anything surprising. The first table is the `morse-engine` spec (`.kiro/specs/morse-engine/tasks.md`). New rows are appended by the `build-log` hook.
 
 | Date | Task | What changed | Surprises and findings |
 |---|---|---|---|
@@ -78,3 +78,26 @@ One line per task of the `morse-engine` spec (`.kiro/specs/morse-engine/tasks.md
 | 2026-12-03 | 8.2 Source scan | `browser-environment.test.ts` scans module text for banned globals and imports outside `./`. | No `@types/node` in the project and `import.meta.url` is not a file URL under jsdom, so the scan reads sources with `import.meta.glob` and `?raw`. Comments and string literals are stripped first. |
 | 2026-12-03 | 9.1 Docs | README `src/` entry for `input/` updated. No new dependency, so `NOTICE.md` is unchanged. | None. |
 | 2026-12-03 | 10 Final checkpoint | `npm run check` passes: 222 tests (103 new in `src/input/`), 19 property tests there; the input tests also passed 8 further runs with fresh seeds. | `tests/e2e/welcome.spec.ts` is untouched. The task-execution helper would not start (it needed a task status update I cannot make), so I implemented the tasks directly. |
+| 2026-12-03 | 11.1 Two-switch gamepad defaults | `defaultGamepadConfig` is now `{ dotButtons: [0], dashButtons: [1] }` with no `buttons` list; a config that leaves a list out falls back to it, an explicit empty list maps nothing. Requirements 5.6 and 9.5 updated. | The mapping property assumed an absent list maps nothing, so it now expects the defaults. One new example used button 5, but the fake gamepad has four buttons, so the press never appeared; the test was wrong, not the code. |
+| 2026-12-03 | 11.2 Editable targets | In `keyboard-source.ts` a `keyup` that releases the press in flight emits `up` wherever the target is, with no `preventDefault` on an editable target. A `keydown` in an editable element is still ignored. Requirement 3.12 updated. | The `preventDefault` property fired independent events and expected silence from every editable one, so it now allows an editable `keyup` to end a press in flight and nothing else. Before the fix a press that started in the page and was released in a focused text field stayed stuck until blur. |
+| 2026-12-03 | 11.3 Checkpoint | `npm run check` passes. | None. |
+
+## Hooks and the switch-auditor agent
+
+Added 2026-12-03, after the engine and the input layer, so they run for the rest of the build. Hooks live in `.kiro/hooks/` (schema `v1`, trigger names from the Kiro hooks reference: `PostFileSave`, `PostFileCreate`, `Stop`, `PostTaskExec`). Each is small and has one reason to exist.
+
+| File | Trigger | Why it exists |
+|---|---|---|
+| `engine-guard.json` | `PostFileSave` on non-test TypeScript in `src/engine`, `src/input` and `src/compose` | The engine must never be wrong. Running only the related tests after each save finds a broken property while the change is fresh, and the fast-check counter-example goes straight to the agent. Test files and `test-helpers.ts` are skipped, since the test run itself covers them. Timeout 120 s. |
+| `offline-guard.json` | `PostFileSave` on `src/**/*.ts` and `*.tsx` | Enforces "no network at runtime" from `tech.md`. `tools/hooks/offline-guard.mjs` fails with the file and line for `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon` and imports from http or https URLs. It ignores comments and strings. Tested in `tools/hooks/offline-guard.test.ts`. |
+| `one-switch-review.json` | `PostFileCreate` on `src/ui/**/*.tsx` | The one-switch rule wins every argument, and a new component is where it is most easily broken. The prompt checks scan order, pointer-only or keyboard-only interaction, press feedback, text labels and long hold going back, then fixes what it finds. |
+| `check-on-stop.json` | `Stop` | Runs `npm run check` at the end of every turn so a typecheck, lint or test failure is fixed before the turn ends. Timeout 300 s. |
+| `build-log.json` | `PostTaskExec` | Appends one row to this file for each completed task, so findings such as counter-examples are recorded when they happen and not reconstructed later. |
+
+`.kiro/agents/switch-auditor.json` is a custom agent that audits the running app as a one-switch operator would, using Space key down and up only, and reports numbered findings. It exists because the end-to-end tests check flows that someone already thought of, while the auditor looks for the places where a flow needs something other than the switch. It cannot edit source: it has no `write` tool, `fs_write` is denied for every path, shell is limited to starting the dev server and read-only commands, and the Playwright tools that can run arbitrary Node code or upload files are excluded and denied. It has not been run yet.
+
+Decisions and limits:
+- Command hooks read the saved file from the `{{filePath}}` template variable. The reference documents it for file triggers; it was not tested inside a live Kiro session here, only by running the same command by hand.
+- Hook matchers avoid look-ahead, so the test-file exclusion in `engine-guard` is a `case` in the command and not part of the regular expression.
+- The offline guard is a scanner and not a parser. It does not recognise regular-expression literals and misses `globalThis["fetch"]`.
+- The auditor presses Space with synthetic `KeyboardEvent`s dispatched in the page, because the Playwright tool that could hold a key (`browser_run_code_unsafe`) can also write files and is excluded. The events are not trusted, which the auditor reports once.

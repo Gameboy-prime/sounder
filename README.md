@@ -78,6 +78,7 @@ src/
 tests/e2e/       Playwright tests (switch-only flows)
 tools/
   ghost-operator/ MCP server for testing with human-like timing (dev only)
+  hooks/          Scripts run by Kiro hooks (offline-guard), with tests
 docs/            Screenshots and submission notes
 ```
 

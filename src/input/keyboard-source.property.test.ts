@@ -27,7 +27,7 @@ function configuredKeys(mode: SwitchingMode, config: KeyboardConfig): string[] {
 }
 
 describe("keyboard source properties", () => {
-  it("preventDefault is called on every configured key event and on nothing else; editable targets produce nothing", () => {
+  it("preventDefault is called on every configured key event and on nothing else; an editable target never starts a press and only ends one by keyup", () => {
     const eventArb = fc.record({
       type: fc.constantFrom("keydown", "keyup"),
       code: fc.constantFrom(...POOL),
@@ -43,6 +43,8 @@ describe("keyboard source properties", () => {
         const keys = configuredKeys(mode, config);
         for (const e of events) {
           const before = out.events.length;
+          // A keyup that ends the press in flight is delivered wherever focus is.
+          const pressDown = out.events.length > 0 && out.events.at(-1)?.type === "down";
           const ev: FakeEvent = fakeEvent({
             code: e.code,
             repeat: e.type === "keydown" && e.repeat,
@@ -51,7 +53,13 @@ describe("keyboard source properties", () => {
           target.dispatch(e.type, ev);
           const expected = !e.editable && keys.includes(e.code);
           expect(ev.defaultPrevented).toBe(expected);
-          if (e.editable) expect(out.events.length).toBe(before);
+          if (e.editable && !(e.type === "keyup" && pressDown)) {
+            expect(out.events.length).toBe(before);
+          }
+          if (e.editable && e.type === "keydown") expect(out.events.length).toBe(before);
+          if (e.editable && out.events.length > before) {
+            expect(out.events.at(-1)?.type).toBe("up");
+          }
         }
       }),
     );

@@ -71,8 +71,10 @@ export function createGamepadSource(
       const list = config.buttons;
       return !list || list.length === 0 || list.includes(button) ? "primary" : null;
     }
-    if (config.dotButtons?.includes(button)) return "dot";
-    if (config.dashButtons?.includes(button)) return "dash";
+    const dotButtons = config.dotButtons ?? defaultGamepadConfig.dotButtons;
+    const dashButtons = config.dashButtons ?? defaultGamepadConfig.dashButtons;
+    if (dotButtons?.includes(button)) return "dot";
+    if (dashButtons?.includes(button)) return "dash";
     return null;
   }
 

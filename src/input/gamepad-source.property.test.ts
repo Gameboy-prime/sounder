@@ -8,7 +8,7 @@ import {
   FakeScheduler,
   RecordingSink,
 } from "./test-helpers";
-import type { GamepadConfig, SwitchingMode } from "./types";
+import { defaultGamepadConfig, type GamepadConfig, type SwitchingMode } from "./types";
 
 const buttonArb = fc.integer({ min: 0, max: 3 });
 const listArb = fc.option(fc.uniqueArray(buttonArb, { maxLength: 4 }), { nil: undefined });
@@ -55,12 +55,15 @@ describe("gamepad source properties", () => {
           const { out, pads, frame } = setup(mode, { dotButtons, dashButtons });
           pads.set(0, [button]);
           frame();
+          // A list that is left out falls back to the default: A (0) is dot, B (1) is dash.
+          const dots = dotButtons ?? defaultGamepadConfig.dotButtons;
+          const dashes = dashButtons ?? defaultGamepadConfig.dashButtons;
           const expected =
             mode === "one-switch"
               ? ["primary"]
-              : dotButtons?.includes(button)
+              : dots?.includes(button)
                 ? ["dot"]
-                : dashButtons?.includes(button)
+                : dashes?.includes(button)
                   ? ["dash"]
                   : [];
           expect(out.events.map((e) => e.switchId)).toEqual(expected);

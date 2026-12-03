@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-on-stop",
+      "description": "Run npm run check when the agent finishes a turn and send any failure back so it is fixed before the turn ends.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "npm run check >&2"
+      },
+      "timeout": 300
+    }
+  ]
+}

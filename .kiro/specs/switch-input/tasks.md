@@ -153,6 +153,18 @@ Implement `src/input/`: types, a browser environment factory, the keyboard, poin
   - Run `npm run check` (typecheck, lint, unit tests). Ensure all tests pass and `tests/e2e/welcome.spec.ts` is unchanged. Ask the user if questions arise.
   - _Requirements: 11.7, 11.8, 12.7_
 
+- [x] 11. Follow-ups from review
+  - [x] 11.1 Two-switch gamepad defaults
+    - `defaultGamepadConfig` becomes `{ dotButtons: [0], dashButtons: [1] }` with no `buttons` list, so one-switch mode still accepts any button. In two-switch mode a config that leaves `dotButtons` or `dashButtons` out falls back to these lists; an explicitly empty list maps no button.
+    - Examples in `gamepad-source.test.ts` (no config in two-switch mode, partial config, explicit empty list, one-switch unchanged). The mapping property in `gamepad-source.property.test.ts` expects the defaults for a list that is left out.
+    - _Requirements: 5.6, 9.5_
+  - [x] 11.2 Editable targets and the keyup that ends a press
+    - In `keyboard-source.ts`, a `keydown` in an editable element is still ignored. A `keyup` for the key of the press in flight emits `up` wherever the target is, without `preventDefault` on an editable target. Any other keyup in an editable element is ignored.
+    - Examples in `keyboard-source.test.ts` (keyup in an input after a keydown outside it, keydown in an input, other key's keyup in an input). The `preventDefault` property in `keyboard-source.property.test.ts` now allows an editable `keyup` to end the press in flight and nothing else.
+    - _Requirements: 3.12, 7_
+  - [x] 11.3 Checkpoint
+    - `npm run check` passes.
+
 ## Notes
 
 - All property-based test tasks are required. A failing property is a finding: keep the shrunk counter-example as a named regression example test.
@@ -186,7 +198,9 @@ Implement `src/input/`: types, a browser environment factory, the keyboard, poin
     { "id": 18, "tasks": ["7.11"] },
     { "id": 19, "tasks": ["8.1"] },
     { "id": 20, "tasks": ["8.2", "9.1"] },
-    { "id": 21, "tasks": ["10"] }
+    { "id": 21, "tasks": ["10"] },
+    { "id": 22, "tasks": ["11.1", "11.2"] },
+    { "id": 23, "tasks": ["11.3"] }
   ]
 }
 ```

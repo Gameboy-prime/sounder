@@ -107,5 +107,12 @@ export const defaultKeyboardConfig: KeyboardConfig = {
   dashKey: "KeyJ",
 };
 
-/** No buttons configured: any button is the switch. */
-export const defaultGamepadConfig: GamepadConfig = {};
+/**
+ * One-switch mode: no `buttons` list, so any button is the switch.
+ * Two-switch mode: button 0 (A) is the dot switch and button 1 (B) the dash switch.
+ * A config that leaves `dotButtons` or `dashButtons` out falls back to these lists.
+ */
+export const defaultGamepadConfig: GamepadConfig = {
+  dotButtons: [0],
+  dashButtons: [1],
+};

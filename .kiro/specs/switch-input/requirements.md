@@ -91,7 +91,7 @@ The layer has these modules:
 9. WHEN the configured keys change, THE Keyboard_Source SHALL use the new keys from the next event and SHALL NOT require a restart.
 10. IF the configured keys change while a keyboard press is in progress, THEN THE Keyboard_Source SHALL emit an `up` for that press before applying the new keys.
 11. IF the configured keys of two switches are equal, THEN THE Keyboard_Source SHALL reject the configuration with a descriptive error and keep the previous keys.
-12. WHILE the key event target is an editable element (`input`, `textarea`, `select` or an element with `contenteditable`), THE Keyboard_Source SHALL ignore key events and SHALL NOT call `preventDefault`.
+12. WHILE the key event target is an editable element (`input`, `textarea`, `select` or an element with `contenteditable`), THE Keyboard_Source SHALL ignore `keydown` events and SHALL NOT call `preventDefault`, with one exception: WHEN a `keyup` releases the press in progress, THE Keyboard_Source SHALL emit the `up` Switch_Event wherever the event target is, and SHALL NOT call `preventDefault` for an editable target.
 
 ---
 
@@ -128,7 +128,7 @@ The layer has these modules:
 3. WHEN a polled frame shows the button that caused the current press as no longer pressed, THE Gamepad_Source SHALL emit an `up` Switch_Event with source `"gamepad"` and the Clock time.
 4. WHERE no buttons are configured, THE Gamepad_Source SHALL treat every button of every connected gamepad as a switch.
 5. WHERE buttons are configured as a list of button indices, THE Gamepad_Source SHALL treat only those buttons as switches.
-6. WHILE Switching_Mode is `"two-switch"`, THE Gamepad_Source SHALL map the configured dot button list to the dot switch and the configured dash button list to the dash switch.
+6. WHILE Switching_Mode is `"two-switch"`, THE Gamepad_Source SHALL map the configured dot button list to the dot switch and the configured dash button list to the dash switch. WHERE a list is not configured, THE Gamepad_Source SHALL use the default: button 0 (A) for dot and button 1 (B) for dash. An explicitly empty list maps no button.
 7. WHILE Switching_Mode is `"one-switch"`, THE Gamepad_Source SHALL emit the Switch_Id `"primary"`.
 8. WHILE a gamepad press is in progress, THE Gamepad_Source SHALL ignore other buttons that go down, and SHALL NOT end the press until the button that began it is released.
 9. WHEN a gamepad that holds the button of a press in progress is reported as disconnected, THE Gamepad_Source SHALL emit an `up` Switch_Event for that press.
@@ -203,7 +203,7 @@ The layer has these modules:
 2. THE Switch_Hub SHALL expose `setKeyboardConfig(config)` and `setGamepadConfig(config)`, which validate the configuration and apply it to the sources.
 3. IF a configuration is invalid, THEN THE Switch_Hub SHALL throw a descriptive `Error` before changing any state.
 4. THE Input_Layer SHALL export `defaultKeyboardConfig` with `primaryKey` `"Space"`, `dotKey` `"KeyF"` and `dashKey` `"KeyJ"`.
-5. THE Input_Layer SHALL export `defaultGamepadConfig` with no buttons configured, so that any button is a switch.
+5. THE Input_Layer SHALL export `defaultGamepadConfig` with no `buttons` list, so that any button is the one-switch switch, and with `dotButtons` `[0]` and `dashButtons` `[1]`, so that two-switch mode works with an adaptive controller out of the box.
 
 ---
 

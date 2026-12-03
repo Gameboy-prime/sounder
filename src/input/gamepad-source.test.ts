@@ -7,7 +7,7 @@ import {
   FakeScheduler,
   RecordingSink,
 } from "./test-helpers";
-import type { GamepadConfig, SwitchingMode } from "./types";
+import { defaultGamepadConfig, type GamepadConfig, type SwitchingMode } from "./types";
 
 describe("gamepad source", () => {
   let clock: FakeClock;
@@ -99,6 +99,56 @@ describe("gamepad source", () => {
     pads.set(0, [1, 3]);
     frame();
     expect(summary()).toEqual(["down:dot", "up:dot", "down:dash"]);
+  });
+
+  it("maps button 0 to dot and button 1 to dash in two-switch mode with no config", () => {
+    pads.set(0, []);
+    make({ mode: "two-switch" });
+    frame();
+    pads.set(0, [0]);
+    frame();
+    pads.set(0, []);
+    frame();
+    pads.set(0, [1]);
+    frame();
+    pads.set(0, []);
+    frame();
+    pads.set(0, [2]);
+    frame();
+    expect(summary()).toEqual(["down:dot", "up:dot", "down:dash", "up:dash"]);
+  });
+
+  it("falls back to A and B for a list the config leaves out, and honours an explicit empty list", () => {
+    pads.set(0, []);
+    make({ mode: "two-switch", config: { dotButtons: [3] } });
+    frame();
+    pads.set(0, [3]);
+    frame();
+    pads.set(0, []);
+    frame();
+    pads.set(0, [0]);
+    frame();
+    pads.set(0, []);
+    frame();
+    pads.set(0, [1]);
+    frame();
+    expect(summary()).toEqual(["down:dot", "up:dot", "down:dash"]);
+
+    source.setConfig({ dotButtons: [], dashButtons: [] });
+    pads.set(0, []);
+    frame();
+    pads.set(0, [0, 1]);
+    frame();
+    expect(summary()).toEqual(["down:dot", "up:dot", "down:dash", "up:dash"]);
+  });
+
+  it("keeps any button as the switch in one-switch mode with the default config", () => {
+    pads.set(0, []);
+    make({ config: defaultGamepadConfig });
+    frame();
+    pads.set(0, [3]);
+    frame();
+    expect(summary()).toEqual(["down:primary"]);
   });
 
   it("ignores other buttons that go down mid-press and ends only when the first is released", () => {

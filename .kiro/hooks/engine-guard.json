@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "engine-guard",
+      "description": "Run the Vitest tests related to a saved engine, input or compose file. Failures, including fast-check counter-examples, go to the agent.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/(engine|input|compose)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "f='{{filePath}}'; case \"$f\" in *.test.ts|*.property.test.ts|*test-helpers.ts) exit 0;; esac; npx vitest related --run --passWithNoTests \"$f\" >&2"
+      },
+      "timeout": 120
+    }
+  ]
+}
