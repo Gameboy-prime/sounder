@@ -1,0 +1,58 @@
+# Deploys Sounder to GitHub Pages at https://gameboy-prime.github.io/sounder/.
+#
+# One-time setup in the repository: Settings > Pages > Build and deployment > Source:
+# "GitHub Actions". Without it, the deploy job fails with GitHub's message and the current
+# site stays as it is.
+#
+# Every step runs only if the one before it succeeded, and deploy runs only if build
+# succeeded, so any failure leaves the previous deployment live.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: read the repository. The deploy job adds only what Pages needs.
+permissions:
+  contents: read
+
+# At most one deployment at a time; a running deployment is allowed to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Reads engines.node from package.json ("26.x", the current Node LTS).
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      # Typecheck, lint, the unit and property tests, then the Perf_Test on its own.
+      - run: npm run check
+      # Production build, bundle budget and the PWA build check (manifest, icons, precache).
+      - run: npm run check:build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Job-level permissions replace the workflow-level block: exactly what deploy-pages needs.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Runs here, not in build, because it calls the Pages API, which needs pages: write.
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

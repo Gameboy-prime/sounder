@@ -1,0 +1,29 @@
+# Runs npm run check 20 times in a row on a standard GitHub-hosted runner, to show that the
+# Suggest_Engine timing test (src/compose/suggest/suggest.perf.test.ts) is stable on a shared
+# two-core machine (offline-and-deploy Requirement 9.6). Manual only. Stops at the first failure.
+name: Perf soak
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - name: npm run check, 20 times
+        run: |
+          set -e
+          for run in $(seq 1 20); do
+            echo "::group::Run $run of 20"
+            npm run check
+            echo "::endgroup::"
+          done
