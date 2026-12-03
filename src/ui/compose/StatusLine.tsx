@@ -1,5 +1,5 @@
 import type { Announcement } from "./compose-controller";
-import type { HoldZone } from "./hold-meter";
+import type { HoldZone } from "../shared/hold-meter";
 
 interface StatusLineProps {
   readonly announcement: Announcement;

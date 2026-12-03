@@ -887,6 +887,22 @@
   .action-menu--dense .action-menu__pointer {
     font-size: 1rem;
   }
+  /* Ten or more items (three suggestions, the commands, Phrases and Alarm): slightly
+     smaller rows, and the help line is kept for screen readers only, so Close still
+     shows in full above the key at 360 by 640. */
+  .action-menu--dense:has(.action-menu__item:nth-child(10)) .action-menu__item {
+    font-size: 1.0625rem;
+    line-height: 1.15;
+  }
+  .action-menu--dense:has(.action-menu__item:nth-child(10)) .action-menu__help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 /* ── Tablets: the phone layout in a centred column ──────── */

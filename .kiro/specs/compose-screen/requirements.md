@@ -25,7 +25,9 @@ Every requirement follows `one-switch.md`: each feature is reachable and complet
 - **Keyer**: the engine reducer `keyerReduce` that turns switch events into Keyer outputs.
 - **Keyer_Output**: one of the engine outputs `element`, `character`, `space`, `command`, `long-hold` or `rejected`.
 - **Command_Code**: one of the engine command codes `cmd:space`, `cmd:delete-char`, `cmd:delete-word`, `cmd:speak` and `cmd:alarm`.
-- **Sentence_Case**: the rule that the first letter of the Message and the first letter after the text ". ", "? " or "! " is upper case and every other letter is lower case.
+- **Sentence_Case**: the rule that the first letter of the Message, the first letter after the text ". ", "? " or "! ", and every Pronoun_I are upper case, and every other letter is lower case. Sentence_Case decides each letter from the lower-case form of the Message, so the case the letters had before does not matter.
+- **Word_Boundary**: the start or end of the Message, or any character that is not a letter, a digit or an apostrophe.
+- **Pronoun_I**: a letter "i" (in either case) that is at the start of the Message or follows a character that is not a letter or digit, and whose following characters up to the next Word_Boundary are exactly one of: nothing, "'", "'m", "'l", "'ll", "'v", "'ve" or "'d". This covers the pronoun I and the contractions I'm, I'll, I've and I'd. The incomplete forms "'", "'l" and "'v" are included so that the capital does not flicker while a contraction is being keyed. A lone "i" at the end of the Message is a Pronoun_I; it becomes lower case again when a letter or digit is keyed after it ("i" then "t" gives "it").
 - **Speaker**: the interface in `src/speech` with `speak(text)`, `cancel()`, `isAvailable()` and `voices`, implemented with `speechSynthesis`.
 - **Fake_Speaker**: a test implementation of the Speaker that records every text it receives.
 - **Sound_Service**: the interface in `src/speech` that produces sidetone, sounder and cue sounds through the Web Audio API.
@@ -62,9 +64,12 @@ Every requirement follows `one-switch.md`: each feature is reachable and complet
 3. THE Composer SHALL apply Sentence_Case to the Message after every change to the Message.
 4. WHEN a `character` Keyer_Output arrives and the Message is empty, THE Composer SHALL append the character in upper case.
 5. WHEN a `character` Keyer_Output arrives and the Message ends with ". ", "? " or "! ", THE Composer SHALL append the character in upper case.
-6. WHEN a `character` Keyer_Output arrives and neither criterion 4 nor criterion 5 applies, THE Composer SHALL append the character in lower case.
+6. WHEN a `character` Keyer_Output arrives and none of criteria 4, 5 and 9 applies, THE Composer SHALL append the character in lower case.
 7. WHEN an `element` Keyer_Output arrives, THE Composer SHALL add an inked element entry to the Tape_History without changing the Message.
 8. WHEN a `character` Keyer_Output arrives, THE Composer SHALL add a committed letter entry to the Tape_History.
+9. THE Composer SHALL write every Pronoun_I in the Message as "I", wherever it appears in a sentence, so that "i am", "yes i'm here", "i'll", "i've" and "i'd" become "I am", "Yes I'm here", "I'll", "I've" and "I'd".
+10. WHEN a character that is a letter or a digit is appended directly after an "i" that was a Pronoun_I, THE Composer SHALL write that "i" in lower case unless it starts the Message or a sentence, so that "Ok I" followed by "t" becomes "Ok it".
+11. THE Composer SHALL write a letter "i" that is not a Pronoun_I and does not start the Message or a sentence in lower case, so that "hi", "this is it", "pi" and "ill" keep a lower-case "i".
 
 ### Requirement 2: Spaces
 
@@ -126,6 +131,9 @@ Every requirement follows `one-switch.md`: each feature is reachable and complet
 6. FOR ALL non-empty trimmed Messages, speaking SHALL move the trimmed Message to the end of the Conversation_Log unchanged and SHALL leave an empty Message.
 7. FOR ALL Composer_States with an empty trimmed Message, speaking SHALL leave the Composer_State unchanged.
 8. FOR ALL sequences of inputs, THE Composer SHALL leave the Conversation_Log entries in their original order and SHALL change the Conversation_Log only by appending.
+9. FOR ALL Messages, Sentence_Case SHALL write every Pronoun_I as "I" and SHALL give every other letter the case set by the sentence-start rule.
+10. FOR ALL Messages, applying Sentence_Case twice SHALL give the same result as applying it once, and the result SHALL depend only on the lower-case form of the Message.
+11. FOR ALL Messages `p` that are empty or end with a Word_Boundary character, and FOR ALL strings `s`, Sentence_Case of `p + s` SHALL start with Sentence_Case of `p`.
 
 ### Requirement 7: Speech output
 

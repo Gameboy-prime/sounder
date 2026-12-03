@@ -5,8 +5,8 @@
  * localStorage. Shape changes require a migration.
  *
  * Implemented: compose settings (sound mode, voice, text size, keying mode), vocabulary
- * (learned words, word pairs, operator shorthand).
- * Later specs: phrases, the rest of Settings.
+ * (learned words, word pairs, operator shorthand), quick phrases (Phrase_Ops and the Phrases_Store).
+ * Later specs: the rest of Settings.
  */
 
 export type { ComposeSettings, ComposeSettingsStore, KeyingMode } from "./types";
@@ -37,3 +37,22 @@ export {
 export type { CountEntry, VocabularyData, VocabularyLimits, VocabularyState } from "./vocabulary";
 export { createVocabularyStore } from "./vocabulary-store";
 export type { VocabularyStore, VocabularyView } from "./vocabulary-store";
+export {
+  PHRASES_KEY,
+  PHRASES_VERSION,
+  PHRASE_LIST_MAX,
+  PHRASE_MAX_LENGTH,
+  addPhrase,
+  addRejection,
+  deletePhrase,
+  migratePhrases,
+  movePhraseUp,
+  normalisePhrase,
+  parsePhrases,
+  phraseKey,
+  restoreDefaultPhrases,
+  serialisePhrases,
+} from "./phrases";
+export type { AddRejection, AddResult, PhraseList, PhrasesData } from "./phrases";
+export { createPhrasesStore } from "./phrases-store";
+export type { PhrasesPersistence, PhrasesStore } from "./phrases-store";

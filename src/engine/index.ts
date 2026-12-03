@@ -4,7 +4,7 @@
  * The engine is the pure-logic core of Sounder. It lives entirely in
  * src/engine/ and has no imports from React, the DOM, or any other src/
  * folder. Every module (config, effective timing, codec, classifier,
- * adaptive, keyer, scan) is pure TypeScript functions and reducers. Time is never read from the
+ * adaptive, keyer, scan, alarm machine) is pure TypeScript functions and reducers. Time is never read from the
  * clock; it arrives only through event timestamps injected by the caller.
  *
  * Import everything the rest of the app needs from this single path:
@@ -91,3 +91,10 @@ export {
   reduce as scanReduce,
   updateListLength,
 } from "./scan.js";
+
+// ---------------------------------------------------------------------------
+// Alarm reducer (phrases-and-alarm spec)
+// ---------------------------------------------------------------------------
+
+export { alarmHoldElapsed, alarmReduce, initialAlarmState } from "./alarm-machine.js";
+export type { AlarmEvent, AlarmOutput, AlarmPress, AlarmResult, AlarmState } from "./alarm-machine.js";

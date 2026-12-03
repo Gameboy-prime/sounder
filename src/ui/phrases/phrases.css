@@ -1,0 +1,137 @@
+/*
+ * Phrases screen styles. Tokens only: colours, type and spacing come from src/ui/theme.css.
+ * The header, hold meter and brass key styles are shared with Compose and live in
+ * src/ui/compose/compose.css, which the screen also loads. The scan list and its
+ * highlight live in src/ui/shared/scan-list.css.
+ * Designed for 360 by 640 first: one centred column with 16 px gutters and the 8 px scale.
+ */
+
+.phrases {
+  --text-scale: 1;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+}
+
+.phrases__page {
+  width: 100%;
+  max-width: var(--column-phone-max);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--gutter) var(--space-1);
+}
+
+.phrases__header,
+.phrases__title,
+.phrases__empty,
+.phrases__last-said,
+.phrases__notice,
+.phrases__controls {
+  flex: 0 0 auto;
+}
+
+.phrases__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(1.5rem * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+.phrases__empty,
+.phrases__notice {
+  margin: 0;
+  font-size: calc(1rem * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-paper);
+}
+
+.phrases__notice {
+  padding-left: var(--space-1);
+  border-left: 4px solid var(--color-rule);
+}
+
+/* The list takes the room that is left; the program scrolls it to the highlight. */
+.phrases__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.phrases__list > .scan-list {
+  flex: 1 1 auto;
+}
+
+/* "Last said": the phrase in large type, so the partner can read it from two metres. */
+.phrases__last-said {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--color-paper);
+}
+.phrases__last-said-label {
+  font-size: calc(1rem * var(--text-scale));
+  color: var(--color-muted);
+}
+.phrases__last-said-text {
+  font-size: calc(1.75rem * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.phrases__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* One quiet line repeating the latest announcement (the visual twin of every cue). */
+.phrases__status {
+  margin: 0;
+  min-height: 22px;
+  font-size: 1rem;
+  line-height: 22px;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+/* The key fills at least a third of the viewport height (Requirement 3.7). */
+.phrases .brass-key {
+  min-height: calc(100dvh / 3);
+}
+
+@media (max-width: 1023px) and (max-height: 720px) {
+  .phrases__page {
+    gap: var(--space-hair);
+  }
+  .phrases__controls {
+    gap: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .phrases__page {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .phrases__title {
+    font-size: calc(2rem * var(--text-scale));
+  }
+  .phrases__last-said-text {
+    font-size: calc(2.5rem * var(--text-scale));
+  }
+}

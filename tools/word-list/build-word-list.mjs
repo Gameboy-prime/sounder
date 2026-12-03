@@ -67,8 +67,10 @@ const BLOCKLIST_HEADER = [
   " * Source: LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words @ 5faf2ba, file `en`.",
   " * (c) 2012-2020 Shutterstock, Inc. Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
   " * Processing: single-word entries only, lower-cased, minus tools/word-list/allowlist.txt",
-  " * (butt, escort, nipple, nipples, penis, suck, sucks). Used only to hide suggestions; the",
-  " * operator can still key and speak any word. See NOTICE.md.",
+  " * (anus, butt, escort, genitals, nipple, nipples, penis, rectum, sex, suck, sucks, vagina,",
+  " * vulva: care and body words an operator may need with a carer or clinician). Filters only",
+  " * the bundled word list; the operator can still key, speak and be offered any word they",
+  " * have spoken. See NOTICE.md.",
   " */",
 ];
 

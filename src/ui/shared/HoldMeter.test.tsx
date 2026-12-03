@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultTimingConfig, effectiveTiming } from "../../engine";
 import { HoldMeter } from "./HoldMeter";
-import { LetterPauseRing } from "./LetterPauseRing";
-import { remainingPause } from "./pause-ring";
 
 afterEach(cleanup);
 
@@ -43,15 +41,18 @@ describe("HoldMeter", () => {
     const dashLeft = /left: ([\d.]+%)/.exec(dash)?.[1];
     expect(fill).toContain(`width: ${dashLeft}`);
   });
-});
 
-describe("LetterPauseRing", () => {
-  it("is labelled for screen readers at the end of the meter row", () => {
-    const { container } = render(
-      <LetterPauseRing sequence={["dot"]} startedAt={0} letterPauseMs={1000} now={100} reducedMotion={false} />,
+  it("uses another screen's zone names in the labels, the zone text and the meter value", () => {
+    const zoneNames = { dot: "Next", dash: "Choose", menu: "Back" } as const;
+    const { container, rerender } = render(
+      <HoldMeter timing={timing} pressStartedAt={null} now={0} reducedMotion={false} zoneNames={zoneNames} />,
     );
-    expect(container.textContent).toContain("time left before the letter is committed");
-    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect([...container.querySelectorAll(".hold-meter__zone")].map((z) => z.textContent)).toEqual(["Next", "Choose", "Back"]);
+    rerender(
+      <HoldMeter timing={timing} pressStartedAt={0} now={timing.longHoldThresholdMs + 10} reducedMotion={false} zoneNames={zoneNames} />,
+    );
+    expect(screen.getByTestId("hold-zone").textContent).toBe("Back");
+    expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe("Back zone");
   });
 });
 
@@ -88,24 +89,5 @@ describe("HoldMeter design", () => {
   it("reads out the zone for screen readers", () => {
     render(<HoldMeter timing={timing} pressStartedAt={0} now={timing.dotDashThresholdMs + 10} reducedMotion={false} />);
     expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe("Dash zone");
-  });
-});
-
-describe("LetterPauseRing (original)", () => {
-  it("is hidden when no letter is waiting and shows the draining ring when one is", () => {
-    const { container, rerender } = render(
-      <LetterPauseRing sequence={[]} startedAt={null} letterPauseMs={960} now={0} reducedMotion={false} />,
-    );
-    expect(container.querySelector(".pause-ring__arc")).toBeNull();
-    rerender(<LetterPauseRing sequence={["dot", "dash"]} startedAt={0} letterPauseMs={1000} now={250} reducedMotion={false} />);
-    expect(Number(container.querySelector(".pause-ring__arc")?.getAttribute("data-remaining"))).toBeCloseTo(0.75);
-    expect(container.textContent).toContain("Letter pause");
-  });
-
-  it("drains in quarters under reduced motion", () => {
-    expect(remainingPause(0, 1000, 100, true)).toBe(1);
-    expect(remainingPause(0, 1000, 300, true)).toBe(0.75);
-    expect(remainingPause(0, 1000, 5000, true)).toBe(0);
-    expect(remainingPause(0, 1000, 300, false)).toBeCloseTo(0.7);
   });
 });

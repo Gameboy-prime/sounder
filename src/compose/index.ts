@@ -21,8 +21,11 @@ export type {
   ComposerResult,
   ComposerState,
   LogEntry,
+  LogPhrase,
   MenuCommand,
   TapeEntry,
 } from "./types";
 export { acceptText, composerReduce, initialComposerState, sentenceCase } from "./composer";
+export { createSession } from "./session";
+export type { Session, SourceTiming } from "./session";
 export * from "./suggest";

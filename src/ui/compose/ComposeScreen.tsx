@@ -1,36 +1,40 @@
 import { useEffect, useRef } from "react";
+import { BrassKey } from "../shared/BrassKey";
+import { Header } from "../shared/Header";
+import { HoldMeter } from "../shared/HoldMeter";
+import { holdMeterZone } from "../shared/hold-meter";
 import { useElementHeight } from "../shared/useElementHeight";
 import { useReducedMotion } from "../shared/useReducedMotion";
 import { ActionMenu } from "./ActionMenu";
-import { BrassKey } from "./BrassKey";
 import { ConversationLog } from "./ConversationLog";
-import { Header } from "./Header";
-import { HoldMeter } from "./HoldMeter";
 import { LetterPauseRing } from "./LetterPauseRing";
 import { MessageLine } from "./MessageLine";
 import { MorseTree } from "./MorseTree";
 import { StatusLine } from "./StatusLine";
 import { SuggestionStrip } from "./SuggestionStrip";
 import { Tape } from "./Tape";
-import { holdMeterZone } from "./hold-meter";
 import { useComposeController } from "./useComposeController";
-import type { ComposeControllerDeps } from "./compose-controller";
+import type { ComposeControllerDeps, NavigationTarget } from "./compose-controller";
 import "./compose.css";
 
 interface ComposeScreenProps {
   /** Must be stable between renders. The App shell builds it once. */
   readonly deps: ComposeControllerDeps;
-  /** Called when the operator keys SOS. The alarm itself is a later spec. */
+  /** Called when the operator keys SOS or chooses Alarm in the menu. */
   readonly onAlarmRequested?: () => void;
+  /** Called after the menu closes when the operator chooses Phrases. */
+  readonly onNavigate?: (target: NavigationTarget) => void;
 }
 
 /**
  * The Compose screen.
  *
- * Switch path: reached from Welcome by the first press of any switch. Tap, hold and long
- * hold on the key make dots, dashes and the action menu. While the menu is open the same
- * gestures scan it (tap next, hold choose, long hold close). There is no other screen to
- * leave to yet, so every route out is through the menu.
+ * Switch path: reached from Welcome by the first press of any switch (and, once the App shows
+ * the Phrases screen, from Phrases by a long hold or its Back item). Tap, hold and long hold
+ * on the key make dots, dashes and the action menu. While the menu is open the same gestures
+ * scan it (tap next, hold choose, long hold close). Every route out is through the menu:
+ * Phrases (right after Speak) asks the App for the Phrases screen, and Alarm (before Close)
+ * raises the alarm, as keyed SOS does.
  *
  * Suggestions: the strip under the message shows up to three. A long hold opens the menu
  * with the top suggestion highlighted, so a hold then accepts it; taps reach the others.
@@ -43,8 +47,8 @@ interface ComposeScreenProps {
  * and suggestions; the right holds the tree, tape and the controls (meter row, status, key).
  * The controls sit above the menu's scrim, so the key and the meter stay visible.
  */
-export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
-  const { snapshot, controller } = useComposeController(deps);
+export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScreenProps) {
+  const { snapshot, controller } = useComposeController(deps, onNavigate ? { onNavigate } : undefined);
   const reducedMotion = useReducedMotion();
   const controlsRef = useRef<HTMLDivElement>(null);
   const controlsHeight = useElementHeight(controlsRef);

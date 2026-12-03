@@ -2,8 +2,8 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_SHORTHAND } from "../data/shorthand";
 import { acceptText, composerReduce, initialComposerState, sentenceCase } from "./composer";
-import { messageArb, phraseArb } from "./suggest/test-helpers";
-import { currentToken } from "./suggest/tokens";
+import { messageArb, phraseArb, tokenArb } from "./suggest/test-helpers";
+import { WORD_TOKEN, currentToken, finishedWord } from "./suggest/tokens";
 import { composerInputArb, stateArb } from "./test-helpers";
 import type { ComposerInput, ComposerState } from "./types";
 
@@ -96,5 +96,49 @@ describe("accept-suggestion", () => {
       }),
       RUNS,
     );
+  });
+});
+
+describe("accept-suggestion with replaces: finished-word", () => {
+  /** A Sentence_Case message ending in a Word_Character token plus one space. */
+  const finishedMessageArb = fc
+    .tuple(messageArb, tokenArb.filter((t) => WORD_TOKEN.test(t)))
+    .map(([head0, word]) => {
+      const head = head0 === "" || head0.endsWith(" ") ? head0 : `${head0} `;
+      return sentenceCase(`${head}${word} `);
+    });
+
+  // Feature: suggestions-and-shorthand, Property 24: Accepting a Finished_Word_Suggestion replaces only the Finished_Word
+  it("replaces only the Finished_Word and keeps exactly one space", () => {
+    fc.assert(
+      fc.property(fc.oneof(finishedMessageArb, anyMessageArb), suggestionTextArb, (message, text) => {
+        const finished = finishedWord(message);
+        const result = acceptText(message, text, "finished-word");
+        if (finished === null) {
+          // No Finished_Word: the Current_Token rule applies.
+          expect(result).toBe(acceptText(message, text));
+          return;
+        }
+        const head = message.slice(0, message.length - finished.length - 1);
+        expect(result.startsWith(head)).toBe(true);
+        expect(result).toBe(sentenceCase(head + text + " "));
+        expect(result.endsWith(" ")).toBe(true);
+        expect(result.endsWith("  ")).toBe(false);
+        expect(result.slice(head.length, -1).toLowerCase()).toBe(text.toLowerCase());
+        messageInvariants(result);
+
+        const start = { ...initialComposerState(), message };
+        const reduced = composerReduce(start, { type: "accept-suggestion", text, replaces: "finished-word", timestamp: 0 });
+        expect(reduced.state.message).toBe(result);
+        expect(reduced.events).toEqual([]);
+        expect(reduced.state.log).toBe(start.log);
+        expect(reduced.state.tape).toBe(start.tape);
+      }),
+      RUNS,
+    );
+  });
+
+  it("generates messages with a Finished_Word", () => {
+    fc.assert(fc.property(finishedMessageArb, (m) => finishedWord(m) !== null), RUNS);
   });
 });

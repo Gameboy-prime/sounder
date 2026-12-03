@@ -45,17 +45,31 @@ export type MenuCommand = {
   readonly timestamp: number;
 };
 
-export type ComposerInput = KeyerOutput | MenuCommand | AcceptSuggestion;
+export type ComposerInput = KeyerOutput | MenuCommand | AcceptSuggestion | LogPhrase;
 
-/** Accepting a suggestion: replaces the current token with `text` and one space. */
-export type AcceptSuggestion = {
-  readonly type: "accept-suggestion";
+/**
+ * A Phrase spoken from the Phrases_Screen: appended to the log with the trimmed text. The
+ * Message and the tape are unchanged. Empty text after trimming changes nothing.
+ */
+export type LogPhrase = {
+  readonly type: "log-phrase";
   readonly text: string;
   readonly timestamp: number;
 };
 
+/** Accepting a suggestion: replaces the current token (or the Finished_Word) with `text` and one space. */
+export type AcceptSuggestion = {
+  readonly type: "accept-suggestion";
+  readonly text: string;
+  readonly timestamp: number;
+  /** Absent: replace the Current_Token. "finished-word": replace the Finished_Word and its trailing space. */
+  readonly replaces?: "finished-word";
+};
+
 export type ComposerEvent =
   | { readonly type: "spoken"; readonly text: string }
+  /** A Phrase was logged. Distinct from `spoken`, so nothing teaches the Learned_Vocabulary from it. */
+  | { readonly type: "phrase-spoken"; readonly text: string }
   | { readonly type: "nothing-to-say" }
   | { readonly type: "alarm-requested" };
 

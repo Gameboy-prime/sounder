@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implement the pure TypeScript engine in `src/engine/`: config, effective timing, codec, classifier, adaptive, keyer and scan, with example-based and property-based tests next to each module. No module uses React, the DOM, browser APIs, randomness or clocks. Tasks 1 to 13 built the first version. Tasks 14 to 22 come from code review: they wire adaptation into behaviour, correct the adaptive algorithm and the keyer's space and bounce handling, and add Properties 11 to 14.
+Implement the pure TypeScript engine in `src/engine/`: config, effective timing, codec, classifier, adaptive, keyer and scan, with example-based and property-based tests next to each module. No module uses React, the DOM, browser APIs, randomness or clocks. Tasks 1 to 13 built the first version. Tasks 14 to 22 come from code review: they wire adaptation into behaviour, correct the adaptive algorithm and the keyer's space and bounce handling, and add Properties 11 to 14. Tasks 23 to 26 add Farnsworth spacing (the pause floor, Property 15) from hands-on review.
 
 ## Tasks
 
@@ -169,11 +169,61 @@ Implement the pure TypeScript engine in `src/engine/`: config, effective timing,
 - [x] 22. Checkpoint: review fixes
   - `npm run check` passes (typecheck, lint, tests), and all fourteen properties pass on repeated runs with fresh seeds.
 
+### Follow-up: Farnsworth spacing
+
+From hands-on review: with quick 120 ms dots and about a second between letters, every letter got a space, because the word pause scaled down to 9 × 120 ms = 1.08 s. Adaptation keeps reading presses at the operator's speed, but the long hold, letter pause and word pause never drop below their configured values.
+
+- [x] 23. Pause floor in the engine
+  - [x] 23.1 Apply the floor in `effectiveTiming` (`src/engine/effective-timing.ts`)
+    - When calibrated, compute `longHoldThresholdMs`, `letterPauseMs` and `wordPauseMs` from `Math.max(adaptive.unitEstimate, config.unitMs)`; `unitMs` stays `unitEstimate` and `dotDashThresholdMs` stays `adaptive.threshold`. The uncalibrated and null paths are unchanged.
+    - Rewrite the module and function JSDoc, which now say every unit-based timing scales with the learned unit, to describe Farnsworth spacing. Correct any JSDoc in `src/engine/types.ts` and `src/engine/index.ts` that says the same.
+    - _Requirements: 4.14, 11.3_
+  - [x] 23.2 Write `src/engine/effective-timing.test.ts`
+    - Null and uncalibrated states return config timings; calibrated faster than configured (estimate 120 ms, unit 240 ms, threshold 208 ms) gives unit 120 ms, threshold 208 ms, long hold 1680 ms, letter pause 960 ms, word pause 2160 ms; calibrated slower (estimate 480 ms) gives 3360, 1920 and 4320 ms; word pause null stays null; minimum press never changes.
+    - _Requirements: 4.14, 11.2, 11.3, 11.4_
+  - [x] 23.3 Property 15 (pause floor) in `src/engine/effective-timing.property.test.ts`
+    - **Property 15: Pause floor (Farnsworth spacing)**
+    - Out-of-range configs clamped with `clampTimingConfig`, word pause on and off; adaptive states null, uncalibrated and calibrated, with half the estimates well below the configured unit. Assert each floor, `unitMs === unitEstimate` when calibrated, and threshold below the long hold.
+    - Check that it fails with the floor removed (the old `units × unitMs`), and record the counter-example.
+    - **Validates: Requirements 4.14, 10.18**
+  - [x] 23.4 Update the upper bounds in Property 5 (`src/engine/adaptive.property.test.ts`)
+    - Keep every lower bound in units of `timing.unitMs`. Bound the long hold, letter pause and word pause above by their maximum units × `Math.max(timing.unitMs, config.unitMs)`. Leave every other assertion as it is.
+    - **Property 5: Adaptive bounds**
+    - **Validates: Requirements 4.4**
+  - [x] 23.5 Lengthen the keyed gaps for Property 11 (`src/engine/test-helpers.ts`, `src/engine/keyer.property.test.ts`)
+    - Give `keyText` the `TimingConfig` (or its unit, letter pause units and word pause units) and draw gaps between letters from `max(5 d, 1.25 × letterPauseUnits × unitMs)` to `max(7 d, 0.75 × wordPauseUnits × unitMs)`, gaps between words from at least `max(11.5 d, 1.25 × wordPauseUnits × unitMs)`, and the final tick from the letter band. Gaps inside a letter stay 0.25 d to 1.25 d. Update the `keyText` doc comment with the new bands.
+    - Pass `operatorConfig(op)` from the Property 11 and Property 12 callers. Do not change their assertions.
+    - Re-check that Property 11 still fails when `effectiveTiming` ignores the adaptive state.
+    - **Property 11: Adaptation end to end**
+    - **Validates: Requirements 4.13**
+  - [x] 23.6 Farnsworth regression example in `src/engine/keyer.test.ts`
+    - The reported case: default keyboard config (unit 240 ms), adaptation on, a warm-up of at least 12 presses with 120 ms dots and 360 ms dashes, then several letters with 1100 ms from the last `up` of one letter to the first `down` of the next. Expect each character and no `space`; then a 2400 ms pause gives exactly one `space`.
+    - Confirm it fails against the old scaling (word pause 1080 ms).
+    - _Requirements: 4.14, 10.17_
+
+- [x] 24. End-to-end helpers
+  - [x] 24.1 Remove the adapted-timing workaround from `tests/e2e/helpers/switch.ts` and its callers
+    - Delete `SAFE_PAUSE`. Update the `PRESS` comment to say the long hold (1680 ms), letter pause (960 ms) and word pause (2160 ms) hold at their configured values however adaptation settles, so `PRESS.letterPause` (1100 ms, 1220 ms after the gap) always commits a letter and never adds a space.
+    - In `keyLetters`, drop the comment that a long run needs a shorter `pauseMs`; keep the `pauseMs` parameter with its `PRESS.letterPause` default.
+    - Replace every `SAFE_PAUSE` argument with the default in `tests/e2e/compose-design.spec.ts`, `tests/e2e/screenshots.spec.ts`, `tests/e2e/compose-a11y.spec.ts` and `tests/e2e/compose-suggestions.spec.ts`, and remove the `SAFE_PAUSE` imports and the header comment in `compose-suggestions.spec.ts` that explains it.
+    - _Requirements: 4.14_
+  - [x] 24.2 Switch-only regression in `tests/e2e/compose-spacing.spec.ts`
+    - `openApp`, `wake`, then `keyLetters(page, "HELLOTHERE", 980)` (1100 ms from each letter's last `up`; adaptation calibrates during the first O, so the old scaling would add a space after every later letter). Read the raw `textContent()` of `message-text` and expect exactly "Hellothere", since `toHaveText` normalises whitespace. Space keydown and keyup only.
+    - Confirm it fails against the old scaling.
+    - _Requirements: 4.14_
+
+- [x] 25. Checkpoint: Farnsworth spacing
+  - Run `npm run check`, then `npm run test:e2e` for `compose-spacing`, `compose-suggestions`, `compose-a11y`, `compose-design` and the rest of `tests/e2e/`. All fifteen engine properties pass. Ensure all tests pass, ask the user if questions arise.
+
+- [x] 26. Build log
+  - Append one row to the end of `docs/build-log.md` for the Farnsworth follow-up: what changed and any counter-example from 23.3 or 23.6.
+  - _Requirements: 10.17_
+
 ## Notes
 
 - All property-based test tasks are required.
 - The engine is imported only through `src/engine/index.ts`. `test-helpers.ts` is imported only by tests.
-- No code outside `src/engine/` is changed by this spec.
+- No code outside `src/engine/` is changed by this spec, except tasks 24.1 and 24.2 (`tests/e2e/`) and task 26 (`docs/build-log.md`).
 
 ## Task Dependency Graph
 
@@ -199,7 +249,12 @@ Implement the pure TypeScript engine in `src/engine/`: config, effective timing,
     { "id": 16, "tasks": ["16.4", "18", "19", "20.1"] },
     { "id": 17, "tasks": ["20.2", "20.3", "20.4", "20.5"] },
     { "id": 18, "tasks": ["21"] },
-    { "id": 19, "tasks": ["22"] }
+    { "id": 19, "tasks": ["22"] },
+    { "id": 20, "tasks": ["23.1"] },
+    { "id": 21, "tasks": ["23.2", "23.3", "23.4", "23.5", "23.6", "24.1"] },
+    { "id": 22, "tasks": ["24.2"] },
+    { "id": 23, "tasks": ["25"] },
+    { "id": 24, "tasks": ["26"] }
   ]
 }
 ```

@@ -9,7 +9,7 @@
 
 import * as fc from "fast-check";
 import { encode } from "./codec.js";
-import type { Element, KeyerEvent } from "./types.js";
+import type { Element, KeyerEvent, TimingConfig } from "./types.js";
 
 export interface Operator {
   /** The operator's dot length in ms. */
@@ -115,16 +115,40 @@ export function warmUpEvents(
 
 /**
  * Key `text` (normalised: single spaces, no leading or trailing space) in the
- * operator's own rhythm. Gaps are scaled to the operator's dot length d, and
- * sit inside the timing-tolerance bands for any unit estimate within 15
- * percent of d:
- *   inside a letter   0.25 d to 1.25 d       (letter pause is at least 3.4 d)
- *   between letters   5 d to 7 d             (4.6 d < gap < 7.65 d)
- *   between words     11.5 d to 14.5 d       (word pause is at most 10.35 d)
- * A final tick, 5 d to 7 d after the last press, commits the last letter
- * without adding a space.
+ * operator's own rhythm, against `config` (the configured timings the keyer
+ * runs with). Gaps are scaled to the operator's dot length d and lengthened to
+ * the tolerance band of the configured pause wherever the pause floor
+ * (Farnsworth spacing, Requirement 4.14) holds that pause at its configured
+ * value. With u = config.unitMs, L = letterPauseUnits and W = wordPauseUnits:
+ *   inside a letter   0.25 d to 1.25 d
+ *   between letters   max(5 d, 1.25 L u) to max(7 d, 0.75 W u)
+ *   between words     max(11.5 d, 1.25 W u) to that plus 3 d
+ * For any unit estimate within 15 percent of d, the letter pause in force is
+ * 4 × max(estimate, u) and so on, so these bands sit inside the timing
+ * tolerance bands of the pauses in force. A final tick, drawn from the letter
+ * band after the last press, commits the last letter without adding a space.
+ * With word pause off, the letter band's upper end is max(7 d, lower end) and
+ * word gaps start at 11.5 d.
  */
-export function keyText(text: string, op: Operator, cursor: Cursor): KeyerEvent[] {
+export function keyText(
+  text: string,
+  op: Operator,
+  cursor: Cursor,
+  config: TimingConfig,
+): KeyerEvent[] {
+  const u = config.unitMs;
+  const letterLow = Math.max(5 * op.d, 1.25 * config.letterPauseUnits * u);
+  const letterHigh =
+    config.wordPauseUnits !== null
+      ? Math.max(7 * op.d, 0.75 * config.wordPauseUnits * u)
+      : Math.max(7 * op.d, letterLow);
+  const wordLow =
+    config.wordPauseUnits !== null
+      ? Math.max(11.5 * op.d, 1.25 * config.wordPauseUnits * u)
+      : 11.5 * op.d;
+  const letterGap = (): number => letterLow + (letterHigh - letterLow) * cursor.unit();
+  const wordGap = (): number => wordLow + 3 * op.d * cursor.unit();
+
   const events: KeyerEvent[] = [];
   let t = 0;
   const words = text.split(" ");
@@ -139,10 +163,10 @@ export function keyText(text: string, op: Operator, cursor: Cursor): KeyerEvent[
           t += op.d * (0.25 + cursor.unit());
         }
       });
-      if (charIndex < word.length - 1) t += op.d * (5 + 2 * cursor.unit());
+      if (charIndex < word.length - 1) t += letterGap();
     });
-    if (wordIndex < words.length - 1) t += op.d * (11.5 + 3 * cursor.unit());
+    if (wordIndex < words.length - 1) t += wordGap();
   });
-  events.push({ type: "tick", timestamp: t + op.d * (5 + 2 * cursor.unit()) });
+  events.push({ type: "tick", timestamp: t + letterGap() });
   return events;
 }

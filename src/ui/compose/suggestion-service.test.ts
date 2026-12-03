@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { computeSuggestions } from "../../compose";
+import { BLOCKLIST } from "../../data";
 import { createVocabularyStore } from "../../state";
 import { createSuggestionService, WORD_INDEX_STEP } from "./suggestion-service";
 import { createFakeScheduler, memoryStorage } from "./test-helpers";
@@ -124,5 +125,56 @@ describe("suggestion service", () => {
     service.clearLearned();
     expect(service.compute("Ne")).toEqual([]);
     expect(engine).toHaveBeenCalledTimes(3);
+  });
+});
+
+// Follow-up (item 5): the Blocklist filters only the bundled word list. A word the operator
+// has spoken is theirs and is offered like any other learned word (Requirements 9.5 and 9.8).
+describe("suggestion service with the real blocklist", () => {
+  const word = BLOCKLIST.find((w) => /^[a-z']+$/.test(w) && w.length >= 4) as string;
+  const prefix = word.slice(0, 2);
+
+  function realSetup() {
+    const scheduler = createFakeScheduler();
+    const vocabulary = createVocabularyStore(memoryStorage());
+    const service = createSuggestionService({
+      vocabulary,
+      builtInShorthand: [],
+      blocklist: BLOCKLIST,
+      // The word-list text contains the Blocklist word; the index must drop it.
+      loadWordList: () => Promise.resolve([word, "zebra"].join("\n")),
+      scheduler,
+    });
+    return { scheduler, service };
+  }
+
+  async function ready(setup: ReturnType<typeof realSetup>) {
+    setup.service.load();
+    await flush();
+    for (let i = 0; i < 5 && setup.service.status() !== "ready"; i++) setup.scheduler.runFrame();
+    expect(setup.service.status()).toBe("ready");
+  }
+
+  it("picks a Blocklist entry of Word_Characters", () => {
+    expect(word).toMatch(/^[a-z']+$/);
+    expect(BLOCKLIST).toContain(word);
+  });
+
+  it("does not offer a Blocklist word that is only in the word list", async () => {
+    const setup = realSetup();
+    await ready(setup);
+    const message = prefix[0]?.toUpperCase() + prefix.slice(1);
+    expect(setup.service.compute(message).map((s) => s.text)).not.toContain(word);
+    expect(setup.service.compute(message)).toEqual([]);
+    // The index itself is live: an allowed list word is offered.
+    expect(setup.service.compute("Ze").map((s) => s.text)).toEqual(["zebra"]);
+  });
+
+  it("offers a Blocklist word once the operator has spoken it", async () => {
+    const setup = realSetup();
+    await ready(setup);
+    setup.service.learn(`I said ${word} today.`);
+    const message = prefix[0]?.toUpperCase() + prefix.slice(1);
+    expect(setup.service.compute(message).map((s) => s.text)).toContain(word);
   });
 });

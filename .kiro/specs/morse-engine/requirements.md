@@ -107,7 +107,7 @@ Each requirement names the engine invariant from `morse-engine.md` it codifies. 
 1. THE Adaptive module SHALL hold no per-source state of its own; THE caller SHALL keep one `AdaptiveState` per switch source and pass the matching one in.
 2. WHEN a press classified as `dot` or `dash` is added, THE Adaptive module SHALL append its duration to the window and keep only the 20 most recent durations. Presses classified as `ignored` or `long-hold` SHALL NOT enter the window.
 3. **[Invariant 4: Convergence]** FOR ALL operators with dot length `d` and dash length `D ≥ 2.2 d`, press jitter up to 15 percent, and any starting unit in [60, 1200] ms whose long hold exceeds `1.15 D`, WHEN the window holds at least 12 presses with at least 3 dots and 3 dashes, THE Adaptive module SHALL be calibrated AND its dot/dash threshold SHALL lie strictly between the operator's longest dot (`1.15 d`) and shortest dash (`0.85 D`).
-4. **[Invariant 5: Bounds]** FOR ALL press histories and FOR ALL clamped `TimingConfig` values, THE Adaptive module SHALL keep the estimated unit in [60, 1200] ms, AND every effective timing SHALL stay within its configured range in units of the effective unit.
+4. **[Invariant 5: Bounds]** FOR ALL press histories and FOR ALL clamped `TimingConfig` values, THE Adaptive module SHALL keep the estimated unit in [60, 1200] ms, AND every effective timing SHALL stay within its configured range in units of the effective unit, except that the long hold, letter pause and word pause, which may be held at their configured values by the pause floor (Requirement 4.14), SHALL stay within their configured ranges in units of the larger of the effective unit and the configured unit.
 5. WHEN adaptation is disabled, THE Adaptive module SHALL return the state unchanged.
 6. WHEN the state for a source is reset, THE Adaptive module SHALL return an uncalibrated state with an empty window, the configured unit and the configured threshold.
 7. **[Robustness]** WHEN one press of any duration is added to a window that holds at least 5 presses in each cluster and fewer than 20 presses, THE Adaptive module SHALL change the estimated unit by at most 25 percent.
@@ -116,7 +116,8 @@ Each requirement names the engine invariant from `morse-engine.md` it codifies. 
 10. THE Adaptive module SHALL accept the split only when each cluster holds at least 3 presses AND the dash-cluster median is at least 1.6 times the dot-cluster median.
 11. WHEN the split is accepted, THE Adaptive module SHALL set `unitEstimate` to the dot-cluster median, set `threshold` to the geometric mean of the dot-cluster median and the dash-cluster median (bounded to between 1.1 and 3 times the unit), and set `calibrated` to true.
 12. WHEN the split is not accepted, THE Adaptive module SHALL leave `unitEstimate`, `threshold` and `calibrated` unchanged.
-13. **[Adaptation end to end]** FOR ALL operators with dot length `d` in [60, 600] ms, dash length `D` in [2.2 d, 4.5 d] and press jitter up to 15 percent, and any starting unit in [60, 1200] ms such that `1.15 D` is below the long-hold threshold in force at the start, with adaptation on, AFTER a warm-up of at least 12 presses with at least 3 dots and 3 dashes, THE Keyer SHALL decode exactly any further text keyed in that operator's rhythm, with gaps scaled to `d` as in the timing tolerance criterion.
+13. **[Adaptation end to end]** FOR ALL operators with dot length `d` in [60, 600] ms, dash length `D` in [2.2 d, 4.5 d] and press jitter up to 15 percent, and any starting unit in [60, 1200] ms such that `1.15 D` is below the long-hold threshold in force at the start, with adaptation on, AFTER a warm-up of at least 12 presses with at least 3 dots and 3 dashes, THE Keyer SHALL decode exactly any further text keyed in that operator's rhythm, with presses scaled to `d` and gaps inside the timing tolerance bands of the pauses in force (gaps scaled to `d`, lengthened where the pause floor of Requirement 4.14 holds a pause at its configured value).
+14. **[Invariant 11: Pause floor (Farnsworth spacing)]** FOR ALL clamped `TimingConfig` values and FOR ALL `AdaptiveState` values (null, uncalibrated or calibrated), THE effective long hold SHALL be at least `longHoldThresholdUnits × unitMs`, THE effective letter pause SHALL be at least `letterPauseUnits × unitMs`, AND, WHILE word pause is on, THE effective word pause SHALL be at least `wordPauseUnits × unitMs`, using the configured `unitMs`. Adaptation MAY lengthen these three timings for an operator slower than the configured unit AND SHALL NOT shorten them for a faster one. The effective unit and the dot/dash threshold SHALL still follow the estimate in both directions.
 
 ---
 
@@ -215,7 +216,7 @@ Each requirement names the engine invariant from `morse-engine.md` it codifies. 
 
 #### Acceptance Criteria
 
-1. THE test suite SHALL contain `codec.property.test.ts`, `classifier.property.test.ts`, `adaptive.property.test.ts`, `keyer.property.test.ts` and `scan.property.test.ts` next to their modules.
+1. THE test suite SHALL contain `codec.property.test.ts`, `classifier.property.test.ts`, `adaptive.property.test.ts`, `effective-timing.property.test.ts`, `keyer.property.test.ts` and `scan.property.test.ts` next to their modules.
 2. THE property tests SHALL check every generated case and SHALL NOT pass a case by returning early when the behaviour under test did not happen.
 3. **[Property 1]** THE Codec property tests SHALL verify the round trip of Requirement 2.1.
 4. **[Property 2]** THE Codec property tests SHALL verify that all 57 sequences are unique (Requirement 1.3).
@@ -232,6 +233,7 @@ Each requirement names the engine invariant from `morse-engine.md` it codifies. 
 15. **[Property 13]** THE Keyer property tests SHALL verify that every space follows a character (Requirement 5.12), over structured streams containing characters, command codes, unknown sequences, long holds and bounces, and over arbitrary event streams.
 16. **[Property 14]** THE Adaptive property tests SHALL verify estimate robustness (Requirement 4.7).
 17. WHEN a property test finds a counter-example, THE developer SHALL keep it as an example-based regression test.
+18. **[Property 15]** THE effective-timing property tests in `effective-timing.property.test.ts` SHALL verify the pause floor (Requirement 4.14) for any clamped config and any adaptive state, including calibrated states with a unit estimate far below and far above the configured unit.
 
 ---
 
@@ -243,6 +245,6 @@ Each requirement names the engine invariant from `morse-engine.md` it codifies. 
 
 1. THE Engine SHALL export `effectiveTiming(config, adaptive)` returning `unitMs`, `dotDashThresholdMs`, `longHoldThresholdMs`, `letterPauseMs`, `wordPauseMs` (or null) and `minimumPressMs`, all in milliseconds.
 2. WHEN `adaptive` is null or not calibrated, THE effective timings SHALL come from the config: unit `unitMs`, threshold `dotDashThresholdUnits × unitMs`, and each pause and the long hold as its units times `unitMs`.
-3. WHEN `adaptive` is calibrated, THE effective unit SHALL be `adaptive.unitEstimate`, THE dot/dash threshold SHALL be `adaptive.threshold`, AND the long hold, letter pause and word pause SHALL be their configured units times the effective unit.
+3. WHEN `adaptive` is calibrated, THE effective unit SHALL be `adaptive.unitEstimate`, THE dot/dash threshold SHALL be `adaptive.threshold`, AND the long hold, letter pause and word pause SHALL each be their configured units times the larger of `adaptive.unitEstimate` and `config.unitMs` (Farnsworth spacing, Requirement 4.14).
 4. THE effective minimum press SHALL always equal `config.minimumPressMs`, because it filters bounce and does not scale with the operator's speed.
 5. `effectiveTiming` SHALL be a pure function of its arguments.

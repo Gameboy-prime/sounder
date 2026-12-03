@@ -24,6 +24,18 @@ Settled decisions:
 | Vocabulary store | `sounder:v1:vocabulary`, version 1, stored as canonical tuple arrays. Pure reducers handle learning, limits and clearing |
 | New runtime dependencies | None |
 
+### Follow-up after the hands-on review
+
+Three changes came out of the operator's hands-on review. Each is described in the component it touches, marked "Follow-up".
+
+| Item | Change | Where |
+|---|---|---|
+| 2. Shorthand after the word pause | In Next_Word_Mode, the Finished_Word gets its expansion first, then its completions when it is not a Known_Word, then next-word predictions fill the rest. Accepting replaces the Finished_Word and keeps exactly one space | Components 5, 7, 11, 12; Properties 5, 9, 24, 25 |
+| 4. Care vocabulary | anus, rectum, vagina, vulva, genitals and sex join the seven approved Allowlist words; the data is regenerated | Component 9, NOTICE.md additions |
+| 5. The operator's own words | The Blocklist filters only the bundled Word_List, which it already does when the Word_Index is built. Learned words, word pairs and shorthand are no longer filtered | Component 5; Properties 6, 7, 9, 10 |
+
+Changing Property 6 (and the Blocklist filters in the reference models of Properties 7, 9 and 10) for item 5 is a change of behaviour that the user asked for. It is not a weakening of a test: the new properties are at least as strict, because they now state exactly which words must be offered as well as which must not.
+
 ### Research notes
 
 **Word-list licence.** These candidates were checked by reading each licence directly:
@@ -294,6 +306,12 @@ export interface Suggestion {
   readonly trigger?: string;
   /** For expansions: the Expander id. */
   readonly source?: string;
+  /**
+   * Follow-up (item 2): "finished-word" when the suggestion was computed for the Finished_Word
+   * in Next_Word_Mode, so accepting it replaces that word. Absent: the Current_Token is replaced
+   * (Completion_Mode) or the text is appended (next-word).
+   */
+  readonly replaces?: "finished-word";
 }
 
 export const MAX_SUGGESTIONS = 3;
@@ -329,6 +347,20 @@ Algorithm:
    - Look up `pairs.get(first)`. If it is missing or empty, return `[]` (Requirement 3.3).
    - Sort the second words by count descending, then by `index?.rankOf ?? ABSENT_RANK`, then by code-unit order (Requirement 3.2). Filter with `isAllowed`, de-duplicate and take three. No bundled pair data exists (Requirement 3.4).
 4. All completion and next-word texts are lower case because they come from lower-cased sources (Requirement 2.7). Capitals are applied only by the Composer.
+
+**Follow-up: Next_Word_Mode with a Finished_Word (Requirement 19).** Step 3 becomes:
+
+1. `raw = previousRaw(message)`. If `endsSentence(raw)`, return `[]` (Requirement 1.6).
+2. `finished = WORD_TOKEN.test(raw) ? raw : null` (the Finished_Word; Requirement 19.5). A new helper `finishedWord(message): string | null` in `tokens.ts` returns this.
+3. If `finished` is not null:
+   - Expansions: call each Expander with `{ message, token: finished }` and keep non-empty candidates as `{ kind: "expansion", text, trigger: finished, source: id, replaces: "finished-word" }` (Requirement 19.1).
+   - `known = index?.rankOf(f) !== undefined || (learned.get(f) ?? 0) > 0`, with `f = finished.toLowerCase()`. If not `known`, run the existing `completions(input, finished, expansions.length)` and mark each result `replaces: "finished-word"` (Requirements 19.2 and 19.3). Ranking is unchanged.
+4. Next words: as before, from `pairs.get(normaliseWord(raw))`, sorted by count, rank and code units (Requirement 19.4).
+5. `finalise([...expansions, ...finishedCompletions, ...nextWords])`: de-duplicate case-insensitively keeping the first, take three (Requirement 19.8).
+
+So "Wtr " gives `[{ expansion "water", trigger "Wtr", replaces "finished-word" }, …next words after "wtr"]`. "Nu " (not a Known_Word) gives the completions of "nu" first. "Need " (a Known_Word) gives next words only, exactly as before. Before the Word_Index loads, `known` uses learned words only, so an unlearned list word such as "nee" would offer completions; that matches Requirement 2.6.
+
+**Follow-up: the Blocklist filters only the bundled Word_List (Requirement 9.5 and 9.8).** The Word_Index builder already drops Blocklist words, so no list word can reach the engine. `finalise` stops calling `isAllowed`, and expansions, learned completions and next words are not filtered. The `listMatches` loop keeps its `isAllowed` check as a guard on the index (it is a no-op on a correctly built index), so `SuggestInput.blocklist` and `isAllowed` stay in the API. Learned words are already stored whatever they are, so the change takes effect for words the operator has spoken before.
 
 **Why the candidate pool is enough.** In the final top three, an unlearned list word competes only on rank. It can be displaced by learned words, by an expansion with the same text, or by the token itself. So the `limit` above always fetches at least the first three unlearned words that survive filtering. The model-based property (Property 5) and the determinism property (Property 3) both check this indirectly. Property 11 checks it directly against a brute-force ranker.
 
@@ -381,11 +413,37 @@ export function acceptText(message: string, text: string): string {
 `composerReduce` handles `accept-suggestion` with `withMessage(state, acceptText(state.message, input.text))`. It emits no events and does not touch the log or tape.
 
 - In Next_Word_Mode, `currentToken` is `""`, so `head` is the whole message, which already ends with one space. Only the text and one space are appended (Requirement 5.4).
-- `head` is unchanged by `sentenceCase`, because the message was already in Sentence_Case and `sentenceCase` decides each character only from the characters before it. So every character before the token survives (Requirements 5.2 and 16.1).
+- `head` is unchanged by `sentenceCase`, because the message was already in Sentence_Case and `head` is empty or ends with a space. `sentenceCase` decides each letter from the characters before it, plus (for the pronoun I) the rest of the letter's own word, and never looks past a space. So every character before the token survives (Requirements 5.2 and 16.1). The compose-screen design states this as Property 21.
 - `clean` has no leading space and no double spaces. `head` ends with a space or is empty. So the result keeps the no-leading-space and no-double-space invariants (Requirement 5.6).
 - On an empty message, the result is `sentenceCase(text + " ")`. The reducer stays total, even though the engine never offers suggestions for an empty message.
 
 Existing inputs are untouched (Requirement 15.3). A word pause or a `cmd:space` after "ty" still calls `appendSpace` and never expands it (Requirement 4.7).
+
+**Follow-up: accepting a Finished_Word_Suggestion (Requirement 19.6).** The token ends with a space, so `currentToken` is `""` and the old rule would append. The input and the helper gain an optional target:
+
+```ts
+export type AcceptSuggestion = {
+  readonly type: "accept-suggestion";
+  readonly text: string;
+  readonly timestamp: number;
+  /** Absent: replace the Current_Token. "finished-word": replace the Finished_Word and its trailing space. */
+  readonly replaces?: "finished-word";
+};
+
+export function acceptText(message: string, text: string, replaces?: "finished-word"): string {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (clean === "") return message;
+  const finished = replaces === "finished-word" ? finishedWord(message) : null;
+  const cut = finished === null ? currentToken(message).length : finished.length + 1; // word plus its space
+  const head = message.slice(0, message.length - cut);
+  return sentenceCase(head + clean + " ");
+}
+```
+
+- "Wtr " with `("water", "finished-word")`: `head = ""`, result "Water ". "I need wtr ": `head = "I need "`, result "I need water ". Exactly one space, because the old trailing space is cut together with the word.
+- If `replaces` is "finished-word" but the message has no Finished_Word (it was edited, or the reducer gets an arbitrary input), the rule falls back to the Current_Token rule. The reducer stays total, and the controller's stale check prevents this case in practice.
+- The head argument of Component 7 still holds: `head` ends with a space or is empty and is a prefix of a Sentence_Case message, so every character before the Finished_Word survives and the invariants hold (Requirement 19.7).
+- `composerReduce` passes `input.replaces` through. Calls without `replaces` behave exactly as before, so Properties 1 to 3 are unchanged.
 
 ### 8. Vocabulary store (`src/state/vocabulary.ts`, `src/state/vocabulary-store.ts`)
 
@@ -482,6 +540,14 @@ It writes `src/data/word-list.ts` and `src/data/blocklist.ts`. Processing steps:
 
 `tools/` is never imported by `src/`. The generator writes files with Node's `fs` rather than shell redirection. After running it, the implementer runs `npm run check` so the save hooks' checks still happen.
 
+**Follow-up: care vocabulary (Requirements 9.9 to 9.11).** `tools/word-list/allowlist.txt` gains anus, rectum, vagina, vulva, genitals and sex, so it holds thirteen words. As built (task 9.3), the generator never writes files: `--print word-list` and `--print blocklist` print the expected contents, and check mode compares them byte for byte with the committed files. Regenerating means:
+
+- update the allowlist and the allowlist comment in `BLOCKLIST_HEADER` in `build-word-list.mjs`;
+- write `src/data/blocklist.ts` and the changed lines of `src/data/word-list.ts` with the file tools from the `--print` output (the newly allowed words are inserted at their frequency positions; nothing else moves);
+- run `npm run data:word-list` until it reports both files match, and `--stats` for the new counts.
+
+The Word_List grows by the number of the six words present in the fiction list, and the Blocklist shrinks by the number present in LDNOOBW's single-word entries. Both counts are recorded in NOTICE.md, `tools/word-list/README.md` and the build log. The Word_List stays inside 8,000 to 12,000.
+
 ### 10. Suggestion_Service (`src/ui/compose/suggestion-service.ts`)
 
 ```ts
@@ -558,6 +624,11 @@ export interface ComposeSnapshot {
 - **Clearing.** `clearLearnedWords` calls `deps.suggestions?.clearLearned()`, sets `notice = "learned-cleared"` and announces "Learned words cleared". The notice clears on the next `down`, as `nothingToSay` does (Requirement 7.5).
 - **Menu with suggestions.** `items` becomes `let items`. `openMenu()` rebuilds it as `buildMenuItems([...deps.menuRegistry, ...suggestionMenuItems(snapshot.suggestions)])`. The list therefore stays frozen while the menu is open (Requirement 13.5), and `scan = { listLength: items.length, index: 0 }`. Because suggestion items have orders 1 to 3, index 0 is the first suggestion when there is one, and Space when there is none (Requirements 13.2 and 13.3). Wrap-around comes from `scanReduce` (Requirement 13.8). `closeMenu()` and `leaveConfirmation()` keep using the frozen `items`.
 - **Load start.** `start()` calls `deps.suggestions?.load()` and subscribes to the service, emitting on change. `start()` runs from `useEffect`, after the Compose screen's first render (Requirement 10.1).
+- **Follow-up: Finished_Word suggestions (Requirement 19.6 and 19.10).** The `replaces` field travels with the suggestion end to end:
+  - `SuggestionView` (`src/ui/compose/suggestion-view.ts`) gains `replaces?: "finished-word"`. `suggestionViews` computes `after = acceptText(message, s.text, s.replaces)` and takes `display` from the part of `after` past the replaced head (for a finished word, the head is `message` minus the Finished_Word and its space). The label is then "wtr → Water" as for any expansion.
+  - `suggestionMenuItems` passes `{ kind, text, replaces }` to `acceptSuggestion`, and the `ComposeControllerActions.acceptSuggestion` parameter type gains `replaces?`.
+  - The stale check in `acceptSuggestion` also compares `replaces`, and the applied input is `{ type: "accept-suggestion", text, replaces, timestamp: clock.now() }`.
+  - `ActionMenu.tsx` and `SuggestionStrip.tsx` are unchanged; they render the labels they are given.
 
 ### 12. Menu_Item_Registry (`src/ui/compose/menu-registry.ts`)
 
@@ -707,6 +778,7 @@ The "Data files" section replaces its placeholder with two entries:
 - **Word list.** Source URL `https://github.com/orgtre/google-books-ngram-frequency` (file `ngrams/1grams_english-fiction.csv`, commit `e20471c15a758be3362b16d07870b34df4f7ccc3`). Upstream: Google Books Ngram Corpus v3 (20200217). Licence CC BY 3.0 Unported (`https://creativecommons.org/licenses/by/3.0/`). Processing: lower-cased, restricted to `[a-z']`, de-duplicated, Blocklist words removed, frequency order kept.
 - **Blocklist.** Source URL `https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words` (file `en`, commit `5faf2ba42d7b1c0977169ec3611df25a3c08eb13`). © 2012–2020 Shutterstock, Inc. Licence CC BY 4.0 (`https://creativecommons.org/licenses/by/4.0/`). Processing: single-word entries only, lower-cased, minus the repository's allowlist (`tools/word-list/allowlist.txt`: butt, escort, nipple, nipples, penis, suck, sucks). Used only to hide words from suggestions; the operator can still key and speak any word.
 - **Allowlist and built-in shorthand.** Written for this repository, MIT.
+- **Follow-up.** The Blocklist entry lists all thirteen Allowlist words and says why: they are care and body words an operator may need with a carer or clinician, and the original seven were approved by the maintainer while the six added (anus, genitals, rectum, sex, vagina, vulva) came from the hands-on review. It also says that the Blocklist filters only the bundled Word_List and never the operator's own spoken words. The word and entry counts are updated.
 
 ### Snapshot additions
 
@@ -769,22 +841,26 @@ For any Message and any data:
 
 - if the Message is empty, the list is empty;
 - in Completion_Mode, every kind is `completion` or `expansion`;
-- in Next_Word_Mode, every kind is `next-word`;
+- in Next_Word_Mode, every kind is `next-word`, or `expansion` or `completion` with `replaces: "finished-word"` (follow-up, Requirement 19);
+- only Next_Word_Mode Suggestions carry `replaces`;
 - if the Previous_Word ends with ".", "?" or "!" (optionally followed by closing quotes or brackets), the list is empty, even when Word_Pairs hold entries for the normalised word.
 
-**Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.6**
+**Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.6, 19.5**
 
-### Property 6: List shape and the Blocklist
+### Property 6: List shape, and the Blocklist filters only the bundled list
+
+*Amended in the follow-up (item 5), at the user's request.* The first version said that no Suggestion contains a Blocklist word. The new version says which words must be withheld and which must still be offered, so it is a change of behaviour, not a weakening.
 
 For any Message, Word_Index, Learned_Vocabulary, Word_Pairs, Operator_Shorthand and Blocklist, the Suggestion_List:
 
 - has at most three entries;
 - has entries whose texts are pairwise distinct, compared case-insensitively;
-- contains no Suggestion that has a Blocklist word among its words.
+- contains no `completion` that is a Blocklist word with no Learned_Vocabulary count;
+- equals the list computed with the same input but a Word_Index built with that Blocklist and an empty `blocklist` field, so that learned words, pairs and expansions are offered whether or not they are on the Blocklist.
 
-The generators deliberately put Blocklist words into the learned words, the pairs and the shorthand expansions.
+The generators deliberately put Blocklist words into the Word_List, the learned words, the pairs and the shorthand expansions.
 
-**Validates: Requirements 1.7, 1.8, 9.5, 16.6**
+**Validates: Requirements 1.7, 1.8, 9.5, 9.8, 16.6**
 
 ### Property 7: Completion ranking matches a brute-force model
 
@@ -795,7 +871,7 @@ For any filtered Word_List (generated, up to 300 words), any Learned_Vocabulary 
 - sorts by the stated score with exact rational comparison, then rank, then code units;
 - removes texts equal to an expansion, de-duplicates and takes the first three minus the expansions already present.
 
-When the index is `null`, every completion is a learned word.
+When the index is `null`, every completion is a learned word. *Follow-up (item 5):* the reference no longer drops Blocklist words from learned words or expansions; list words are already absent from the index.
 
 **Validates: Requirements 2.1, 2.3, 2.5, 2.6**
 
@@ -813,9 +889,9 @@ For any candidate, raising its count never moves it after a candidate it was bef
 
 ### Property 9: Next-word suggestions come from the operator's pairs, in order
 
-For any Word_Pairs, any Word_Index or none, and any Next_Word_Mode Message whose Previous_Word does not end a sentence, the Suggestion_List equals the first three of `pairs.get(normaliseWord(previousWord))`, filtered by the Blocklist and sorted by count descending, then Word_List rank, then code units. With no matching pair, which includes empty Word_Pairs over any index, the list is empty.
+For any Word_Pairs, any Word_Index or none, and any Next_Word_Mode Message whose Previous_Word does not end a sentence, the `next-word` Suggestions in the list, in order, equal the second words of `pairs.get(normaliseWord(previousWord))` sorted by count descending, then Word_List rank, then code units, minus texts already offered as Finished_Word_Suggestions, cut to the slots those leave. With no matching pair, which includes empty Word_Pairs over any index, there are no `next-word` Suggestions. *Follow-up:* the Blocklist no longer filters pairs (item 5), and the list may start with Finished_Word_Suggestions (item 2, Property 25).
 
-**Validates: Requirements 3.1, 3.2, 3.3, 3.4**
+**Validates: Requirements 3.1, 3.2, 3.3, 3.4, 9.8, 19.4**
 
 ### Property 10: Expansions come first, in Expander order
 
@@ -824,7 +900,7 @@ For any ordered list of Expanders (fakes with arbitrary outputs) and any Complet
 - come before every completion;
 - appear in the order of their Expanders, then in each Expander's own order.
 
-When the token is a Shorthand_Dictionary key, the first Suggestion is that expansion, and no completion with the same text (case-insensitive) is present.
+When the token is a Shorthand_Dictionary key, the first Suggestion is that expansion, and no completion with the same text (case-insensitive) is present. *Follow-up (item 5):* expansion texts are no longer filtered by the Blocklist, so the expected order includes every non-empty, distinct expansion.
 
 **Validates: Requirements 4.2, 4.4, 4.5, 4.6**
 
@@ -947,6 +1023,32 @@ For any row width ≥ 0, gap ≥ 0 and list of pill widths (0 to 3, each > 0), `
 
 **Validates: Requirements 12.4**
 
+### Property 24: Accepting a Finished_Word_Suggestion replaces only the Finished_Word (follow-up)
+
+For any Message `m` in Sentence_Case that satisfies the Composer invariants and ends with a Finished_Word `f` and one space, and any non-empty Suggestion text `s` of Word_Characters and single spaces, let `head = m.slice(0, m.length − f.length − 1)` and `r = acceptText(m, s, "finished-word")`. Then:
+
+- `r` starts with `head`;
+- `r` equals `sentenceCase(head + s + " ")`, so it ends with exactly one space;
+- `r` satisfies the Composer invariants;
+- `composerReduce` with `{ type: "accept-suggestion", text: s, replaces: "finished-word" }` gives message `r`, no events, and the log and tape unchanged.
+
+For a Message with no Finished_Word, `acceptText(m, s, "finished-word")` equals `acceptText(m, s)`.
+
+**Validates: Requirements 19.6, 19.7, 16.10**
+
+### Property 25: Next_Word_Mode order: expansions, unknown-word completions, then next words (follow-up)
+
+For any Next_Word_Mode Message whose Previous_Word does not end a sentence, any Word_Index or none, Learned_Vocabulary, Word_Pairs and Expanders, `computeSuggestions` equals a reference that:
+
+1. takes `f`, the Finished_Word, or none when the Previous_Word has a non-Word_Character;
+2. if `f` exists, lists the expansions for token `f` in Expander order, then, when `f.toLowerCase()` is not a Known_Word, the completions that `computeSuggestions` gives for the Message `m.trimEnd()` (Completion_Mode on the same token), all marked `replaces: "finished-word"`;
+3. appends the next words of Property 9's sort;
+4. de-duplicates case-insensitively keeping the first and takes three.
+
+In particular, when `f.toLowerCase()` is a Shorthand_Dictionary key, the first Suggestion is its expansion with `replaces: "finished-word"`; and when `f` is a Known_Word with no expansion, the list holds only `next-word` Suggestions.
+
+**Validates: Requirements 19.1, 19.2, 19.3, 19.4, 19.5, 19.8, 16.11**
+
 ## Error Handling
 
 | Situation | Behaviour | Requirement |
@@ -958,7 +1060,8 @@ For any row width ≥ 0, gap ≥ 0 and list of pill widths (0 to 3, each > 0), `
 | `addShorthand` gets a bad entry | Returns `{ ok: false, error }` naming the rule broken. The state is unchanged | 8.6 |
 | Accepting a suggestion that is no longer current | The message is unchanged. The announcement says "That suggestion no longer fits. Menu closed." The menu closes | 5.7 |
 | Accept with empty or whitespace text | `acceptText` returns the message unchanged | 5.6 |
-| Blocklist word keyed by the operator | Keyed, displayed, spoken and logged as normal. It is learned, but never offered as a suggestion | 9.5, 9.6 |
+| Blocklist word keyed by the operator | Keyed, displayed, spoken and logged as normal. It is learned and, once spoken, offered like any other learned word (follow-up, item 5). It is never offered from the bundled Word_List | 9.5, 9.6, 9.8 |
+| Finished_Word suggestion accepted after the message changed | The stale check compares kind, text and `replaces`; a mismatch leaves the message unchanged with the stale announcement. In the reducer, a "finished-word" accept on a message with no Finished_Word falls back to the Current_Token rule | 5.7, 19.6 |
 | Index still loading | Learned and shorthand suggestions only. The service reports `loading`, with no notice, because loading is quick and invisible | 2.6 |
 | Very long operator expansion that does not fit in the strip | That pill and the ones after it are hidden in the strip. The menu still lists them in full | 12.4 |
 
@@ -977,8 +1080,8 @@ Property-based testing applies to the pure layers: tokens, index, ranking, expan
 
 | File | Properties |
 |---|---|
-| `src/compose/composer-accept.property.test.ts` | 1, 2, 3 |
-| `src/compose/suggest/suggest.property.test.ts` | 4, 5, 6, 7, 9, 10, 12, 17 (engine half) |
+| `src/compose/composer-accept.property.test.ts` | 1, 2, 3, 24 (follow-up) |
+| `src/compose/suggest/suggest.property.test.ts` | 4, 5, 6, 7, 9, 10, 12, 25 (follow-up) |
 | `src/compose/suggest/rank.property.test.ts` | 8 |
 | `src/compose/suggest/expander.property.test.ts` | 11 |
 | `src/compose/suggest/word-index.property.test.ts` | 13 |
@@ -1077,6 +1180,16 @@ Shared generators go in `src/compose/suggest/test-helpers.ts`:
   - the last item's bottom ≤ the controls' top;
   - the menu's `scrollHeight <= clientHeight`;
   - the key height ≥ 640/3 − 1 (Requirement 13.7).
+- **Follow-up: WTR, word pause, then "Water "** (Requirements 17.10 and 19). Key "WTR" with the default letter-pause wait, then let the controlled clock run with the switch up until at least the full configured word pause (9 units × 240 ms = 2,160 ms, plus a margin) has passed since the last release. The Farnsworth floor in the morse-engine follow-up guarantees that the effective word pause is never shorter than that, so no `SAFE_PAUSE` is needed. Check that `textContent` reads "Wtr ", the first pill is the shorthand form, then long hold, check the highlighted label "wtr → Water", hold, and check that `textContent` is exactly "Water " and the menu is closed.
+
+**Follow-up example tests.**
+
+- `composer.test.ts`: "Wtr " accept ("water", "finished-word") gives "Water "; "I need wtr " gives "I need water "; a "finished-word" accept on "Wtr" (no trailing space) behaves like a token accept.
+- `src/compose/suggest/suggest.test.ts` (new example file): "Wtr " with the built-in shorthand offers the expansion first, marked `replaces: "finished-word"`; "Need " (a Known_Word) offers next words only; "Nu " with "nurse" learned offers "nurse" first; a learned Blocklist word is offered for its prefix, and a Blocklist word only in the Word_List is not.
+- `suggestion-view.test.ts` (new): a finished-word expansion on "Wtr " is labelled "wtr → Water" and spoken "wtr, shorthand for Water".
+- `compose-controller.test.ts`: accepting a finished-word suggestion through the menu gives "Water "; a stale finished-word accept (the message changed) leaves the message alone.
+- `src/data/word-list.test.ts`: the Allowlist is exactly the thirteen words; none is in `BLOCKLIST`; each of the six new words that the source list contains appears in the Word_List.
+- `src/data/notice.test.ts`: NOTICE.md names each Allowlist word and the reason ("carer" or "clinician").
 
 **`compose-a11y.spec.ts`** gets an added test: axe with suggestions shown ("TH" keyed) and with the menu open over suggestion items (Requirement 17.6). The existing "menu closed" test already keys "HI", so it now also covers a strip with pills.
 
@@ -1119,5 +1232,5 @@ This is recorded here as a deliberate, requirement-driven change, so the update 
 ### Points for the requirements owner
 
 - **Menu density at 360 × 640.** Nine items fit only with the dense layout in Component 14 (18 px bold labels, title visually hidden). If the Playwright fit test shows that this is still too tight, meeting Requirement 13.7 needs fewer items. The proposed requirements change is a "Clear…" sub-list.
-- **Blocklist allowlist.** The seven allowlisted care and body words are a product choice. They make these words suggestible, which Requirement 9.5 then measures against the final Blocklist.
-- **Learned Blocklist words.** These are stored, because learning records what was spoken, but never suggested. That matches the stricter reading in the requirements. If the operator should see their own words, the change is one line in `isAllowed`'s callers.
+- **Blocklist allowlist.** The thirteen allowlisted care and body words are a product choice. The original seven were approved in the hands-on review, which added six more. They make these words suggestible from the Word_List.
+- **Learned Blocklist words.** Resolved in the follow-up (item 5): a word the operator has spoken is suggested even if it is on the Blocklist. The Blocklist filters only the bundled Word_List.

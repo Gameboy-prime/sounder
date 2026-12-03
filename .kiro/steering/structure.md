@@ -15,11 +15,12 @@ src/
   state/               Persisted stores: settings, vocabulary, phrases
   data/                Word list, shorthand dictionary, default phrases, lessons
   ui/
-    compose/           Compose screen: tree, tape, hold meter, message, action menu
+    alarm/             Alarm overlay, stop meter and alarm controller
+    compose/           Compose screen: tree, tape, message, suggestions, action menu
     learn/             First-minute guide and lessons
-    phrases/           Quick phrases
+    phrases/           Quick phrases screen: navigator, controller and screen
     settings/          Settings screens
-    shared/            Shared components (scan list, key, dialogs)
+    shared/            Shared components and logic: welcome, header, key, hold meter, scan list, scan gesture, live region, screen hub
     theme.css          Design tokens
   app/                 App shell, screen switching, PWA registration
 tests/

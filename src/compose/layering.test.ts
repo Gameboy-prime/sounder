@@ -111,6 +111,49 @@ describe("layering", () => {
     }
   });
 
+  it("src/engine/alarm-machine.ts imports nothing outside the engine", () => {
+    const specs = imports(read("src/engine/alarm-machine.ts"));
+    for (const spec of specs) {
+      expect(/^\.\/[^/]+$/.test(spec), `alarm-machine.ts imports ${spec}`).toBe(true);
+    }
+  });
+
+  it("src/state/phrases*.ts import nothing from src/ui", () => {
+    const files = production("src/state").filter((f) => /[\\/]phrases[^\\/]*\.ts$/.test(f));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      for (const spec of imports(read(file))) {
+        expect(spec, file).not.toMatch(/\/ui(\/|$)/);
+      }
+    }
+  });
+
+  it("src/ui/alarm and src/ui/phrases do not import src/app", () => {
+    const files = [...production("src/ui/alarm"), ...production("src/ui/phrases")];
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      for (const spec of imports(read(file))) {
+        expect(spec, file).not.toMatch(/(^|\/)app(\/|$)/);
+      }
+    }
+  });
+
+  it("the alarm and phrases modules and the sound files read no clock and set no timer", () => {
+    const files = [
+      ...production("src/engine").filter((f) => /[\\/]alarm-machine[^\\/]*$/.test(f)),
+      ...production("src/state").filter((f) => /[\\/]phrases[^\\/]*$/.test(f)),
+      ...production("src/ui/phrases"),
+      ...production("src/ui/alarm"),
+      "src/speech/sound-service.ts",
+      "src/speech/alarm-sound.ts",
+    ];
+    expect(files).toContain(join("src/engine", "alarm-machine.ts"));
+    for (const file of files) {
+      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(/\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/);
+    }
+  });
+
   it("the action menu component never special-cases suggestions", () => {
     expect(read("src/ui/compose/ActionMenu.tsx")).not.toMatch(/suggestion/i);
   });
@@ -120,6 +163,8 @@ describe("layering", () => {
       [
         "MAX_HISTORY",
         "SUPPORTED_CHARS",
+        "alarmHoldElapsed",
+        "alarmReduce",
         "classify",
         "classifyPress",
         "clampTimingConfig",
@@ -127,6 +172,7 @@ describe("layering", () => {
         "defaultTimingConfig",
         "effectiveTiming",
         "encode",
+        "initialAlarmState",
         "initialKeyerState",
         "keyerReduce",
         "normalise",

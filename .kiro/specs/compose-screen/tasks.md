@@ -356,11 +356,60 @@ Rules that apply to every task:
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 21.11, 21.12_
 
+- [x] 14. Follow-up: pronoun I
+  - Source: hands-on review, Part A item 3. A lone "i" mid-sentence was shown as "i". The pronoun I and I'm, I'll, I've and I'd are now always capitalised (Requirements 1.9 to 1.11, 6.9 to 6.11; design "Sentence_Case and Pronoun_I", Properties 20 and 21).
+  - Every sub-task below appends one row to `docs/build-log.md` when it is done, with the date, what changed and any counter-example, and marks itself done in this file (Requirements 22.1, 22.2). No git commit (Requirement 22.4). Do not weaken or delete any existing test or property (Requirement 21.11).
+
+  - [x] 14.1 Add the Pronoun_I rule to `sentenceCase`
+    - In `src/compose/composer.ts`, extend `sentenceCase` so that, after the sentence-start rule, an "i" at the start of the message or after a character that is not a letter or digit is upper case when the characters after it up to the next Word_Boundary (end of message, or any character that is not a letter, digit or apostrophe) are one of `""`, `"'"`, `"'m"`, `"'l"`, `"'ll"`, `"'v"`, `"'ve"`, `"'d"`; compare characters in lower case so the output depends only on `message.toLowerCase()`
+    - A trailing lone "i" is capitalised; appending a letter or digit re-cases it to lower case through the existing re-application of `sentenceCase`
+    - Update the module header comment, the `sentenceCase` doc comment and the `acceptText` doc comment ("decides each character only from what comes before it" becomes "never looks past the end of the current word"); keep `sentenceCase` pure, total and free of new imports
+    - Append a build-log row
+    - _Requirements: 1.3, 1.9, 1.10, 1.11, 6.10, 6.11_
+
+  - [x] 14.2 Add the Pronoun_I rule to `oracleSentenceCase`
+    - In `src/compose/test-helpers.ts`, keep the existing segment split, then upper-case every Pronoun_I with the regular expression given in design.md under Property 3, so the oracle stays independent of the implementation's character loop; update its doc comment
+    - Run `src/compose/composer-invariants.property.test.ts` (Property 3) and confirm it passes against the updated implementation
+    - Append a build-log row
+    - _Requirements: 1.3, 1.9, 6.4_
+
+  - [x] 14.3 Write property test for the pronoun I
+    - New file `src/compose/sentence-case.property.test.ts`, tag `// Feature: compose-screen, Property 20: The pronoun I is always capitalised`, `{ numRuns: 100 }` or more
+    - Generate messages from words including "i", "i'm", "i'll", "i've", "i'd", "i'", "i'l", "i'v" and look-alikes "it", "is", "hi", "ill", "pi", "i2", "i'x", in random case, joined by single spaces, with optional ".", ",", "?" or "!" after a word; check every Pronoun_I is "I", every other "i" not at a sentence start is "i", and appending a letter or digit after a trailing lone "i" lower-cases it unless it starts the message or a sentence
+    - **Property 20: The pronoun I is always capitalised**
+    - **Validates: Requirements 1.9, 1.10, 1.11, 6.9**
+    - Append a build-log row
+
+  - [x] 14.4 Write property test for idempotence and prefix stability
+    - Same file as 14.3, tag `// Feature: compose-screen, Property 21: Sentence case is idempotent, case-blind and stable on completed words`
+    - Over arbitrary strings built from `SUPPORTED_CHARS`, spaces and both cases: `sentenceCase(sentenceCase(m)) === sentenceCase(m)`, `sentenceCase(m) === sentenceCase(m.toLowerCase())`, `sentenceCase(m).toLowerCase() === m.toLowerCase()`; for `p` empty or ending in a Word_Boundary character and any `s`, `sentenceCase(p + s).startsWith(sentenceCase(p))`
+    - **Property 21: Sentence case is idempotent, case-blind and stable on completed words**
+    - **Validates: Requirements 6.10, 6.11**
+    - Append a build-log row
+
+  - [x] 14.5 Write example tests for the pronoun I
+    - In `src/compose/composer.test.ts`, add a `describe("pronoun I")` block with `sentenceCase` examples: "i am" → "I am", "yes i'm here" → "Yes I'm here", "it" → "It", "hi" → "Hi", "this is it" → "This is it", "ok i'll go" → "Ok I'll go", "i've", "i'd", "who? i!" → "Who? I!", "ill" and "pi" stay lower case, "ok i'x" → "Ok i'x"
+    - Through `composerReduce` with `character` inputs: keying "OK I" gives "Ok I", then "T" gives "Ok it", then `cmd:delete-char` gives "Ok I" again; accepting the suggestion "i" after "ok " gives "Ok I "
+    - Keep every existing test in the file unchanged
+    - Append a build-log row
+    - _Requirements: 1.9, 1.10, 1.11, 3.4_
+
+  - [x] 14.6 Confirm the suggestions-and-shorthand properties still hold
+    - Run `src/compose/composer-accept.property.test.ts` (suggestions-and-shorthand Properties 1 to 3, which rely on `head` being unchanged and on `sentenceCase(m) + " " === sentenceCase(m + " ")`), `src/compose/suggest/suggest.property.test.ts`, `src/compose/suggest/expander.property.test.ts`, `src/compose/composer-entry.property.test.ts` and `src/compose/composer-delete.property.test.ts`
+    - If any fails, keep the shrunk counter-example as a regression test next to the failing property and fix `sentenceCase`, not the test (Requirement 22.3)
+    - Append a build-log row, recording any counter-example
+    - _Requirements: 3.4, 6.5, 6.11, 21.11, 22.3_
+
+- [x] 15. Checkpoint - pronoun I follow-up
+  - Run `npm run check` and confirm it passes with no existing test or property weakened or deleted; append a build-log row
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 21.11, 21.12_
+
 ## Notes
 
 - Every test sub-task in this plan is required because the user wants all tasks implemented; nothing is marked optional.
 - Each task references specific requirements for traceability.
-- Property tests validate the 19 correctness properties in design.md; unit and component tests cover the concrete examples.
+- Property tests validate the 21 correctness properties in design.md; unit and component tests cover the concrete examples.
 - The `src/engine` and `src/input` modules must not change (Requirement 20.5).
 - Do not create git commits (Requirement 22.4).
 
@@ -390,7 +439,14 @@ Rules that apply to every task:
     { "id": 18, "tasks": ["11.2", "11.3", "11.4", "11.5", "11.6", "12.1"] },
     { "id": 19, "tasks": ["11.7"] },
     { "id": 20, "tasks": ["12.2"] },
-    { "id": 21, "tasks": ["13"] }
+    { "id": 21, "tasks": ["13"] },
+    { "id": 22, "tasks": ["14.1"] },
+    { "id": 23, "tasks": ["14.2"] },
+    { "id": 24, "tasks": ["14.3"] },
+    { "id": 25, "tasks": ["14.4"] },
+    { "id": 26, "tasks": ["14.5"] },
+    { "id": 27, "tasks": ["14.6"] },
+    { "id": 28, "tasks": ["15"] }
   ]
 }
 ```

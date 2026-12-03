@@ -18,4 +18,14 @@ describe("NOTICE.md", () => {
     expect(notice).toContain("CC BY 4.0");
     expect(notice).toContain("https://creativecommons.org/licenses/by/4.0/");
   });
+
+  it("names each allowlist word and the reason", () => {
+    const allowlist = readFileSync(join(process.cwd(), "tools/word-list/allowlist.txt"), "utf8")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"));
+    expect(allowlist).toHaveLength(13);
+    for (const word of allowlist) expect(notice, word).toMatch(new RegExp(`\\b${word}\\b`));
+    expect(/carer|clinician/.test(notice)).toBe(true);
+  });
 });

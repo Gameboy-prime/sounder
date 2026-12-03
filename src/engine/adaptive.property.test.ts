@@ -139,15 +139,19 @@ describe("Property 5: Adaptive bounds", () => {
 
           const timing = effectiveTiming(config, state);
           const u = timing.unitMs;
+          // The pause floor (Requirement 4.14) holds the long hold and the
+          // pauses at their configured values for a fast operator, so their
+          // upper bounds count in the larger of the two units.
+          const pauseUnit = Math.max(u, config.unitMs);
           expect(u).toBeGreaterThanOrEqual(60);
           expect(u).toBeLessThanOrEqual(1200);
           expect(timing.longHoldThresholdMs).toBeGreaterThanOrEqual(4 * u - 1e-9);
-          expect(timing.longHoldThresholdMs).toBeLessThanOrEqual(20 * u + 1e-9);
+          expect(timing.longHoldThresholdMs).toBeLessThanOrEqual(20 * pauseUnit + 1e-9);
           expect(timing.letterPauseMs).toBeGreaterThanOrEqual(2 * u - 1e-9);
-          expect(timing.letterPauseMs).toBeLessThanOrEqual(12 * u + 1e-9);
+          expect(timing.letterPauseMs).toBeLessThanOrEqual(12 * pauseUnit + 1e-9);
           if (timing.wordPauseMs !== null) {
             expect(timing.wordPauseMs).toBeGreaterThanOrEqual(6 * u - 1e-9);
-            expect(timing.wordPauseMs).toBeLessThanOrEqual(30 * u + 1e-9);
+            expect(timing.wordPauseMs).toBeLessThanOrEqual(30 * pauseUnit + 1e-9);
           }
           expect(timing.dotDashThresholdMs).toBeGreaterThan(0);
           expect(timing.dotDashThresholdMs).toBeLessThan(timing.longHoldThresholdMs);

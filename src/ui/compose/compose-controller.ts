@@ -14,19 +14,15 @@
  * down. When nothing is pending, no frame is requested and the app is idle.
  */
 
-import { composerReduce, initialComposerState } from "../../compose";
-import type { ComposerEvent, ComposerState } from "../../compose";
+import { composerReduce } from "../../compose";
+import type { ComposerEvent, ComposerState, Session } from "../../compose";
 import {
   classifyPress,
-  defaultTimingConfig,
-  effectiveTiming,
   initialKeyerState,
   keyerReduce,
-  resetAdaptive,
   scanReduce,
 } from "../../engine";
 import type {
-  AdaptiveState,
   CommandCode,
   EffectiveTiming,
   Element,
@@ -34,9 +30,9 @@ import type {
   KeyerOutput,
   KeyerState,
   ScanState,
-  TimingConfig,
 } from "../../engine";
-import type { Clock, Scheduler, SwitchEvent, SwitchHub, SwitchSource } from "../../input";
+import type { Clock, Scheduler, SwitchEvent, SwitchSource } from "../../input";
+import type { ComposeHub, ScreenHub } from "../shared/screen-hub";
 import type { ComposeSettings, ComposeSettingsStore } from "../../state";
 import type { SoundService, Speaker } from "../../speech";
 import { buildMenuItems, suggestionMenuItems } from "./menu-registry";
@@ -96,10 +92,8 @@ export interface ComposeSnapshot {
   readonly notice: "learned-cleared" | null;
 }
 
-export type ComposeHub = Pick<
-  SwitchHub,
-  "subscribe" | "start" | "stop" | "setSwitchingMode" | "getFirstSource"
->;
+// The hub types live in src/ui/shared/screen-hub.ts; ComposeHub is re-exported for existing importers.
+export type { ComposeHub, ScreenHub } from "../shared/screen-hub";
 
 export interface WallClock {
   /** Time of day as epoch milliseconds. Used only to label log entries. */
@@ -107,7 +101,11 @@ export interface WallClock {
 }
 
 export interface ComposeControllerDeps {
-  hub: ComposeHub;
+  /**
+   * The hub. When it has `onInterrupt` (a ScreenHub from the Alarm_Controller), the controller
+   * listens for interrupts while started; the plain fake hub in tests still fits.
+   */
+  hub: ComposeHub & Partial<Pick<ScreenHub, "onInterrupt">>;
   clock: Clock;
   wallClock: WallClock;
   scheduler: Scheduler;
@@ -115,6 +113,12 @@ export interface ComposeControllerDeps {
   sound: SoundService;
   settings: ComposeSettingsStore;
   menuRegistry: readonly MenuItem[];
+  /**
+   * The page's Session_State: the Message, the Conversation_Log and the per-source timing and
+   * adaptive state live here, so they survive this controller. The Keyer, the menu and the
+   * press stay in the controller.
+   */
+  session: Session;
   /** Optional: absent means no suggestions, exactly as before this feature. */
   suggestions?: SuggestionService;
 }
@@ -125,14 +129,17 @@ export interface ComposeController {
   /** Subscribes to the hub and starts it. Returns nothing; call `stop` to undo. */
   start(): void;
   stop(): void;
-  /** Alarm requests, for the later alarm spec. */
+  /** Alarm requests: keyed SOS and the Alarm menu item. */
   onAlarm(listener: () => void): () => void;
+  /**
+   * Navigation requests from the menu (the Phrases item). Fired after the "item chosen" cue
+   * has played and the menu has closed.
+   */
+  onNavigate(listener: (target: NavigationTarget) => void): () => void;
 }
 
-interface SourceState {
-  readonly config: TimingConfig;
-  adaptive: AdaptiveState | null;
-}
+/** The screens a menu item may ask the App to show. */
+export type NavigationTarget = "phrases";
 
 interface Press {
   readonly source: SwitchSource;
@@ -150,16 +157,15 @@ const COMMAND_ANNOUNCEMENT: Readonly<Record<CommandCode, string>> = {
 };
 
 export function createComposeController(deps: ComposeControllerDeps): ComposeController {
-  const { hub, clock, wallClock, scheduler, speaker, sound, settings } = deps;
+  const { hub, clock, wallClock, scheduler, speaker, sound, settings, session } = deps;
   const suggestions = deps.suggestions;
   const baseItems = buildMenuItems(deps.menuRegistry);
   // Frozen when the menu opens, so suggestion items cannot change under the operator.
   let items = baseItems;
 
-  let composer = initialComposerState();
   let keyerOptions = keyerOptionsFor(settings.getSettings().keyingMode);
+  // A new controller always starts from an initial Keyer state, whatever the session holds.
   let keyer: KeyerState = initialKeyerState(keyerOptions);
-  const sources = new Map<SwitchSource, SourceState>();
   let press: Press | null = null;
   let activeSource: SwitchSource | null = hub.getFirstSource();
   let menuOpen = false;
@@ -181,20 +187,18 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   let unsubscribers: (() => void)[] = [];
   const listeners = new Set<() => void>();
   const alarmListeners = new Set<() => void>();
+  const navigateListeners = new Set<(target: NavigationTarget) => void>();
+  /** Set by the Phrases item's action; fired by finishChoice once the menu has closed. */
+  let pendingNavigation: NavigationTarget | null = null;
   let snapshot: ComposeSnapshot;
 
   function keyerOptionsFor(mode: ComposeSettings["keyingMode"]) {
     return mode === "two-switch" ? { twoSwitch: true, dotSwitchId: "dot" } : undefined;
   }
 
-  function sourceState(source: SwitchSource): SourceState {
-    let state = sources.get(source);
-    if (!state) {
-      const config = defaultTimingConfig(source);
-      state = { config, adaptive: resetAdaptive(config) };
-      sources.set(source, state);
-    }
-    return state;
+  /** The Composer_State, read from the session each time so another screen's changes are seen. */
+  function composer(): ComposerState {
+    return session.getComposer();
   }
 
   function announce(text: string): void {
@@ -204,7 +208,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   /** The current suggestions for the composer's message. The service memoises the engine call. */
   function currentSuggestions(): readonly SuggestionView[] {
     if (!suggestions) return [];
-    const message = composer.message;
+    const message = composer().message;
     const list = suggestions.compute(message);
     if (viewMemo && viewMemo.message === message && viewMemo.list === list) return viewMemo.views;
     const views = suggestionViews(message, list);
@@ -259,12 +263,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
 
   function rebuild(): void {
     const source = activeSource ?? "keyboard";
-    const state = sourceState(source);
     snapshot = {
-      composer,
+      composer: composer(),
       sequence: keyer.sequence,
       activeSource,
-      timing: effectiveTiming(state.config, state.adaptive),
+      timing: session.effective(source),
       now,
       pressStartedAt: press ? press.downAt : null,
       letterPauseStartedAt: keyer.sequence.length > 0 && press === null ? keyer.lastUpTime : null,
@@ -286,6 +289,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
 
   // ── composer ────────────────────────────────────────────────────────────
 
+  /** Keyed SOS and the Alarm menu item both end here. */
+  function raiseAlarm(): void {
+    for (const listener of [...alarmListeners]) listener();
+  }
+
   function handleComposerEvents(events: readonly ComposerEvent[]): void {
     for (const event of events) {
       switch (event.type) {
@@ -299,15 +307,18 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
           announce("Nothing to say");
           break;
         case "alarm-requested":
-          for (const listener of [...alarmListeners]) listener();
+          raiseAlarm();
+          break;
+        case "phrase-spoken":
+          // Logged by the Phrases_Controller; Compose neither speaks nor teaches it.
           break;
       }
     }
   }
 
   function applyToComposer(input: Parameters<typeof composerReduce>[1]): void {
-    const result = composerReduce(composer, input, wallClock.now());
-    composer = result.state;
+    const result = composerReduce(composer(), input, wallClock.now());
+    session.setComposer(result.state);
     handleComposerEvents(result.events);
   }
 
@@ -320,18 +331,31 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     },
     acceptSuggestion(suggestion) {
       const text = suggestion.text.toLowerCase();
-      const current = suggestions?.compute(composer.message) ?? [];
-      const stillFits = current.some((s) => s.kind === suggestion.kind && s.text.toLowerCase() === text);
+      const current = suggestions?.compute(composer().message) ?? [];
+      // Stale check: kind, text (case-insensitive) and what the accept replaces must all match.
+      const stillFits = current.some(
+        (s) => s.kind === suggestion.kind && s.text.toLowerCase() === text && s.replaces === suggestion.replaces,
+      );
       if (!stillFits) {
         choiceAnnouncement = "That suggestion no longer fits. Menu closed.";
         return;
       }
-      applyToComposer({ type: "accept-suggestion", text: suggestion.text, timestamp: clock.now() });
+      applyToComposer(
+        suggestion.replaces
+          ? { type: "accept-suggestion", text: suggestion.text, replaces: suggestion.replaces, timestamp: clock.now() }
+          : { type: "accept-suggestion", text: suggestion.text, timestamp: clock.now() },
+      );
     },
     clearLearnedWords() {
       suggestions?.clearLearned();
       notice = "learned-cleared";
       choiceAnnouncement = "Learned words cleared. Menu closed.";
+    },
+    navigate(target) {
+      pendingNavigation = target;
+    },
+    raiseAlarm() {
+      raiseAlarm();
     },
   };
 
@@ -369,15 +393,15 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   }
 
   function runKeyer(event: KeyerEvent, source: SwitchSource): void {
-    const state = sourceState(source);
+    const state = session.timing(source);
     const result = keyerReduce(keyer, event, state.config, state.adaptive);
     keyer = result.state;
-    state.adaptive = result.adaptive;
-    const messageBefore = composer.message;
+    session.setAdaptive(source, result.adaptive);
+    const messageBefore = composer().message;
     const announcementBefore = announcement.id;
     // Sound cues play inside handleOutputs, before any suggestion is computed (Requirement 11.4).
     handleOutputs(result.outputs);
-    if (!menuOpen && composer.message !== messageBefore) announceSuggestions(announcementBefore);
+    if (!menuOpen && composer().message !== messageBefore) announceSuggestions(announcementBefore);
   }
 
   // ── menu ────────────────────────────────────────────────────────────────
@@ -453,6 +477,13 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     if (override !== null) announce(override);
     // Keep a spoken or "nothing to say" announcement; otherwise say what was done.
     else if (item.id !== "speak") announce(`${spokenLabelOf(item)}. Menu closed.`);
+    // Last: the cue has played and the menu is closed before another screen is asked for.
+    // Publish the closed menu first, so a listener reading the snapshot sees it closed.
+    const target = pendingNavigation;
+    pendingNavigation = null;
+    if (target === null) return;
+    emit();
+    for (const listener of [...navigateListeners]) listener(target);
   }
 
   function menuBack(): void {
@@ -465,8 +496,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   }
 
   function handleMenuPress(p: Press, upAt: number): void {
-    const state = sourceState(p.source);
-    const result = classifyPress(upAt - p.downAt, effectiveTiming(state.config, state.adaptive));
+    const result = classifyPress(upAt - p.downAt, session.effective(p.source));
     if (result === "ignored") return;
     if (result === "long-hold") {
       menuBack();
@@ -479,10 +509,10 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       menuNext();
       return;
     }
-    const messageBefore = composer.message;
+    const messageBefore = composer().message;
     const announcementBefore = announcement.id;
     menuChoose();
-    if (!menuOpen && composer.message !== messageBefore) announceSuggestions(announcementBefore);
+    if (!menuOpen && composer().message !== messageBefore) announceSuggestions(announcementBefore);
   }
 
   // ── switch events ───────────────────────────────────────────────────────
@@ -549,6 +579,23 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     schedule();
   }
 
+  // ── interrupt (the Alarm took the switch) ───────────────────────────────
+
+  /**
+   * Drops the press in flight without classifying it, silences the sidetone, resets the Keyer
+   * (so no pending sequence or armed space survives) and closes the menu without an
+   * announcement. Nothing is keyed and nothing is chosen.
+   */
+  function onInterrupt(): void {
+    press = null;
+    sound.stopSidetone();
+    resetKeyer();
+    closeMenu();
+    frameCancel?.();
+    frameCancel = null;
+    emit();
+  }
+
   // ── lifecycle ───────────────────────────────────────────────────────────
 
   function applySettings(next: ComposeSettings): void {
@@ -586,6 +633,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
         speaker.subscribeVoices(emit),
       ];
       if (suggestions) unsubscribers.push(suggestions.subscribe(emit));
+      if (hub.onInterrupt) unsubscribers.push(hub.onInterrupt(onInterrupt));
       hub.start();
       emit();
       // After the first render: start the lazy word-list load (Requirement 10.1).
@@ -607,6 +655,12 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       alarmListeners.add(listener);
       return () => {
         alarmListeners.delete(listener);
+      };
+    },
+    onNavigate(listener) {
+      navigateListeners.add(listener);
+      return () => {
+        navigateListeners.delete(listener);
       };
     },
   };

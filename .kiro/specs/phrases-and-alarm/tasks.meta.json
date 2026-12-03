@@ -1,0 +1,45 @@
+{
+  "pbtResults": {
+    "5.2 Write property test for the alarm cycle": {
+      "status": "passed",
+      "lastRunTimestamp": 1796313315701
+    },
+    "6.2 Write property test for logging a phrase": {
+      "status": "passed",
+      "lastRunTimestamp": 1796313589247
+    },
+    "8.4 Write property test for scan gestures": {
+      "status": "passed",
+      "lastRunTimestamp": 1796314248529
+    },
+    "10.3 Write property test for the highlight": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315415414
+    },
+    "10.4 Write property test for item order": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315416037
+    },
+    "10.5 Write property test for Back": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315416426
+    },
+    "10.6 Write property test for speaking": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315416644
+    },
+    "10.7 Write property test for Unavailable_Items": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315417029
+    },
+    "10.8 Write property test for the highlight after a list change": {
+      "status": "passed",
+      "lastRunTimestamp": 1796315417243
+    },
+    "12.2 Write property test for the Stop_Meter": {
+      "status": "passed",
+      "lastRunTimestamp": 1796316003001
+    }
+  },
+  "executionHistory": {}
+}

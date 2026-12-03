@@ -131,5 +131,100 @@ describe("composer", () => {
       expect(r.state.log.map((e) => e.text)).toEqual(["No shit"]);
       expect(keyed("SHIT").state.message).toBe("Shit");
     });
+
+    const acceptFinished = (text: string): ComposerInput => ({
+      type: "accept-suggestion",
+      text,
+      replaces: "finished-word",
+      timestamp: 0,
+    });
+
+    it('"Wtr " accepted as a finished-word "water" gives "Water "', () => {
+      const start = keyed("WTR ");
+      expect(start.state.message).toBe("Wtr ");
+      expect(apply(start.state, acceptFinished("water")).state.message).toBe("Water ");
+    });
+
+    it('"I need wtr " accepted as a finished-word "water" gives "I need water "', () => {
+      expect(apply(keyed("I NEED WTR ").state, acceptFinished("water")).state.message).toBe("I need water ");
+    });
+
+    it('a finished-word accept on "Wtr" (no trailing space) behaves like a token accept', () => {
+      expect(apply(keyed("WTR").state, acceptFinished("water")).state.message).toBe("Water ");
+    });
+  });
+
+  describe("pronoun I", () => {
+    it.each([
+      ["i am", "I am"],
+      ["yes i'm here", "Yes I'm here"],
+      ["it", "It"],
+      ["hi", "Hi"],
+      ["this is it", "This is it"],
+      ["ok i'll go", "Ok I'll go"],
+      ["i've", "I've"],
+      ["i'd", "I'd"],
+      ["who? i!", "Who? I!"],
+      ["ok ill", "Ok ill"],
+      ["ok pi", "Ok pi"],
+      ["ok i'x", "Ok i'x"],
+    ])("sentenceCase(%j) is %j", (input, expected) => {
+      expect(sentenceCase(input)).toBe(expected);
+    });
+
+    it('keying "OK I" gives "Ok I", then "T" gives "Ok it", then delete gives "Ok I" again', () => {
+      let s = apply(initialComposerState(), char("O"), char("K"), space, char("I")).state;
+      expect(s.message).toBe("Ok I");
+      s = apply(s, char("T")).state;
+      expect(s.message).toBe("Ok it");
+      s = apply(s, cmd("cmd:delete-char")).state;
+      expect(s.message).toBe("Ok I");
+    });
+
+    it('accepting the suggestion "i" after "ok " gives "Ok I "', () => {
+      const start = apply(initialComposerState(), char("O"), char("K"), space).state;
+      expect(start.message).toBe("Ok ");
+      const r = apply(start, { type: "accept-suggestion", text: "i", timestamp: 0 });
+      expect(r.state.message).toBe("Ok I ");
+    });
+  });
+});
+
+describe("composer log-phrase", () => {
+  const logPhrase = (text: string, timestamp = 5): ComposerInput => ({ type: "log-phrase", text, timestamp });
+
+  it("appends the trimmed phrase with the wall-clock time and leaves the message and tape alone", () => {
+    const start = apply(initialComposerState(), char("H"), char("I")).state;
+    const result = composerReduce(start, logPhrase("  Thank you "), 1_700_000_000_000);
+    expect(result.state.message).toBe("Hi");
+    expect(result.state.tape).toBe(start.tape);
+    expect(result.state.log).toEqual([{ text: "Thank you", timestamp: 5, spokenAt: 1_700_000_000_000 }]);
+    expect(result.events).toEqual([{ type: "phrase-spoken", text: "Thank you" }]);
+  });
+
+  it("keeps earlier log entries and appends after them", () => {
+    const spoken = apply(initialComposerState(), char("H"), char("I"), cmd("cmd:speak", 3)).state;
+    const result = composerReduce(spoken, logPhrase("Yes", 9), 42);
+    expect(result.state.log.map((e) => e.text)).toEqual(["Hi", "Yes"]);
+    expect(result.state.log[1]).toEqual({ text: "Yes", timestamp: 9, spokenAt: 42 });
+  });
+
+  it("never emits a spoken event, so nothing teaches the vocabulary from it", () => {
+    const result = composerReduce(initialComposerState(), logPhrase("I need help"), 1);
+    expect(result.events.some((e) => e.type === "spoken")).toBe(false);
+  });
+
+  it("changes nothing for empty or whitespace-only text", () => {
+    const start = apply(initialComposerState(), char("A")).state;
+    for (const text of ["", " ", "\t\n "]) {
+      const result = composerReduce(start, logPhrase(text), 1);
+      expect(result.state).toBe(start);
+      expect(result.events).toEqual([]);
+    }
+  });
+
+  it("uses the input timestamp for spokenAt when none is supplied", () => {
+    const result = composerReduce(initialComposerState(), logPhrase("No", 77));
+    expect(result.state.log[0]?.spokenAt).toBe(77);
   });
 });

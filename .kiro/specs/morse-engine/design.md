@@ -82,9 +82,9 @@ export function effectiveTiming(config: TimingConfig, adaptive: AdaptiveState | 
 |---|---|---|
 | `unitMs` | `config.unitMs` | `adaptive.unitEstimate` |
 | `dotDashThresholdMs` | `dotDashThresholdUnits × config.unitMs` | `adaptive.threshold` |
-| `longHoldThresholdMs` | `longHoldThresholdUnits × unitMs` | same, with the learned unit |
-| `letterPauseMs` | `letterPauseUnits × unitMs` | same, with the learned unit |
-| `wordPauseMs` | `wordPauseUnits × unitMs`, or null | same, with the learned unit |
+| `longHoldThresholdMs` | `longHoldThresholdUnits × unitMs` | `longHoldThresholdUnits × max(unitEstimate, config.unitMs)` |
+| `letterPauseMs` | `letterPauseUnits × unitMs` | `letterPauseUnits × max(unitEstimate, config.unitMs)` |
+| `wordPauseMs` | `wordPauseUnits × unitMs`, or null | `wordPauseUnits × max(unitEstimate, config.unitMs)`, or null |
 | `minimumPressMs` | `config.minimumPressMs` | `config.minimumPressMs` |
 
 Design decisions:
@@ -92,7 +92,9 @@ Design decisions:
 - Review found that the adaptive estimate was computed but never read: classification and pause checks used only the static config, so adaptation changed nothing. Every timing decision now goes through this one function, and the UI uses it to draw the hold-meter zones, so the engine and the UI always agree.
 - "Calibrated" is an explicit flag on `AdaptiveState`. Comparing `unitEstimate` with `config.unitMs` would misfire when the learned unit happens to equal the configured one.
 - The minimum press never scales. It filters switch bounce and tremor, which do not depend on the operator's keying speed.
-- Every unit-based timing scales with the learned unit, so an operator twice as slow as the default gets pauses twice as long. The configured unit counts remain the operator's limits, as `one-switch.md` requires.
+- The long hold and the pauses scale up with the learned unit, so an operator twice as slow as the configured unit gets pauses twice as long. The configured unit counts remain the operator's limits, as `one-switch.md` requires.
+- **Farnsworth spacing (pause floor).** Hands-on review found that scaling the pauses down with a fast operator rushed them: with quick 120 ms dots and about a second of thought between letters, the word pause fell to 9 × 120 = 1080 ms and every letter got a space after it. Morse teachers solve this with Farnsworth spacing: characters at the operator's speed, spaces at a slower, fixed length. So the long hold, letter pause and word pause use `max(unitEstimate, config.unitMs)`: a slower operator still gets longer pauses, and a faster one never gets pauses shorter than the configured values (Requirement 4.14, Property 15). A faster operator who wants shorter pauses lowers the unit or the pause units in Settings. The unit and the dot/dash threshold still follow the estimate in both directions, because they decide how presses are read, not how long the operator may stop to think. The threshold stays below the long hold: it is at most 3 × the effective unit and the long hold is at least 4 × the effective unit.
+- With the floor, a long hold, letter pause or word pause can exceed its maximum units counted in the effective unit (for example 20 units × 1200 ms against a learned unit of 60 ms). Property 5 therefore counts those three in units of `max(unitEstimate, config.unitMs)`, where they equal their configured units exactly, and keeps the lower bound in units of the effective unit.
 
 ### 3. Codec (`codec.ts`)
 
@@ -278,7 +280,7 @@ Test file: `adaptive.property.test.ts`
 
 ### Property 5: Adaptive bounds
 
-*For any* press history and *any* config (deliberately out of range, then clamped), the unit estimate stays in [60, 1200] ms, each effective timing stays within its configured range in units of the effective unit, the threshold stays between 0 and the long hold, and the window never exceeds 20 presses.
+*For any* press history and *any* config (deliberately out of range, then clamped), the unit estimate stays in [60, 1200] ms, each effective timing stays within its configured range in units of the effective unit (with the long hold, letter pause and word pause bounded above in units of `max(unitEstimate, config.unitMs)`, as the pause floor requires), the threshold stays between 0 and the long hold, and the window never exceeds 20 presses.
 
 Test file: `adaptive.property.test.ts`
 
@@ -326,7 +328,7 @@ Test file: `scan.property.test.ts`
 
 ### Property 11: Adaptation end to end
 
-*For any* operator (dot `d` in [60, 600] ms, dash `D` in [2.2 d, 4.5 d], jitter up to 15 percent) and *any* starting unit such that `1.15 D` is below the starting long hold, with adaptation on, after a warm-up of at least 12 presses with at least 3 of each, any multi-word text keyed in the operator's rhythm decodes exactly, with no rejected sequence.
+*For any* operator (dot `d` in [60, 600] ms, dash `D` in [2.2 d, 4.5 d], jitter up to 15 percent) and *any* starting unit such that `1.15 D` is below the starting long hold, with adaptation on, after a warm-up of at least 12 presses with at least 3 of each, any multi-word text keyed in the operator's rhythm decodes exactly, with no rejected sequence. Gaps between letters and words are scaled to `d` and lengthened to the tolerance band of the configured pause when the pause floor holds that pause at its configured value: between letters `max(5 d, 1.25 × letterPauseUnits × config.unitMs)` to `max(7 d, 0.75 × wordPauseUnits × config.unitMs)`, between words at least `max(11.5 d, 1.25 × wordPauseUnits × config.unitMs)`. Gaps inside a letter stay 0.25 d to 1.25 d.
 
 Test file: `keyer.property.test.ts`
 
@@ -356,6 +358,14 @@ Test file: `adaptive.property.test.ts`
 
 **Validates: Requirements 4.7**
 
+### Property 15: Pause floor (Farnsworth spacing)
+
+*For any* clamped config (out-of-range values clamped first, word pause on or off) and *any* adaptive state (null, uncalibrated, or calibrated with any `unitEstimate` in [60, 1200] ms and any valid threshold), `effectiveTiming` returns `longHoldThresholdMs ≥ longHoldThresholdUnits × config.unitMs`, `letterPauseMs ≥ letterPauseUnits × config.unitMs` and, when word pause is on, `wordPauseMs ≥ wordPauseUnits × config.unitMs`. In the same cases the effective unit equals `unitEstimate` when calibrated (so it may be shorter than the configured unit), and the threshold stays below the long hold. Generators put half the calibrated estimates far below the configured unit, where the floor is what holds the pauses.
+
+Test file: `effective-timing.property.test.ts`
+
+**Validates: Requirements 4.14, 11.3**
+
 ### Effectiveness checks
 
 Each new property was checked against the bug it guards. With the bug put back, the property fails:
@@ -366,6 +376,7 @@ Each new property was checked against the bug it guards. With the bug put back, 
 | Commands arm a timing space | Property 13 and the command regression examples |
 | Ignored press resets `lastUpTime` | Property 12 and the bounce regression example |
 | `effectiveTiming` ignores the adaptive state | Property 11 |
+| Pauses and long hold scale with the learned unit and no floor (the pre-review behaviour) | Property 15 and the Farnsworth regression example |
 
 ---
 
@@ -388,7 +399,7 @@ The engine has no I/O, so the error surface is small. Every public function retu
 
 ## Testing Strategy
 
-Each module has an example-based `*.test.ts` and a property-based `*.property.test.ts` next to it. `test-helpers.ts` holds shared generators for the property tests: operators, jitter streams, warm-up and text keying in an operator's rhythm. Only tests import it.
+Each module has an example-based `*.test.ts` and a property-based `*.property.test.ts` next to it, including `effective-timing.test.ts` and `effective-timing.property.test.ts`. `test-helpers.ts` holds shared generators for the property tests: operators, jitter streams, warm-up and text keying in an operator's rhythm. Only tests import it.
 
 Property rules:
 
@@ -401,8 +412,9 @@ Property rules:
 |---|---|
 | 1, 2 | `codec.property.test.ts` |
 | 4, 5, 14 | `adaptive.property.test.ts` |
+| 15 | `effective-timing.property.test.ts` |
 | 7 | `classifier.property.test.ts` |
 | 3, 6, 8, 9, 11, 12, 13 | `keyer.property.test.ts` |
 | 10 | `scan.property.test.ts` |
 
-End-to-end tests that drive the app with switch events are outside this spec.
+End-to-end tests that drive the app with switch events are outside this spec, except for the Farnsworth follow-up, which updates the e2e switch helpers whose pauses assumed the old scaled-down pauses (`SAFE_PAUSE` and the `keyLetters` pause argument in `tests/e2e/helpers/switch.ts`) and adds one switch-only regression test for the reported case.

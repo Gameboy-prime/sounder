@@ -16,9 +16,17 @@ export interface ComposeControllerActions {
   applyCommand(command: CommandCode | "clear-confirmed"): void;
   closeMenu(): void;
   /** Accepts a suggestion if it still fits the message; otherwise leaves the message alone. */
-  acceptSuggestion(suggestion: { readonly kind: SuggestionKind; readonly text: string }): void;
+  acceptSuggestion(suggestion: {
+    readonly kind: SuggestionKind;
+    readonly text: string;
+    readonly replaces?: "finished-word";
+  }): void;
   /** Forgets every learned word and word pair. Keeps the operator's shorthand. */
   clearLearnedWords(): void;
+  /** Asks the App to show another screen, after the menu has closed. */
+  navigate(target: "phrases"): void;
+  /** Raises the alarm through the same channel as keyed SOS. */
+  raiseAlarm(): void;
 }
 
 export interface MenuItem {
@@ -68,6 +76,16 @@ export const vocabularyMenuItems: readonly MenuItem[] = [
   },
 ];
 
+/** The Phrases item: right after Speak (30), before Clear message (40). The App appends it. */
+export const phrasesMenuItems: readonly MenuItem[] = [
+  { id: "phrases", label: "Phrases", order: 35, action: (c) => c.navigate("phrases") },
+];
+
+/** The Alarm item: after the other commands, before Close (1000). The App appends it. */
+export const alarmMenuItems: readonly MenuItem[] = [
+  { id: "alarm", label: "Alarm", commandHint: "cmd:alarm", order: 900, action: (c) => c.raiseAlarm() },
+];
+
 /** One item per suggestion, in rank order, before Space (order 10). */
 export function suggestionMenuItems(suggestions: readonly SuggestionView[]): readonly MenuItem[] {
   return suggestions.map((s, i) => ({
@@ -75,6 +93,7 @@ export function suggestionMenuItems(suggestions: readonly SuggestionView[]): rea
     label: s.label,
     spokenLabel: s.spokenLabel,
     order: 1 + i,
-    action: (c: ComposeControllerActions) => c.acceptSuggestion({ kind: s.kind, text: s.text }),
+    action: (c: ComposeControllerActions) =>
+      c.acceptSuggestion(s.replaces ? { kind: s.kind, text: s.text, replaces: s.replaces } : { kind: s.kind, text: s.text }),
   }));
 }

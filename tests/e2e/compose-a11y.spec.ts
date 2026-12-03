@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { SAFE_PAUSE, keyLetters, longHold, openApp, wake } from "./helpers/switch";
+import { keyLetters, longHold, openApp, wake } from "./helpers/switch";
 
 test.describe("Compose: accessibility and layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -26,17 +26,18 @@ test.describe("Compose: accessibility and layout", () => {
   });
 
   test("has no axe violations with suggestions shown", async ({ page }) => {
-    await keyLetters(page, "TH", SAFE_PAUSE);
+    await keyLetters(page, "TH");
     await expect(page.locator('[data-testid="suggestion-pill"]')).toHaveCount(3);
     await page.clock.resume(); // axe uses timers
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
   test("has no axe violations with the menu open over suggestion items", async ({ page }) => {
-    await keyLetters(page, "TH", SAFE_PAUSE);
+    await keyLetters(page, "TH");
     await longHold(page);
     await expect(page.locator('[data-testid="menu-item"]').first()).toHaveAttribute("id", "menu-item-suggestion-0");
-    await expect(page.locator('[data-testid="menu-item"]')).toHaveCount(9);
+    // Three suggestions, then the eight menu items (Phrases and Alarm added by phrases-and-alarm; was 9).
+    await expect(page.locator('[data-testid="menu-item"]')).toHaveCount(11);
     await page.clock.resume(); // axe uses timers
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });

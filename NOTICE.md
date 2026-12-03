@@ -37,7 +37,7 @@ Sounder bundles the following third-party fonts and data files. Each is listed w
 - **File and version:** `ngrams/1grams_english-fiction.csv` at commit `e20471c15a758be3362b16d07870b34df4f7ccc3`
 - **Upstream corpus:** Google Books Ngram Corpus, version 3 (20200217)
 - **Licence:** [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/), as stated in the repository README at that commit. The Google Books Ngram dataset page states the same licence for the corpus. The licence was read before the list was committed. CC BY 3.0 allows redistribution and modification, including commercial use, with attribution; this file keeps its own CC BY licence and is not relicensed under MIT.
-- **Processing:** header dropped and the `ngram` column taken; lower-cased; restricted to the characters `a`–`z` and `'`; de-duplicated keeping the first (best ranked) occurrence; blocklist words removed; frequency order kept. 9,963 words remain. Generated and checked by `tools/word-list/build-word-list.mjs`.
+- **Processing:** header dropped and the `ngram` column taken; lower-cased; restricted to the characters `a`–`z` and `'`; de-duplicated keeping the first (best ranked) occurrence; blocklist words removed; frequency order kept. 9,964 words remain. Generated and checked by `tools/word-list/build-word-list.mjs`.
 - **Use in Sounder:** ranking word completions. Loaded lazily as a separate chunk and precached for offline use.
 
 ### Blocklist (`src/data/blocklist.ts`)
@@ -46,8 +46,9 @@ Sounder bundles the following third-party fonts and data files. Each is listed w
 - **File and version:** `en` at commit `5faf2ba42d7b1c0977169ec3611df25a3c08eb13`
 - **Copyright:** © 2012–2020 Shutterstock, Inc.
 - **Licence:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), as stated in the repository README and LICENSE at that commit.
-- **Processing:** single-word entries only, lower-cased, minus this repository's allowlist (`tools/word-list/allowlist.txt`: butt, escort, nipple, nipples, penis, suck, sucks). 272 entries remain.
-- **Use in Sounder:** only to hide words from suggestions. The operator can still key, speak and log any word.
+- **Processing:** single-word entries only, lower-cased, minus this repository's allowlist (`tools/word-list/allowlist.txt`: anus, butt, escort, genitals, nipple, nipples, penis, rectum, sex, suck, sucks, vagina, vulva). 266 entries remain.
+- **Why the allowlist exists:** these are care and body words an operator may need with a carer or clinician, so the blocklist must not hide them. The first seven (butt, escort, nipple, nipples, penis, suck, sucks) were approved by the maintainer; the other six (anus, genitals, rectum, sex, vagina, vulva) were added after the hands-on review.
+- **Use in Sounder:** only to hide words of the bundled word list from suggestions. It never filters the operator's own spoken words: a word the operator has spoken is offered again like any other learned word. The operator can still key, speak and log any word.
 
 ### Written for this repository
 

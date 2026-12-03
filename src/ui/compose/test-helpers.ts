@@ -3,17 +3,25 @@
  */
 
 import { createFakeSpeaker } from "../../speech";
-import type { FakeSpeaker, SoundService } from "../../speech";
+import type { FakeSpeaker } from "../../speech";
+import { createFakeSound } from "../../speech/test-helpers";
+import type { SoundCalls } from "../../speech/test-helpers";
 import { createComposeSettingsStore, createVocabularyStore } from "../../state";
 import type { VocabularyStore } from "../../state";
 import { BLOCKLIST, BUILT_IN_SHORTHAND } from "../../data";
 import type { Clock, Scheduler, SwitchEvent, SwitchId, SwitchSource } from "../../input";
+import { createSession } from "../../compose";
+import type { Session } from "../../compose";
 import { createComposeController } from "./compose-controller";
-import type { ComposeController, ComposeHub, WallClock } from "./compose-controller";
+import type { ComposeController, ComposeControllerDeps, ComposeHub, WallClock } from "./compose-controller";
 import { buildMenuItems, coreMenuItems, vocabularyMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 import { createSuggestionService } from "./suggestion-service";
 import type { SuggestionService } from "./suggestion-service";
+
+// The fake Sound_Service moved to src/speech/test-helpers.ts; re-exported so existing tests keep working.
+export { createFakeSound } from "../../speech/test-helpers";
+export type { SoundCalls } from "../../speech/test-helpers";
 
 export function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -120,30 +128,12 @@ export function createFakeScheduler(): FakeScheduler {
   };
 }
 
-export interface SoundCalls extends SoundService {
-  readonly calls: string[];
-}
-
-export function createFakeSound(): SoundCalls {
-  const calls: string[] = [];
-  const record = (name: string) => () => void calls.push(name);
-  return {
-    calls,
-    ensureRunning: record("ensureRunning"),
-    setMode: (mode) => void calls.push(`mode:${mode}`),
-    startSidetone: record("startSidetone"),
-    stopSidetone: record("stopSidetone"),
-    playSounderDown: record("sounderDown"),
-    playSounderUp: record("sounderUp"),
-    playLetterCommitted: record("letter"),
-    playRejected: record("rejected"),
-    playMenuOpened: record("menuOpened"),
-    playItemChosen: record("itemChosen"),
-  };
-}
-
 export interface Rig {
   controller: ComposeController;
+  /** The deps the controller was built with, so a test can build another controller on them. */
+  deps: ComposeControllerDeps;
+  /** The Session_State the controller reads and writes. */
+  session: Session;
   hub: FakeHub;
   clock: FakeClock;
   wallClock: FakeWallClock;
@@ -174,6 +164,8 @@ export function createRig(options?: {
   menuRegistry?: readonly MenuItem[];
   speechAvailable?: boolean;
   suggestions?: SuggestionRigOptions | true;
+  /** The Session to build the controller on. Default: a new session. */
+  session?: Session;
 }): Rig {
   const hub = createFakeHub();
   const clock = createFakeClock(1000);
@@ -196,7 +188,8 @@ export function createRig(options?: {
     });
   }
   const menuRegistry = options?.menuRegistry ?? (suggestions ? [...coreMenuItems, ...vocabularyMenuItems] : coreMenuItems);
-  const controller = createComposeController({
+  const session = options?.session ?? createSession();
+  const deps: ComposeControllerDeps = {
     hub,
     clock,
     wallClock,
@@ -205,11 +198,15 @@ export function createRig(options?: {
     sound,
     settings,
     menuRegistry,
+    session,
     ...(suggestions ? { suggestions } : {}),
-  });
+  };
+  const controller = createComposeController(deps);
   controller.start();
   return {
     controller,
+    deps,
+    session,
     hub,
     clock,
     wallClock,

@@ -81,7 +81,15 @@ export const stateArb: fc.Arbitrary<ComposerState> = inputsArb.map((inputs) => {
 /** A character that is not a space, as the codec only produces. */
 export const visibleCharacterArb = characterArb;
 
-/** Independent statement of sentence case, used as an oracle for the implementation. */
+/** Pronoun_I as one regular expression (design.md, Property 3), independent of the implementation's loop. */
+const ORACLE_PRONOUN_I = /(?<![\p{L}\p{N}])i(?=(?:'(?:m|ll?|ve?|d)?)?(?![\p{L}\p{N}']))/giu;
+
+/**
+ * Independent statement of Sentence_Case, used as an oracle for the implementation: split
+ * the message at sentence ends, upper-case the first letter of each segment and lower-case
+ * the rest, then upper-case every Pronoun_I (I, I', I'm, I'l, I'll, I'v, I've, I'd as whole
+ * words) with one regular expression.
+ */
 export function oracleSentenceCase(message: string): string {
   const segments = message.split(/(?<=[.?!] )/);
   return segments
@@ -91,5 +99,6 @@ export function oracleSentenceCase(message: string): string {
       if (index === -1) return lower;
       return lower.slice(0, index) + lower.charAt(index).toUpperCase() + lower.slice(index + 1);
     })
-    .join("");
+    .join("")
+    .replace(ORACLE_PRONOUN_I, "I");
 }

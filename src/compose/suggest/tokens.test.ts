@@ -3,6 +3,7 @@ import {
   checkShorthandEntry,
   currentToken,
   endsSentence,
+  finishedWord,
   normaliseWord,
   previousWord,
   suggestMode,
@@ -25,6 +26,15 @@ describe("tokens", () => {
     expect(currentToken("I need u")).toBe("u");
     expect(previousWord("I need u")).toBeNull();
     expect(suggestMode("I need u")).toBe("completion");
+  });
+
+  it("finds the Finished_Word only after a space and only for Word_Characters", () => {
+    expect(finishedWord("Wtr ")).toBe("Wtr");
+    expect(finishedWord("I need wtr ")).toBe("wtr");
+    expect(finishedWord("wtr, ")).toBeNull();
+    expect(finishedWord("Done. ")).toBeNull();
+    expect(finishedWord("Wtr")).toBeNull();
+    expect(finishedWord("")).toBeNull();
   });
 
   it("normalises words", () => {

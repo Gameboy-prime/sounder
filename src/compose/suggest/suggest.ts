@@ -3,18 +3,26 @@
  *
  * - Completion_Mode (the message ends in a token): expansions first, in Expander order,
  *   then completions of the token ranked by `compareCandidates`.
- * - Next_Word_Mode (the message ends in a space): second words of the operator's own word
- *   pairs. With no history, nothing.
+ * - Next_Word_Mode (the message ends in a space): first the suggestions for the Finished_Word
+ *   (the word just finished, when it is all Word_Characters): its expansions, then its
+ *   completions when it is not a Known_Word, all marked `replaces: "finished-word"` so that
+ *   accepting one replaces that word ("wtr " → "water "). Then the second words of the
+ *   operator's own word pairs fill the remaining slots. After a sentence end, nothing.
  * - Empty message: nothing.
  *
  * Pure: the same input always gives the same list. No React, no DOM, no clock, no randomness.
  * Data (word list, blocklist, shorthand) arrives as arguments.
+ *
+ * The Blocklist filters only the bundled Word_List (Requirements 9.5 and 9.8). The Word_Index
+ * builder already drops Blocklist words, and the list-word loop below keeps an `isAllowed` guard
+ * on the index. A word the operator has spoken is theirs: learned words, word pairs and
+ * expansions are never filtered.
  */
 
 import type { Expander } from "./expander";
 import { ABSENT_RANK, compareCandidates } from "./rank";
 import type { Candidate } from "./rank";
-import { WORD_TOKEN, currentToken, endsSentence, normaliseWord, previousRaw, suggestMode } from "./tokens";
+import { WORD_TOKEN, currentToken, endsSentence, finishedWord, normaliseWord, previousRaw, suggestMode } from "./tokens";
 import type { WordIndex } from "./word-index";
 
 export type SuggestionKind = "completion" | "next-word" | "expansion";
@@ -27,6 +35,12 @@ export interface Suggestion {
   readonly trigger?: string;
   /** For expansions: the Expander id. */
   readonly source?: string;
+  /**
+   * "finished-word" when the suggestion was computed for the Finished_Word in Next_Word_Mode,
+   * so accepting it replaces that word. Absent: the Current_Token is replaced (Completion_Mode)
+   * or the text is appended (next-word).
+   */
+  readonly replaces?: "finished-word";
 }
 
 export const MAX_SUGGESTIONS = 3;
@@ -40,6 +54,7 @@ export interface SuggestInput {
   /** Word_Pairs: first word to (second word to count). */
   readonly pairs: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly expanders: readonly Expander[];
+  /** Guards list words drawn from `index` only. Learned words, pairs and expansions are not filtered. */
   readonly blocklist: ReadonlySet<string>;
 }
 
@@ -52,12 +67,11 @@ export function isAllowed(text: string, blocklist: ReadonlySet<string>): boolean
   return text.split(" ").every((word) => !blocklist.has(normaliseWord(word)));
 }
 
-/** Drops disallowed and repeated (case-insensitive) texts, keeping the first, and takes three. */
-function finalise(list: readonly Suggestion[], blocklist: ReadonlySet<string>): readonly Suggestion[] {
+/** Drops repeated (case-insensitive) texts, keeping the first, and takes three. */
+function finalise(list: readonly Suggestion[]): readonly Suggestion[] {
   const seen = new Set<string>();
   const out: Suggestion[] = [];
   for (const suggestion of list) {
-    if (!isAllowed(suggestion.text, blocklist)) continue;
     const key = suggestion.text.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -143,16 +157,39 @@ function completions(input: SuggestInput, token: string, expansionCount: number)
 function nextWords(input: SuggestInput): readonly Suggestion[] {
   const raw = previousRaw(input.message);
   if (raw === null || endsSentence(raw)) return NONE;
+
+  // Suggestions for the Finished_Word (Requirement 19): its expansions, then its completions
+  // when it is not a Known_Word. Accepting one replaces the Finished_Word.
+  const finished = finishedWord(input.message);
+  const forFinished: Suggestion[] = [];
+  if (finished !== null) {
+    for (const expander of input.expanders) {
+      for (const candidate of expander.expand({ message: input.message, token: finished })) {
+        if (candidate.text.trim() === "") continue;
+        forFinished.push({
+          kind: "expansion",
+          text: candidate.text,
+          trigger: finished,
+          source: expander.id,
+          replaces: "finished-word",
+        });
+      }
+    }
+    const f = finished.toLowerCase();
+    const known = input.index?.rankOf(f) !== undefined || (input.learned.get(f) ?? 0) > 0;
+    if (!known) {
+      for (const completion of completions(input, finished, forFinished.length)) {
+        forFinished.push({ ...completion, replaces: "finished-word" });
+      }
+    }
+  }
+
   const seconds = input.pairs.get(normaliseWord(raw));
-  if (!seconds || seconds.size === 0) return NONE;
-  const candidates = [...seconds]
+  const candidates = [...(seconds ?? [])]
     .filter(([word, count]) => count > 0 && word !== "")
     .map(([word, count]) => ({ word, count, rank: rankOf(input.index, word) }))
     .sort((a, b) => b.count - a.count || a.rank - b.rank || (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
-  return finalise(
-    candidates.map((c): Suggestion => ({ kind: "next-word", text: c.word })),
-    input.blocklist,
-  );
+  return finalise([...forFinished, ...candidates.map((c): Suggestion => ({ kind: "next-word", text: c.word }))]);
 }
 
 export function computeSuggestions(input: SuggestInput): readonly Suggestion[] {
@@ -169,5 +206,5 @@ export function computeSuggestions(input: SuggestInput): readonly Suggestion[] {
     }
   }
   const words = WORD_TOKEN.test(token) ? completions(input, token, expansions.length) : [];
-  return finalise([...expansions, ...words], input.blocklist);
+  return finalise([...expansions, ...words]);
 }

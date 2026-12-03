@@ -27,6 +27,16 @@ export function previousRaw(message: string): string | null {
   return trimmed.slice(trimmed.lastIndexOf(" ") + 1);
 }
 
+/**
+ * The Finished_Word: in Next_Word_Mode, the Previous_Word as typed when it consists of
+ * Word_Characters only ("Wtr " gives "Wtr"; "wtr, " and "Done. " give null). Null when the
+ * message does not end with a space.
+ */
+export function finishedWord(message: string): string | null {
+  const raw = previousRaw(message);
+  return raw !== null && WORD_TOKEN.test(raw) ? raw : null;
+}
+
 /** Last run of non-space characters before the trailing space, lower-cased; null unless the message ends with a space. */
 export function previousWord(message: string): string | null {
   const raw = previousRaw(message);

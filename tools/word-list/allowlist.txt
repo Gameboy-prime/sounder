@@ -1,10 +1,19 @@
 # Words removed from the LDNOOBW blocklist so they stay suggestible.
 # Care and body words an operator may need to say. Written for this repository (MIT).
+# Reason: an operator may need these words with a carer or clinician, so the blocklist
+# must not hide them. The first seven were approved by the maintainer; anus, genitals,
+# rectum, sex, vagina and vulva were added after the hands-on review.
 # A product decision: review with the maintainer before changing.
+anus
 butt
 escort
+genitals
 nipple
 nipples
 penis
+rectum
+sex
 suck
 sucks
+vagina
+vulva

@@ -18,7 +18,18 @@ pinned commits and refuses to run if a hash differs. To work offline, download b
 a folder and pass `--sources <folder>`.
 
 `allowlist.txt` is written for this repository (MIT). It lists care and body words that are
-removed from the blocklist so they stay suggestible. Changing it is a product decision.
+removed from the blocklist so they stay suggestible: anus, butt, escort, genitals, nipple,
+nipples, penis, rectum, sex, suck, sucks, vagina and vulva. The reason is that an operator may
+need these words with a carer or clinician. The first seven were approved by the maintainer;
+anus, genitals, rectum, sex, vagina and vulva were added after the hands-on review. Changing
+the list is a product decision.
+
+The blocklist filters only the bundled word list. Words the operator has spoken are always
+theirs to be offered again.
+
+With the thirteen-word allowlist the generated word list holds 9,964 words and the blocklist
+266 entries. All six words added after the review are LDNOOBW entries; of them only "sex" is in
+the source fiction list.
 
 ## Commands
 

@@ -43,4 +43,9 @@ describe("Header", () => {
     render(<Header activeSource={null} timing={timing} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Compose");
   });
+
+  it("names another screen in the heading when given a title", () => {
+    render(<Header activeSource={null} timing={timing} title="Phrases" />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Phrases");
+  });
 });

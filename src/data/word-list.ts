@@ -947,6 +947,7 @@ wild
 goes
 wine
 wore
+sex
 smell
 north
 difficult

@@ -463,7 +463,7 @@ describe("Property 11: Adaptation end to end", () => {
           expect(warm.adaptive?.calibrated).toBe(true);
 
           // The text, in the same rhythm, after the warm-up.
-          const keyed = shift(keyText(text, op, cursor), settle + 40 * 1200);
+          const keyed = shift(keyText(text, op, cursor, config), settle + 40 * 1200);
           const after = run(keyed, config, { ...warm, outputs: [] });
 
           expect(writtenText(after.outputs)).toBe(text);
@@ -555,7 +555,7 @@ describe("Property 12: Bounce immunity", () => {
         fc.integer({ min: 1, max: 60 }),
         (op, text, noise, bounces, adaptOn, minimumPressMs) => {
           const config = { ...operatorConfig(op), minimumPressMs };
-          const clean = keyText(text, op, makeCursor(noise));
+          const clean = keyText(text, op, makeCursor(noise), operatorConfig(op));
           const bouncy = insertBounces(clean, bounces, minimumPressMs);
           const start = (): Run => ({
             state: initialKeyerState(),

@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { SAFE_PAUSE, keyLetters, keyPattern, longHold, openApp, wait, wake } from "./helpers/switch";
+import { keyLetters, keyPattern, longHold, openApp, wait, wake } from "./helpers/switch";
 
 /**
  * Regenerates the README screenshots in docs/screenshots/. It is skipped in the normal
@@ -36,13 +36,13 @@ for (const { width, height } of SIZES) {
     await shot("compose-empty");
 
     // Two spoken messages, then a few words waiting to be spoken.
-    await keyLetters(page, "HI", SAFE_PAUSE);
-    await keyPattern(page, AR, SAFE_PAUSE);
-    await keyLetters(page, "OK", SAFE_PAUSE);
-    await keyPattern(page, AR, SAFE_PAUSE);
-    await keyLetters(page, "HI", SAFE_PAUSE);
-    await keyPattern(page, SPACE, SAFE_PAUSE);
-    await keyLetters(page, "ME", SAFE_PAUSE);
+    await keyLetters(page, "HI");
+    await keyPattern(page, AR);
+    await keyLetters(page, "OK");
+    await keyPattern(page, AR);
+    await keyLetters(page, "HI");
+    await keyPattern(page, SPACE);
+    await keyLetters(page, "ME");
     await shot("compose-message-and-log");
 
     // Mid-letter: one dot keyed, then the switch held into the dash zone.

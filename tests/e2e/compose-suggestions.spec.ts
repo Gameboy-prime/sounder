@@ -1,17 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { installFakeSpeech, spokenTexts } from "./helpers/fake-speech";
-import { SAFE_PAUSE, highlightedLabel, hold, keyLetters, longHold, openApp, scanTo, tap, wait, wake } from "./helpers/switch";
+import { PRESS, highlightedLabel, hold, keyLetters, longHold, openApp, scanTo, tap, wait, wake } from "./helpers/switch";
 
 /**
  * Suggestions and shorthand, driven with Space keydown and keyup only, on the fake clock.
- *
- * Letters are keyed with SAFE_PAUSE between them: as adaptive timing learns the fast test
- * presses, the word pause falls below the default letter-pause wait and would add a space
- * after the last letter, which would turn the token into next-word mode.
  */
 
-const key = (page: Page, letters: string) => keyLetters(page, letters, SAFE_PAUSE);
+const key = (page: Page, letters: string) => keyLetters(page, letters);
 
 const menuLabels = (page: Page) => page.locator('[data-testid="menu-item"] .action-menu__label');
 const pills = (page: Page) => page.locator('[data-testid="suggestion-pill"]:not([hidden])');
@@ -41,6 +37,26 @@ test.describe("Compose: suggestions and shorthand", () => {
     await hold(page);
 
     // textContent keeps the trailing space, so this checks exactly one space after the word.
+    expect(await messageText(page)).toBe("Water ");
+    await expect(page.getByTestId("action-menu")).toHaveCount(0);
+  });
+
+  test("keys WTR, waits out the full word pause, and still accepts \"Water\" in place of wtr", async ({ page }) => {
+    await installFakeSpeech(page);
+    await openApp(page);
+    await wake(page);
+    await key(page, "WTR");
+    // At least the full configured word pause (2,160 ms) since the last release: the letter
+    // pause already waited 1,220 ms, and PRESS.wordPause adds 2,400 ms more.
+    await wait(page, PRESS.wordPause);
+    expect(await messageText(page)).toBe("Wtr ");
+    await expect(pills(page).first()).toHaveText("wtr\u2192Water, shorthand");
+
+    await longHold(page);
+    await expect(page.getByTestId("action-menu")).toBeVisible();
+    await expect(highlightedLabel(page)).toHaveText("wtr \u2192 Water");
+    await hold(page);
+
     expect(await messageText(page)).toBe("Water ");
     await expect(page.getByTestId("action-menu")).toHaveCount(0);
   });
@@ -171,7 +187,9 @@ test.describe("Compose: suggestions and shorthand", () => {
       }
 
       await longHold(page);
-      await expect(menuLabels(page)).toHaveCount(9);
+      // Three suggestions, then Space, Delete, Speak, Phrases, Clear message, Clear learned
+      // words, Alarm, Close (phrases-and-alarm Requirement 1.3; was 9 before Phrases and Alarm).
+      await expect(menuLabels(page)).toHaveCount(11);
       const fit = await page.evaluate(() => {
         const items = [...document.querySelectorAll('[data-testid="menu-item"]')];
         const last = items[items.length - 1] as HTMLElement;

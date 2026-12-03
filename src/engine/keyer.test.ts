@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { reduce, initialKeyerState } from "./keyer.js";
+import { resetAdaptive } from "./adaptive.js";
+import { defaultTimingConfig } from "./config.js";
 
-import type { TimingConfig, KeyerState, KeyerOutput } from "./types.js";
+import type { TimingConfig, KeyerState, KeyerOutput, AdaptiveState } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Test configuration: unitMs=100 for easy arithmetic
@@ -389,5 +391,87 @@ describe("two-switch boundaries", () => {
       const r2 = reduce(r1.state, { type: "up", timestamp: 1029.999, switchId }, CONFIG, null);
       expect(outputs(r2)).toHaveLength(0);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Regression: Farnsworth spacing (Requirement 4.14)
+//
+// Reported in hands-on review: with quick 120 ms dots and about a second
+// between letters, every letter got a space, because the word pause scaled
+// down with the learned unit to 9 × 120 = 1080 ms. With the pause floor the
+// word pause stays at its configured 9 × 240 = 2160 ms.
+// ---------------------------------------------------------------------------
+
+describe("regression: Farnsworth spacing", () => {
+  const MORSE: Record<string, string> = {
+    M: "--", O: "---", R: ".-.", S: "...", E: ".", H: "....", L: ".-..",
+  };
+
+  /**
+   * Key letters with 120 ms dots, 360 ms dashes, 120 ms gaps inside a letter
+   * and `letterGap` ms from the last up of one letter to the first down of the
+   * next, with a tick every 100 ms during each letter gap (as the app sends).
+   */
+  function keyLetters(letters: string, start: number, letterGap: number) {
+    const events: Array<{ type: "down" | "up" | "tick"; timestamp: number }> = [];
+    let t = start;
+    [...letters].forEach((letter, li) => {
+      const code = MORSE[letter] ?? "";
+      [...code].forEach((c, i) => {
+        events.push({ type: "down", timestamp: t });
+        t += c === "." ? 120 : 360;
+        events.push({ type: "up", timestamp: t });
+        if (i < code.length - 1) t += 120;
+      });
+      if (li < letters.length - 1) {
+        for (let k = 100; k < letterGap; k += 100) events.push({ type: "tick", timestamp: t + k });
+        t += letterGap;
+      }
+    });
+    return { events, end: t };
+  }
+
+  it("letters 1100 ms apart get no space after a fast warm-up; a 2400 ms pause gives one space", () => {
+    const config = defaultTimingConfig("keyboard"); // unit 240 ms
+    let state = initialKeyerState();
+    let adaptive: AdaptiveState | null = resetAdaptive(config); // adaptation on
+    const out: KeyerOutput[] = [];
+    const feed = (events: ReadonlyArray<{ type: "down" | "up" | "tick"; timestamp: number }>) => {
+      for (const e of events) {
+        const r = reduce(state, e, config, adaptive);
+        state = r.state;
+        adaptive = r.adaptive;
+        out.push(...r.outputs);
+      }
+    };
+
+    // Warm-up: MORSE is 12 presses, 6 dots and 6 dashes. Until calibration
+    // the configured 480 ms threshold reads the 360 ms dashes as dots, so the
+    // warm-up's own text is not checked.
+    const warmUp = keyLetters("MORSE", 0, 1100);
+    feed(warmUp.events);
+    feed([{ type: "tick", timestamp: warmUp.end + 1000 }]); // commits the last warm-up letter
+    expect(adaptive?.history).toHaveLength(12);
+    expect(adaptive?.calibrated).toBe(true);
+    expect(adaptive?.unitEstimate).toBe(120);
+    out.length = 0;
+
+    // Then several letters, each 1100 ms after the last up of the one before.
+    const text = keyLetters("HELLO", warmUp.end + 1100, 1100);
+    feed(text.events);
+    feed([{ type: "tick", timestamp: text.end + 1100 }]);
+
+    const written = out
+      .map((o) => (o.type === "character" ? o.value : o.type === "space" ? " " : ""))
+      .join("");
+    expect(written).toBe("HELLO");
+    expect(out.some((o) => o.type === "space")).toBe(false);
+    expect(out.some((o) => o.type === "rejected")).toBe(false);
+
+    // A 2400 ms pause after the last letter gives exactly one space.
+    for (let k = 1200; k <= 2400; k += 100) feed([{ type: "tick", timestamp: text.end + k }]);
+    expect(out.filter((o) => o.type === "space")).toHaveLength(1);
+    expect(out[out.length - 1]).toEqual({ type: "space", timestamp: text.end + 2160 });
   });
 });

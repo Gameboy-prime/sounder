@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { defaultTimingConfig } from "../../engine";
+import { createComposeController } from "./compose-controller";
 import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
+import { alarmMenuItems, coreMenuItems, phrasesMenuItems, vocabularyMenuItems } from "./menu-registry";
+import type { MenuItem } from "./menu-registry";
 
 const DOT = 100;
 const DASH = 600; // above the 2-unit (480 ms) threshold, below the 7-unit (1680 ms) long hold
@@ -437,6 +440,67 @@ describe("compose controller with suggestions", () => {
     expect(snapshot.announcement.text).toBe("Need. Menu closed. Suggestions: nurse");
   });
 
+  // Follow-up (item 2): a shorthand keyed before the word pause stays expandable after it.
+  const WORD_PAUSE = 9 * defaultTimingConfig("keyboard").unitMs + 200;
+
+  it("keys WTR, lets the word pause add the space, and accepts Water in place of wtr", async () => {
+    const rig = await readyRig();
+    letter(rig, W);
+    letter(rig, T);
+    letter(rig, R);
+    rig.settle(WORD_PAUSE);
+    expect(rig.controller.getSnapshot().composer.message).toBe("Wtr ");
+    expect(rig.controller.getSnapshot().suggestions[0]).toMatchObject({ label: "wtr \u2192 Water", replaces: "finished-word" });
+    rig.press(LONG);
+    expect(menuLabels(rig)[rig.controller.getSnapshot().menu.index]).toBe("wtr \u2192 Water");
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Water ");
+    expect(snapshot.menu.open).toBe(false);
+    expect(rig.sound.calls.at(-1)).toBe("itemChosen");
+  });
+
+  it("a stale finished-word accept leaves the message alone and says so", async () => {
+    const rig = await readyRig();
+    letter(rig, W);
+    letter(rig, T);
+    letter(rig, R);
+    rig.settle(WORD_PAUSE);
+    rig.press(LONG);
+    expect(menuLabels(rig)[0]).toBe("wtr \u2192 Water");
+    // The menu items are frozen. Redefining the shorthand under the open menu makes the frozen
+    // "water" no longer fit "Wtr ".
+    expect(rig.vocabulary?.addShorthand("wtr", "wait")).toEqual({ ok: true });
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Wtr ");
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.announcement.text).toBe("That suggestion no longer fits. Menu closed.");
+  });
+
+  it("the stale check compares replaces: a finished-word accept on a message with no Finished_Word is stale", async () => {
+    // A registry item standing in for a finished-word suggestion frozen on "Wtr " when the
+    // message is now "Wtr": kind and text match the current expansion, `replaces` does not.
+    const staleItem: MenuItem = {
+      id: "stale-finished",
+      label: "Stale finished water",
+      order: 5,
+      action: (c) => c.acceptSuggestion({ kind: "expansion", text: "water", replaces: "finished-word" }),
+    };
+    const rig = await readyRig({ menuRegistry: [...coreMenuItems, staleItem] });
+    letter(rig, W);
+    letter(rig, T);
+    letter(rig, R);
+    expect(rig.controller.getSnapshot().composer.message).toBe("Wtr");
+    rig.press(LONG);
+    scanTo(rig, "Stale finished water");
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Wtr");
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.announcement.text).toBe("That suggestion no longer fits. Menu closed.");
+  });
+
   it("keys normally while the word list is still loading", () => {
     const rig = createRig({ suggestions: { loadWordList: () => new Promise<string>(() => {}) } });
     letter(rig, ".");
@@ -452,5 +516,298 @@ describe("compose controller with suggestions", () => {
     expect(snapshot.suggestions).toEqual([]);
     expect(snapshot.wordListStatus).toBe("off");
     expect(snapshot.announcement.text).toBe("Letter W");
+  });
+});
+
+describe("compose controller on a shared session", () => {
+  it("a second controller on the same session sees the same Message, log and adaptive state, with an initial Keyer", () => {
+    const rig = createRig();
+    letter(rig, "...."); // H
+    letter(rig, ".."); // I
+    letter(rig, ".-.-."); // Speak: "Hi" goes to the log
+    letter(rig, "...."); // H
+    key(rig, "."); // a pending dot, not yet a letter
+    const first = rig.controller.getSnapshot();
+    expect(first.composer.message).toBe("H");
+    expect(first.sequence).toEqual(["dot"]);
+    const adaptive = rig.session.timing("keyboard").adaptive;
+    expect(adaptive?.history.length).toBeGreaterThan(0);
+    rig.controller.stop();
+
+    const second = createComposeController(rig.deps);
+    second.start();
+    const snapshot = second.getSnapshot();
+    expect(snapshot.composer).toBe(first.composer);
+    expect(snapshot.composer.log.map((entry) => entry.text)).toEqual(["Hi"]);
+    expect(rig.session.timing("keyboard").adaptive).toBe(adaptive);
+    expect(snapshot.timing).toEqual(first.timing);
+    // Initial Keyer: no pending sequence, no letter pause, no press, menu closed, nothing ticking.
+    expect(snapshot.sequence).toEqual([]);
+    expect(snapshot.letterPauseStartedAt).toBeNull();
+    expect(snapshot.pressStartedAt).toBeNull();
+    expect(snapshot.menu.open).toBe(false);
+    expect(rig.scheduler.pending).toBe(0);
+
+    // Keying goes on from the shared Message, and keeps teaching the shared adaptive state.
+    letter(rig, ".."); // I
+    expect(second.getSnapshot().composer.message).toBe("Hi");
+    expect(rig.session.getComposer().message).toBe("Hi");
+    expect(rig.session.timing("keyboard").adaptive).not.toBe(adaptive);
+    // The stopped controller saw none of it.
+    expect(rig.controller.getSnapshot().composer.message).toBe("H");
+    second.stop();
+  });
+
+  it("does not carry an armed word space into a new controller", () => {
+    const rig = createRig();
+    letter(rig, "...."); // H, then a word space is armed
+    expect(rig.scheduler.pending).toBe(1);
+    rig.controller.stop();
+    const second = createComposeController(rig.deps);
+    second.start();
+    rig.settle(10_000);
+    expect(second.getSnapshot().composer.message).toBe("H");
+    expect(rig.session.getComposer().message).toBe("H");
+    second.stop();
+  });
+
+  it("starts a new controller with the menu closed when the last one left it open", () => {
+    const rig = createRig();
+    rig.press(LONG);
+    expect(rig.controller.getSnapshot().menu.open).toBe(true);
+    rig.controller.stop();
+    const second = createComposeController(rig.deps);
+    second.start();
+    expect(second.getSnapshot().menu.open).toBe(false);
+    // A dot now keys Morse rather than moving through the menu.
+    rig.press(DOT);
+    expect(second.getSnapshot().sequence).toEqual(["dot"]);
+    second.stop();
+  });
+
+  it("ignores an up with no matching down", () => {
+    const rig = createRig();
+    const before = rig.controller.getSnapshot();
+    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: 1500 });
+    const after = rig.controller.getSnapshot();
+    expect(after.composer).toBe(before.composer);
+    expect(after.sequence).toEqual([]);
+    expect(rig.sound.calls).not.toContain("sounderUp");
+    expect(rig.sound.calls).not.toContain("stopSidetone");
+    expect(rig.scheduler.pending).toBe(0);
+  });
+
+  it("ignores the up of a press that began under the previous controller", () => {
+    const rig = createRig();
+    rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: 1000 });
+    rig.controller.stop();
+    const second = createComposeController(rig.deps);
+    second.start();
+    rig.clock.set(1000 + DASH);
+    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: 1000 + DASH });
+    rig.settle(LETTER_PAUSE);
+    expect(second.getSnapshot().sequence).toEqual([]);
+    expect(second.getSnapshot().composer.message).toBe("");
+    expect(rig.session.getComposer().tape).toEqual([]);
+    second.stop();
+  });
+});
+
+describe("compose controller interrupt (the Alarm takes the switch)", () => {
+  /** A controller on the rig's fake hub plus an `onInterrupt` channel, as a ScreenHub gives. */
+  function interruptibleRig() {
+    const rig = createRig();
+    rig.controller.stop();
+    const interruptListeners = new Set<() => void>();
+    const hub = {
+      subscribe: rig.hub.subscribe,
+      start: rig.hub.start,
+      stop: rig.hub.stop,
+      setSwitchingMode: rig.hub.setSwitchingMode,
+      getFirstSource: rig.hub.getFirstSource,
+      onInterrupt(listener: () => void) {
+        interruptListeners.add(listener);
+        return () => void interruptListeners.delete(listener);
+      },
+    };
+    const controller = createComposeController({ ...rig.deps, hub });
+    controller.start();
+    const interrupt = () => {
+      for (const listener of [...interruptListeners]) listener();
+    };
+    return { rig, controller, interrupt, interruptListeners };
+  }
+
+  it("drops the press in flight: its up keys nothing and the sidetone stops at once", () => {
+    const { rig, controller, interrupt } = interruptibleRig();
+    rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: 1000 });
+    expect(controller.getSnapshot().pressStartedAt).toBe(1000);
+    rig.sound.calls.length = 0;
+    interrupt();
+    expect(rig.sound.calls).toEqual(["stopSidetone"]);
+    expect(controller.getSnapshot().pressStartedAt).toBeNull();
+    rig.clock.set(1000 + DASH);
+    rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: 1000 + DASH });
+    rig.settle(LETTER_PAUSE);
+    expect(controller.getSnapshot().sequence).toEqual([]);
+    expect(controller.getSnapshot().composer.message).toBe("");
+    expect(controller.getSnapshot().composer.tape).toEqual([]);
+    expect(rig.sound.calls).not.toContain("sounderUp");
+  });
+
+  it("clears the pending sequence, so no letter is committed afterwards", () => {
+    const { rig, controller, interrupt } = interruptibleRig();
+    key(rig, "...."); // H, still pending
+    expect(controller.getSnapshot().sequence).toHaveLength(4);
+    interrupt();
+    expect(controller.getSnapshot().sequence).toEqual([]);
+    expect(controller.getSnapshot().letterPauseStartedAt).toBeNull();
+    expect(rig.scheduler.pending).toBe(0);
+    rig.settle(10_000);
+    expect(controller.getSnapshot().composer.message).toBe("");
+  });
+
+  it("clears an armed word space", () => {
+    const { rig, controller, interrupt } = interruptibleRig();
+    letter(rig, "."); // E, a word space is armed
+    expect(rig.scheduler.pending).toBe(1);
+    interrupt();
+    expect(rig.scheduler.pending).toBe(0);
+    rig.settle(10_000);
+    expect(controller.getSnapshot().composer.message).toBe("E");
+  });
+
+  it("closes the menu (and a confirmation) without an announcement", () => {
+    const { rig, controller, interrupt } = interruptibleRig();
+    letter(rig, ".-"); // A
+    rig.press(LONG);
+    rig.press(DOT);
+    rig.press(DOT);
+    rig.press(DOT); // Clear message
+    rig.press(DASH); // asks first
+    expect(controller.getSnapshot().menu.confirming).toBe(true);
+    const announcement = controller.getSnapshot().announcement;
+    interrupt();
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.menu.confirming).toBe(false);
+    expect(snapshot.announcement).toBe(announcement);
+    expect(snapshot.composer.message).toBe("A");
+    // The next press keys Morse again, not the menu.
+    rig.press(DOT);
+    expect(controller.getSnapshot().sequence).toEqual(["dot"]);
+  });
+
+  it("subscribes only while started", () => {
+    const { controller, interruptListeners } = interruptibleRig();
+    expect(interruptListeners.size).toBe(1);
+    controller.stop();
+    expect(interruptListeners.size).toBe(0);
+  });
+
+  it("still runs on the plain fake hub, which has no onInterrupt", () => {
+    const rig = createRig();
+    expect("onInterrupt" in rig.hub).toBe(false);
+    letter(rig, "."); // E
+    expect(rig.controller.getSnapshot().composer.message).toBe("E");
+  });
+});
+
+describe("compose controller: Phrases and Alarm in the menu", () => {
+  const FULL_REGISTRY = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const labels = (rig: Rig) => rig.controller.getSnapshot().menu.items.map((i) => i.label);
+  const highlightedLabel = (rig: Rig) => labels(rig)[rig.controller.getSnapshot().menu.index];
+  function scanTo(rig: Rig, label: string): void {
+    for (let i = 0; i < 12 && highlightedLabel(rig) !== label; i++) rig.press(DOT);
+    expect(highlightedLabel(rig)).toBe(label);
+  }
+
+  it("with no suggestions lists Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Close", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY });
+    rig.press(LONG);
+    expect(labels(rig)).toEqual(["Space", "Delete", "Speak", "Phrases", "Clear message", "Clear learned words", "Alarm", "Close"]);
+    expect(rig.controller.getSnapshot().menu.items.find((i) => i.id === "alarm")?.commandHint).toBe("cmd:alarm");
+  });
+
+  it("choosing Phrases plays item chosen, closes the menu, then fires onNavigate(\"phrases\") once", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY });
+    letter(rig, "...."); // H
+    const seen: { target: string; menuOpen: boolean; cueBefore: boolean }[] = [];
+    rig.controller.onNavigate((target) => {
+      seen.push({
+        target,
+        menuOpen: rig.controller.getSnapshot().menu.open,
+        cueBefore: rig.sound.calls.includes("itemChosen"),
+      });
+    });
+    rig.press(LONG);
+    scanTo(rig, "Phrases");
+    rig.sound.calls.length = 0;
+    rig.press(DASH);
+    expect(seen).toEqual([{ target: "phrases", menuOpen: false, cueBefore: true }]);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.announcement.text).toBe("Phrases. Menu closed.");
+    // The Message is untouched and nothing was spoken.
+    expect(snapshot.composer.message).toBe("H");
+    expect(rig.speaker.spoken).toEqual([]);
+    // A later choice of another item does not navigate again.
+    rig.press(LONG);
+    rig.press(DASH); // Space
+    expect(seen).toHaveLength(1);
+  });
+
+  it("an unsubscribed navigation listener is not called", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY });
+    let count = 0;
+    const off = rig.controller.onNavigate(() => count++);
+    off();
+    rig.press(LONG);
+    scanTo(rig, "Phrases");
+    rig.press(DASH);
+    expect(count).toBe(0);
+    expect(rig.controller.getSnapshot().menu.open).toBe(false);
+  });
+
+  it("choosing Alarm closes the menu and fires the alarm listeners once, without navigating", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY });
+    letter(rig, "...."); // H
+    let alarms = 0;
+    let navigations = 0;
+    rig.controller.onAlarm(() => alarms++);
+    rig.controller.onNavigate(() => navigations++);
+    rig.press(LONG);
+    scanTo(rig, "Alarm");
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(alarms).toBe(1);
+    expect(navigations).toBe(0);
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.composer.message).toBe("H");
+    expect(rig.sound.calls).toContain("itemChosen");
+  });
+
+  it("keyed SOS fires the alarm and leaves the Message unchanged and the vocabulary untaught", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY, suggestions: true });
+    const service = rig.suggestions as NonNullable<Rig["suggestions"]>;
+    const learned: string[] = [];
+    const original = service.learn.bind(service);
+    service.learn = (text) => {
+      learned.push(text);
+      original(text);
+    };
+    let alarms = 0;
+    rig.controller.onAlarm(() => alarms++);
+    letter(rig, "...."); // H
+    letter(rig, ".."); // I
+    expect(rig.controller.getSnapshot().composer.message).toBe("Hi");
+    letter(rig, "...---..."); // SOS
+    const snapshot = rig.controller.getSnapshot();
+    expect(alarms).toBe(1);
+    expect(snapshot.composer.message).toBe("Hi");
+    expect(snapshot.composer.log).toEqual([]);
+    expect(rig.speaker.spoken).toEqual([]);
+    expect(learned).toEqual([]);
+    expect(rig.vocabulary?.getView().learned.size).toBe(0);
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ComposeScreen } from "./ComposeScreen";
+import { createSession } from "../../compose";
 import { coreMenuItems } from "./menu-registry";
 import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
@@ -24,6 +25,8 @@ function mount(rig: Rig) {
         sound: rig.sound,
         settings: rig.settings,
         menuRegistry: coreMenuItems,
+        // Its own session, as before: this controller is separate from the rig's controller.
+        session: createSession(),
       }}
     />,
   );
@@ -175,6 +178,7 @@ describe("ComposeScreen with suggestions", () => {
           sound: rig.sound,
           settings: rig.settings,
           menuRegistry: coreMenuItems,
+          session: createSession(),
           ...(rig.suggestions ? { suggestions: rig.suggestions } : {}),
         }}
       />,

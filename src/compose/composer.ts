@@ -5,7 +5,8 @@
  * the tape. Pure: no React, no clock, no randomness. Imports only from src/engine.
  *
  * Invariants after every step:
- *   - message equals sentenceCase(message)
+ *   - message equals sentenceCase(message): sentence starts and every Pronoun_I (I, I'm,
+ *     I'll, I've, I'd) are capitals, every other letter is lower case
  *   - message never starts with a space and never contains two spaces in a row
  */
 
@@ -15,7 +16,7 @@ import type {
   ComposerState,
   TapeEntry,
 } from "./types";
-import { currentToken } from "./suggest/tokens";
+import { currentToken, finishedWord } from "./suggest/tokens";
 
 const NO_EVENTS: ComposerResult["events"] = [];
 
@@ -23,21 +24,58 @@ export function initialComposerState(): ComposerState {
   return { message: "", log: [], tape: [] };
 }
 
+/** What may follow a Pronoun_I "i" up to the next Word_Boundary: I, I', I'm, I'l, I'll, I'v, I've, I'd. */
+const PRONOUN_I_TAILS: ReadonlySet<string> = new Set(["", "'", "'m", "'l", "'ll", "'v", "'ve", "'d"]);
+
+const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
+
+/** Characters that do not end a word: letters, digits and the apostrophe. */
+function isWordCharacter(ch: string): boolean {
+  return ch === "'" || LETTER_OR_DIGIT.test(ch);
+}
+
 /**
- * Morse has no case, so the composer applies sentence case: the first letter of the
- * message and the first letter after ". ", "? " or "! " are capitals; every other
- * letter is lower case.
+ * True when `chars[index]` (already lower case) is a Pronoun_I: an "i" at the start of the
+ * message or after a character that is not a letter or digit, followed up to the next
+ * Word_Boundary by one of PRONOUN_I_TAILS. Never looks past the end of the current word.
+ */
+function isPronounI(chars: readonly string[], index: number): boolean {
+  if (chars[index] !== "i") return false;
+  const before = chars[index - 1];
+  if (before !== undefined && LETTER_OR_DIGIT.test(before)) return false;
+  let tail = "";
+  for (let j = index + 1; j < chars.length; j++) {
+    const ch = chars[j] as string;
+    if (!isWordCharacter(ch)) break;
+    tail += ch;
+    // The longest tail is three characters; anything longer cannot match.
+    if (tail.length > 3) return false;
+  }
+  return PRONOUN_I_TAILS.has(tail);
+}
+
+/**
+ * Morse has no case, so the composer applies Sentence_Case to the lower-case message:
+ *   1. the first letter of the message and the first letter after ". ", "? " or "! " are
+ *      capitals (this rule looks only at the characters before the letter);
+ *   2. every Pronoun_I ("i", "i'm", "i'll", "i've", "i'd" and the incomplete "i'", "i'l",
+ *      "i'v" as whole words) is "I" (this rule looks ahead, but never past the next
+ *      Word_Boundary, so a trailing lone "i" is "I" until a letter or digit follows it);
+ *   3. every other letter is lower case.
+ * The output depends only on `message.toLowerCase()`, so the function is idempotent.
  */
 export function sentenceCase(message: string): string {
+  const chars = Array.from(message.toLowerCase());
   let out = "";
   let capitalise = true;
   let previous = "";
-  for (const ch of message) {
+  for (let index = 0; index < chars.length; index++) {
+    const ch = chars[index] as string;
     if (ch === " ") {
       if (previous === "." || previous === "?" || previous === "!") capitalise = true;
       out += ch;
     } else if (ch.toLowerCase() !== ch.toUpperCase()) {
-      out += capitalise ? ch.toUpperCase() : ch.toLowerCase();
+      out += capitalise || isPronounI(chars, index) ? ch.toUpperCase() : ch;
       capitalise = false;
     } else {
       out += ch;
@@ -54,13 +92,21 @@ function withMessage(state: ComposerState, message: string): ComposerState {
 /**
  * Replaces the Current_Token (the text after the last space) with `text` plus one space,
  * then applies sentence case. Text before the token is unchanged, because the message is
- * already in sentence case and `sentenceCase` decides each character only from what comes
- * before it. Empty or whitespace-only text leaves the message unchanged.
+ * already in sentence case, the kept head is empty or ends with a space (a Word_Boundary),
+ * and `sentenceCase` never looks past the end of the current word. Empty or whitespace-only text leaves the message unchanged.
+ *
+ * With `replaces: "finished-word"` and a Finished_Word (the message ends in a word of
+ * Word_Characters and one space), that word and its trailing space are cut instead, so
+ * "Wtr " with "water" gives "Water " with exactly one space. Without a Finished_Word the
+ * Current_Token rule applies, so the function stays total.
  */
-export function acceptText(message: string, text: string): string {
+export function acceptText(message: string, text: string, replaces?: "finished-word"): string {
   const clean = text.trim().replace(/\s+/g, " ");
   if (clean === "") return message;
-  const head = message.slice(0, message.length - currentToken(message).length);
+  const finished = replaces === "finished-word" ? finishedWord(message) : null;
+  // The Finished_Word plus its one trailing space, or the Current_Token.
+  const cut = finished === null ? currentToken(message).length : finished.length + 1;
+  const head = message.slice(0, message.length - cut);
   return sentenceCase(head + clean + " ");
 }
 
@@ -172,6 +218,18 @@ export function composerReduce(state: ComposerState, input: ComposerInput, spoke
       }
       return applyCommand(state, input.command, input.timestamp, at(input.timestamp));
     case "accept-suggestion":
-      return { state: withMessage(state, acceptText(state.message, input.text)), events: NO_EVENTS };
+      return { state: withMessage(state, acceptText(state.message, input.text, input.replaces)), events: NO_EVENTS };
+    case "log-phrase":
+      return logPhrase(state, input.text, input.timestamp, at(input.timestamp));
   }
+}
+
+/** Appends a spoken Phrase to the log. The Message and the tape stay as they are. */
+function logPhrase(state: ComposerState, raw: string, timestamp: number, spokenAt: number): ComposerResult {
+  const text = raw.trim();
+  if (text === "") return { state, events: NO_EVENTS };
+  return {
+    state: { ...state, log: [...state.log, { text, timestamp, spokenAt }] },
+    events: [{ type: "phrase-spoken", text }],
+  };
 }

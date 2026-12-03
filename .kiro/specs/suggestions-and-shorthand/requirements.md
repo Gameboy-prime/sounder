@@ -27,10 +27,12 @@ Deferred to a later spec (Settings):
 
 ### Resolved points
 
-- **Capitals.** The Composer applies Sentence_Case to every message (compose-screen Requirement 1). Accepting a suggestion does not bypass it. "wtr" accepted at the start of a message becomes "Water ". "u" accepted mid-sentence becomes "you ", and "ok" becomes "okay ". Sentence_Case also lower-cases every non-initial letter, so a suggestion such as "I" mid-sentence is inserted as "i". Changing that rule is out of scope.
+- **Capitals.** The Composer applies Sentence_Case to every message (compose-screen Requirement 1). Accepting a suggestion does not bypass it. "wtr" accepted at the start of a message becomes "Water ". "u" accepted mid-sentence becomes "you ", and "ok" becomes "okay ". Sentence_Case also lower-cases every non-initial letter except the pronoun I: since the compose-screen pronoun-I follow-up (compose-screen Requirements 1.9 to 1.11), "i", "i'm", "i'll", "i've" and "i'd" are always written with a capital I, so a suggestion such as "i" accepted mid-sentence is inserted as "I ".
 - **Completions versus expansions.** A Completion is a word from the Word_List or the Learned_Vocabulary that starts with the Current_Token and is longer than it. A Shorthand_Expansion is the replacement text for a Current_Token that is a known shorthand. An expansion need not start with the token ("u" to "you"), so the rule "every completion starts with the token and is longer than it" applies to Completions only.
 - **No automatic expansion.** Shorthand is expanded only when the operator accepts the suggestion. A word pause or a Space command after "ty" leaves "ty" in the message.
-- **Offensive words.** Blocklisted words never appear as suggestions from any source, including the operator's Learned_Vocabulary. The operator can still key, speak and log any word. This is the stricter reading of the request; the design document may revisit it for learned words if the operator wants their own words suggested.
+- **Offensive words.** The Blocklist filters only the bundled Word_List. A word the operator has spoken belongs to the operator, so a Learned_Vocabulary word or a Word_Pairs word is suggested even when it is on the Blocklist. The operator can still key, speak and log any word. (Changed after the hands-on review: the first version filtered every source.)
+- **Care vocabulary.** The Blocklist must not hide words an operator may need with a carer or clinician. The Allowlist holds butt, escort, nipple, nipples, penis, suck and sucks (approved) and anus, rectum, vagina, vulva, genitals and sex (added after the hands-on review).
+- **Shorthand after a word pause.** A word pause adds a space after the token, which moves the Suggest_Engine to Next_Word_Mode. So that a shorthand keyed before the pause can still be expanded, Next_Word_Mode first offers suggestions for the Finished_Word (its Shorthand_Expansion, then its Completions when it is not a Known_Word), and fills the remaining slots with Next_Word_Suggestions. Shorthand is still never expanded automatically.
 - **Word list licence.** The licence of the word-list source must be checked, not assumed. One common candidate, `first20hours/google-10000-english`, states in its LICENSE.md that its data derives from the Google Web Trillion Word Corpus distributed by the Linguistic Data Consortium. That is not plainly compatible with MIT, so the design must either verify its terms or pick a source with a clear permissive or public-domain licence.
 
 ### Switch path
@@ -46,9 +48,13 @@ Deferred to a later spec (Settings):
 
 - **Composer**: the pure reducer in `src/compose/composer.ts` that applies Keyer outputs and menu commands to the Composer_State (defined in the compose-screen spec).
 - **Message**: the text being composed and not yet spoken.
-- **Sentence_Case**: the Composer rule that the first letter of the Message and the first letter after ". ", "? " or "! " are upper case and every other letter is lower case.
+- **Sentence_Case**: the Composer rule that the first letter of the Message, the first letter after ". ", "? " or "! ", and the pronoun I (with I'm, I'll, I've and I'd) are upper case and every other letter is lower case. The compose-screen spec defines it in full (Sentence_Case and Pronoun_I).
 - **Current_Token**: the characters of the Message after its last space. The Current_Token is empty when the Message is empty or ends with a space.
 - **Previous_Word**: when the Message ends with a space, the last run of non-space characters before that space, in lower case.
+- **Finished_Word**: in Next_Word_Mode, the Previous_Word as typed, when it consists of Word_Characters only. A Previous_Word that contains any other character (for example "wtr," or "done.") has no Finished_Word.
+- **Known_Word**: a lower-case word that is in the Word_Index or has a Learned_Vocabulary count of at least one.
+- **Finished_Word_Suggestion**: a Shorthand_Expansion or Completion computed for the Finished_Word in Next_Word_Mode. Accepting it replaces the Finished_Word.
+- **Allowlist**: the list of care and body words in `tools/word-list/allowlist.txt` that are removed from the Blocklist source so they stay suggestible.
 - **Word_Character**: a letter A to Z (either case) or an apostrophe.
 - **Completion_Mode**: the state in which the Current_Token is not empty.
 - **Next_Word_Mode**: the state in which the Message is not empty and ends with a space.
@@ -59,7 +65,7 @@ Deferred to a later spec (Settings):
 - **Next_Word_Suggestion**: a Suggestion of kind `next-word`: a word that the operator has spoken directly after the Previous_Word.
 - **Shorthand_Expansion**: a Suggestion of kind `expansion`: the expansion text of the Current_Token taken from the Shorthand_Dictionary.
 - **Word_List**: the bundled list of about 10,000 English words ordered by frequency, in `src/data/`.
-- **Blocklist**: the bundled list of offensive words that are excluded from every Suggestion.
+- **Blocklist**: the bundled list of offensive words that are excluded from the Word_Index, and so from every Suggestion drawn from the bundled Word_List. It does not filter the Learned_Vocabulary, the Word_Pairs or the Shorthand_Dictionary.
 - **Word_Index**: the prefix index built once from the Word_List after the Blocklist is applied.
 - **Word_List_Loader**: the module that loads the Word_List as a separate chunk after the app shell has rendered and builds the Word_Index.
 - **Learned_Vocabulary**: the map from lower-case word to the number of times the operator has spoken that word.
@@ -90,7 +96,7 @@ Deferred to a later spec (Settings):
 1. THE Suggest_Engine SHALL take the Current_Token as the characters of the Message after the last space in the Message.
 2. WHILE the Message is empty, THE Suggest_Engine SHALL return an empty Suggestion_List.
 3. WHILE in Completion_Mode, THE Suggest_Engine SHALL return Shorthand_Expansions and Completions only.
-4. WHILE in Next_Word_Mode, THE Suggest_Engine SHALL return Next_Word_Suggestions only.
+4. WHILE in Next_Word_Mode, THE Suggest_Engine SHALL return Finished_Word_Suggestions and Next_Word_Suggestions only, as Requirement 19 orders them.
 5. IF the Current_Token contains a character that is not a Word_Character, THEN THE Suggest_Engine SHALL return no Completions for that Current_Token.
 6. IF the Previous_Word ends with ".", "?" or "!", THEN THE Suggest_Engine SHALL return no Next_Word_Suggestions.
 7. THE Suggest_Engine SHALL return at most three Suggestions.
@@ -118,7 +124,7 @@ Deferred to a later spec (Settings):
 
 1. WHILE in Next_Word_Mode, THE Suggest_Engine SHALL offer as Next_Word_Suggestions the second words of the Word_Pairs whose first word equals the Previous_Word with trailing "," removed.
 2. THE Suggest_Engine SHALL rank Next_Word_Suggestions by Word_Pairs count, highest first, then by Word_List rank, then alphabetically.
-3. IF the Word_Pairs hold no pair whose first word equals the Previous_Word, THEN THE Suggest_Engine SHALL return an empty Suggestion_List.
+3. IF the Word_Pairs hold no pair whose first word equals the Previous_Word, THEN THE Suggest_Engine SHALL return no Next_Word_Suggestions, so that the Suggestion_List holds only the Finished_Word_Suggestions of Requirement 19, if any.
 4. THE Suggest_Engine SHALL derive Next_Word_Suggestions from the Word_Pairs only and SHALL use no bundled word-pair data.
 
 ### Requirement 4: Shorthand
@@ -142,10 +148,10 @@ Deferred to a later spec (Settings):
 
 #### Acceptance Criteria
 
-1. WHEN a Suggestion is accepted, THE Composer SHALL replace the Current_Token with the Suggestion text followed by exactly one space.
+1. WHEN a Suggestion is accepted, THE Composer SHALL replace the Current_Token with the Suggestion text followed by exactly one space, except for a Finished_Word_Suggestion, which Requirement 19 criterion 6 covers.
 2. WHEN a Suggestion is accepted, THE Composer SHALL leave every character of the Message before the Current_Token unchanged.
-3. WHEN a Suggestion is accepted, THE Composer SHALL apply Sentence_Case to the inserted text, so that a Suggestion accepted at the start of a sentence starts with a capital and a Suggestion accepted mid-sentence is in lower case.
-4. WHEN a Suggestion is accepted in Next_Word_Mode, THE Composer SHALL append the Suggestion text and one space after the existing trailing space without adding a second space.
+3. WHEN a Suggestion is accepted, THE Composer SHALL apply Sentence_Case to the inserted text, so that a Suggestion accepted at the start of a sentence starts with a capital and a Suggestion accepted mid-sentence is in lower case apart from the pronoun I.
+4. WHEN a Next_Word_Suggestion is accepted, THE Composer SHALL append the Suggestion text and one space after the existing trailing space without adding a second space.
 5. WHEN a Suggestion is accepted, THE Compose_Controller SHALL close the Action_Menu and play the "item chosen" Cue.
 6. WHEN a Suggestion is accepted, THE Composer SHALL keep the Composer invariants of the compose-screen spec: no leading space, no two consecutive spaces and Sentence_Case.
 7. IF the accepted Suggestion no longer matches the current Suggestion_List, THEN THE Compose_Controller SHALL leave the Message unchanged.
@@ -201,9 +207,13 @@ Deferred to a later spec (Settings):
 2. THE NOTICE.md file SHALL record the Word_List source URL, the licence name, the licence URL and any processing applied.
 3. THE NOTICE.md file SHALL record the Blocklist source and licence in the same way, unless the Blocklist is written for this repository.
 4. THE Word_List SHALL hold between 8,000 and 12,000 lower-case words of Word_Characters, each listed once, in frequency order.
-5. THE Suggest_Engine SHALL exclude every Blocklist word from every Suggestion, whatever its source.
+5. THE Word_Index SHALL exclude every Blocklist word, so that no Suggestion drawn only from the bundled Word_List contains a Blocklist word.
 6. THE Composer SHALL accept, display, speak and log any keyed word, including Blocklist words.
 7. THE Built_In_Shorthand SHALL contain no Blocklist word as a key or within an expansion.
+8. THE Suggest_Engine SHALL offer a Learned_Vocabulary word or a Word_Pairs word as a Suggestion under the same rules as any other learned word, even when that word is on the Blocklist.
+9. THE Allowlist SHALL contain exactly these words: anus, butt, escort, genitals, nipple, nipples, penis, rectum, sex, suck, sucks, vagina, vulva.
+10. THE Blocklist SHALL contain no Allowlist word, and THE Word_List SHALL contain every Allowlist word that the source Word_List contains.
+11. THE NOTICE.md file SHALL list the Allowlist words and state the reason for the Allowlist: these are care and body words an operator may need with a carer or clinician.
 
 ### Requirement 10: Lazy loading, offline and budget
 
@@ -296,10 +306,12 @@ Deferred to a later spec (Settings):
 3. FOR ALL Messages and vocabularies, computing the Suggestion_List twice, and computing the Suggestion_List from a vocabulary built in a different insertion order, SHALL give the same Suggestions in the same order.
 4. FOR ALL spoken messages, speaking the message and then clearing the learned words SHALL give, for every Message, the same Suggestion_List as an empty Learned_Vocabulary and empty Word_Pairs with the same Operator_Shorthand.
 5. FOR ALL Word_Lists and Current_Tokens, the Word_Index lookup SHALL return the same words in the same order as a linear filter of the Word_List by prefix (model-based property).
-6. FOR ALL Messages and vocabularies, the Suggestion_List SHALL hold at most three Suggestions, distinct case-insensitively, and none SHALL be a Blocklist word.
+6. FOR ALL Messages and vocabularies, the Suggestion_List SHALL hold at most three Suggestions, distinct case-insensitively; no Suggestion that comes only from the Word_Index SHALL contain a Blocklist word; and a Learned_Vocabulary or Word_Pairs word SHALL be offered or withheld exactly as it would be if the Blocklist were empty.
 7. FOR ALL sequences of spoken messages, the Learned_Vocabulary and Word_Pairs SHALL stay within the limits of Requirement 6 criterion 5.
 8. FOR ALL valid Vocabulary_Store states, the round trip of Requirement 8 criterion 4 SHALL hold.
 9. THE property tests SHALL live next to the code in files named `*.property.test.ts` and SHALL use fast-check.
+10. FOR ALL Messages in Sentence_Case that end with a Finished_Word and one space, and all Suggestion texts of Word_Characters and single spaces, accepting a Finished_Word_Suggestion SHALL leave the text before the Finished_Word unchanged and the Message ending in the Sentence_Case form of the Suggestion text followed by exactly one space.
+11. FOR ALL Next_Word_Mode Messages and vocabularies, the Suggestion_List SHALL equal the Finished_Word expansions, then the Finished_Word Completions when the Finished_Word is not a Known_Word, then the Next_Word_Suggestions, de-duplicated case-insensitively and cut to three.
 
 ### Requirement 17: Example and end-to-end tests
 
@@ -316,6 +328,7 @@ Deferred to a later spec (Settings):
 7. THE implementation SHALL not weaken or delete an existing test or property to make a task pass.
 8. WHEN a property test fails, THE implementer SHALL keep the shrunk counter-example as a regression test and fix the code.
 9. WHEN the work is complete, THE project SHALL pass `npm run check` and `npm run test:e2e`.
+10. THE test suite SHALL include a Playwright test in `tests/e2e/` that uses only Space keydown and keyup events and a Fake_Clock, keys "WTR", waits out the full configured word pause so that the Message reads "Wtr ", opens the Action_Menu with a long hold, sees "wtr → Water" highlighted, chooses it with a hold, and checks that the Message reads exactly "Water ".
 
 ### Requirement 18: Task records
 
@@ -326,3 +339,20 @@ Deferred to a later spec (Settings):
 1. WHEN a task in tasks.md is finished, THE implementer SHALL mark the task as done in tasks.md.
 2. WHEN a task is finished, THE implementer SHALL append one line to `docs/build-log.md` with the date, what changed and anything surprising, including any property counter-example found.
 3. WHEN the feature changes commands, structure or features, THE implementer SHALL update README.md to match.
+
+### Requirement 19: Suggestions for the word just finished
+
+**User Story:** As an operator, I want a shorthand or a word start I have just finished to stay expandable after the word pause adds a space, so that I do not have to delete the space and key the word again.
+
+#### Acceptance Criteria
+
+1. WHILE in Next_Word_Mode, WHEN the lower-case Finished_Word is a key of the Shorthand_Dictionary, THE Suggest_Engine SHALL place its Shorthand_Expansion first in the Suggestion_List, obtained through the Expanders with the Finished_Word as the token.
+2. WHILE in Next_Word_Mode, WHEN the lower-case Finished_Word is not a Known_Word, THE Suggest_Engine SHALL offer the Completions of the Finished_Word, ranked as Requirement 2 ranks Completions of a Current_Token, after the Finished_Word expansions and before the Next_Word_Suggestions.
+3. WHILE in Next_Word_Mode, WHEN the lower-case Finished_Word is a Known_Word, THE Suggest_Engine SHALL offer no Completions of the Finished_Word.
+4. WHILE in Next_Word_Mode, THE Suggest_Engine SHALL fill the slots left after the Finished_Word_Suggestions with Next_Word_Suggestions, in the order of Requirement 3 criterion 2.
+5. IF the Previous_Word has no Finished_Word, because it contains a character that is not a Word_Character, THEN THE Suggest_Engine SHALL offer no Finished_Word_Suggestions.
+6. WHEN a Finished_Word_Suggestion is accepted, THE Composer SHALL replace the Finished_Word and its trailing space with the Suggestion text followed by exactly one space, so that "wtr " becomes "water " mid-sentence and "Wtr " becomes "Water " at the start of the Message.
+7. WHEN a Finished_Word_Suggestion is accepted, THE Composer SHALL leave every character of the Message before the Finished_Word unchanged and SHALL keep the Composer invariants of Requirement 5 criterion 6.
+8. THE Suggest_Engine SHALL keep the Suggestion_List distinct case-insensitively across Finished_Word_Suggestions and Next_Word_Suggestions, keeping the first occurrence, and SHALL return at most three Suggestions.
+9. WHEN a word pause or a Space command ends a Current_Token that is a shorthand key, THE Composer SHALL still leave the shorthand text unexpanded until the operator accepts the Finished_Word_Suggestion.
+10. THE Suggestion_Strip and THE Action_Menu SHALL label a Finished_Word Shorthand_Expansion in the same form as any other Shorthand_Expansion ("wtr → Water"), showing exactly the text that accepting it would leave in place of the Finished_Word.

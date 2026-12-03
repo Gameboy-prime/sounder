@@ -168,6 +168,19 @@ Dispatch table, one case per `KeyerOutput`/`ComposerInput` variant (totality —
 
 `sentenceCase` is exported standalone (Requirement 1.3/1.4/1.5/1.6) so the property test can call it directly as well as through the reducer.
 
+**Sentence_Case and Pronoun_I (follow-up, Requirements 1.9 to 1.11 and 6.9 to 6.11).** `sentenceCase` lower-cases the whole message first and then decides the case of each letter from two rules:
+
+1. Sentence start, as before: the first letter of the message and the first letter after ". ", "? " or "! " are upper case. This rule looks only at characters before the letter.
+2. Pronoun_I: an "i" is upper case when it is at the start of the message or follows a character that is not a letter or digit, and the run of characters after it up to the next Word_Boundary (start or end of message, or any character that is not a letter, digit or apostrophe) is one of `""`, `"'"`, `"'m"`, `"'l"`, `"'ll"`, `"'v"`, `"'ve"`, `"'d"`. This rule looks ahead, but never past the end of the current word.
+
+Decisions and consequences:
+
+- **Trailing lone "i" is capitalised.** End of message is a Word_Boundary, so "ok i" shows "Ok I" while the operator pauses. If "t" follows, `sentenceCase` is re-applied to "ok it" and the "i" goes back to lower case. Because the Composer re-applies `sentenceCase` after every change (Requirement 1.3), no extra state is needed. Treating the end of the message as a boundary is also what keeps `sentenceCase(m) + " " === sentenceCase(m + " ")`: adding a space never changes the text before it, which the suggestions-and-shorthand Property 3 ("Ending a shorthand token never expands it") relies on.
+- **Incomplete contractions** `'`, `'l` and `'v` count, so "I" does not flicker to "i'" and back while "I'll" or "I've" is keyed. "i'x", "ill", "it", "pi", "hi" and "i2" keep a lower-case "i".
+- **Idempotence.** The output is a function of `message.toLowerCase()` alone, and `sentenceCase(m).toLowerCase() === m.toLowerCase()`, so `sentenceCase(sentenceCase(m)) === sentenceCase(m)`. The current loop already derives case from position rather than from the input's case; the new look-ahead must also compare lower-cased characters.
+- **Prefix stability.** The earlier argument "each character is decided only from the characters before it" is no longer true, because rule 2 looks ahead. The replacement argument: rule 2 never looks past the next Word_Boundary. So for any `p` that is empty or ends with a Word_Boundary character, and any `s`, `sentenceCase(p + s)` starts with `sentenceCase(p)`. `acceptText`'s `head` is empty or ends with a space, so `head` is still unchanged by `sentenceCase(head + clean + " ")` and suggestions-and-shorthand Requirements 5.2 and 16.1 still hold.
+- **Appending can re-case the previous letter.** Appending "t" to "Ok I" gives "Ok it". Requirement 1.2 ("append the character") and Property 2 hold when the message is compared case-insensitively, which is how the Property 2 test already checks it. Property 5 (delete undoes append) still holds: deleting the "t" re-cases "ok i" to "Ok I", which was the message before the append.
+
 The `cmd:delete-char` menu item (Requirement 3.1 "or the Delete menu item is chosen") and `cmd:speak`'s "or the Speak menu item is chosen" are expressed as the same `ComposerInput` variants the Keyer would have produced — the Action_Menu's action for those items simply constructs a `menu-command` with the current controller timestamp. This keeps one code path for the two triggers instead of two.
 
 ### 2. Speech (`src/speech/`)
@@ -377,7 +390,7 @@ For any `ComposerState` and any `element` output, applying it leaves `message` b
 
 ### Property 2: Character commit appends and re-cases
 
-For any `ComposerState` and any `character` output with value `c`, applying it appends `c` to `message`, the result equals `sentenceCase(previousMessage + c)`, and `tape` gains exactly one `letter` entry carrying `c`'s upper-case form.
+For any `ComposerState` and any `character` output with value `c`, applying it appends `c` to `message` (compared case-insensitively, because appending a letter or digit after a Pronoun_I re-cases that "i"), the result equals `sentenceCase(previousMessage + c)`, and `tape` gains exactly one `letter` entry carrying `c`'s upper-case form.
 
 **Validates: Requirements 1.2, 1.4, 1.5, 1.6, 1.8**
 
@@ -385,7 +398,9 @@ For any `ComposerState` and any `character` output with value `c`, applying it a
 
 For any sequence of `ComposerInput`s applied in order from the initial state, after every step `message` equals `sentenceCase(message)`.
 
-**Validates: Requirements 1.3, 6.4**
+The test compares against `oracleSentenceCase` in `src/compose/test-helpers.ts`, an independent statement of Sentence_Case. The oracle splits the message at sentence ends, upper-cases the first letter of each segment and lower-cases the rest, and then upper-cases every Pronoun_I with one regular expression, independent of the implementation's character loop: `/(?<![\p{L}\p{N}])i(?=(?:'(?:m|ll?|ve?|d)?)?(?![\p{L}\p{N}']))/giu`.
+
+**Validates: Requirements 1.3, 1.9, 6.4**
 
 ### Property 4: No leading or doubled space
 
@@ -483,6 +498,18 @@ For any list of `MenuItem`s with arbitrary (including duplicate) `order` values,
 
 **Validates: Requirements 18.3, 18.4**
 
+### Property 20: The pronoun I is always capitalised
+
+For any message built from words that include "i", "i'm", "i'll", "i've", "i'd", the incomplete forms "i'", "i'l" and "i'v", and look-alikes such as "it", "is", "hi", "ill", "pi", "i2" and "i'x", in any case, joined by single spaces and optionally followed by ".", ",", "?" or "!", `sentenceCase` writes every Pronoun_I as "I" (including a lone "i" at the end of the message) and writes every other "i" in lower case unless it starts the message or a sentence. Appending a letter or digit after a trailing lone "i" makes that "i" lower case unless it starts the message or a sentence.
+
+**Validates: Requirements 1.9, 1.10, 1.11, 6.9**
+
+### Property 21: Sentence case is idempotent, case-blind and stable on completed words
+
+For any string `m`, `sentenceCase(sentenceCase(m)) === sentenceCase(m)`, `sentenceCase(m) === sentenceCase(m.toLowerCase())` and `sentenceCase(m).toLowerCase() === m.toLowerCase()`. For any string `p` that is empty or ends with a Word_Boundary character, and any string `s`, `sentenceCase(p + s)` starts with `sentenceCase(p)`.
+
+**Validates: Requirements 6.10, 6.11**
+
 ## Error Handling
 
 - **No `speechSynthesis` / no voices.** `createSpeaker` degrades to `isAvailable() === false` rather than throwing; the Compose_Screen reads that flag and shows the Requirement 7.7 explanation. No error is thrown or logged to the console for this expected condition.
@@ -496,6 +523,7 @@ For any list of `MenuItem`s with arbitrary (including duplicate) `order` values,
 
 **Property tests** (`src/compose/composer.property.test.ts`, `src/speech/chunk.property.test.ts`, `src/state/settings-store.property.test.ts`, `src/ui/compose/hold-meter.property.test.ts`, `src/ui/compose/tape-window.property.test.ts`, `src/ui/compose/tree-paths.property.test.ts`, `src/ui/compose/menu-registry.property.test.ts`) implement Properties 1–19 above using **fast-check** (already a dev dependency), each run with `{ numRuns: 100 }` or higher, and each test tagged in a comment:
 `// Feature: compose-screen, Property N: <property text>`.
+Properties 20 and 21 (the pronoun-I follow-up) go in `src/compose/sentence-case.property.test.ts`, with example tests in `src/compose/composer.test.ts`. The updated `oracleSentenceCase` keeps Property 3 checking the Pronoun_I rule inside arbitrary input streams.
 A property that fails is kept as a regression unit test with its shrunk counter-example, per `tech.md` and Requirement 22.3, and the code is fixed rather than the property weakened.
 
 **Unit tests** (`*.test.ts` next to each module) cover the concrete examples the properties don't: the exact initial `ComposerState` (Requirement 1.1), the five core `MenuItem`s in their fixed order (Requirement 18.2), the Confirmation_Step's two-step flow for Clear message (18.10–18.12), `createFakeSpeaker`'s call-ordering contract (`cancel()` before every `speak()`, Requirement 7.2), the Welcome → Compose first-press transition (Requirement 12), and the Compose_Controller's tick-scheduling behaviour using a fake `Clock`/`Scheduler` (Requirement 9.5/9.6, 21.4) — a small number of representative scenarios rather than broad coverage, since the underlying `keyerReduce`/`scanReduce`/`classifyPress` behaviour already has its own property suite in the morse-engine spec and is not re-verified here.

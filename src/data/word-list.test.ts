@@ -31,9 +31,30 @@ describe("word list", () => {
   it("contains no blocklist word, and no allowlisted word is blocked", () => {
     const blocked = new Set(BLOCKLIST);
     for (const word of words) expect(blocked.has(word), word).toBe(false);
-    expect(allowlist.length).toBe(7);
+    // Requirement 9.9: exactly these thirteen care and body words (stricter than the old count check).
+    expect([...allowlist].sort()).toEqual([
+      "anus",
+      "butt",
+      "escort",
+      "genitals",
+      "nipple",
+      "nipples",
+      "penis",
+      "rectum",
+      "sex",
+      "suck",
+      "sucks",
+      "vagina",
+      "vulva",
+    ]);
     for (const word of allowlist) expect(blocked.has(word), word).toBe(false);
     expect(BLOCKLIST.every((w) => w === w.toLowerCase() && !w.includes(" "))).toBe(true);
+  });
+
+  it("contains the newly allowed words that the source list contains", () => {
+    // Of anus, genitals, rectum, sex, vagina and vulva, only "sex" is in the source fiction list
+    // (task 23.2, `--print word-list`).
+    expect(words).toContain("sex");
   });
 
   it("loads lazily to the same text", async () => {

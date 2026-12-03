@@ -3,7 +3,7 @@
  * the strip. Plain data, no React.
  */
 
-import { acceptText } from "../../compose";
+import { acceptText, finishedWord } from "../../compose";
 import type { Suggestion, SuggestionKind } from "../../compose";
 
 export interface SuggestionView {
@@ -20,16 +20,22 @@ export interface SuggestionView {
   readonly label: string;
   /** Accessible name: "Water", or "wtr, shorthand for Water". */
   readonly spokenLabel: string;
+  /** "finished-word" when accepting replaces the word just finished (Next_Word_Mode). */
+  readonly replaces?: "finished-word";
 }
 
 /** Builds the views for a list, labelled with what one accept would add to `message`. */
 export function suggestionViews(message: string, list: readonly Suggestion[]): readonly SuggestionView[] {
   return list.map((suggestion, i) => {
-    const after = acceptText(message, suggestion.text);
-    const head = message.slice(0, message.lastIndexOf(" ") + 1);
+    const after = acceptText(message, suggestion.text, suggestion.replaces);
+    // The part of the message that accepting keeps: before the Finished_Word for a
+    // finished-word suggestion, otherwise before the Current_Token.
+    const finished = suggestion.replaces === "finished-word" ? finishedWord(message) : null;
+    const head =
+      finished === null ? message.slice(0, message.lastIndexOf(" ") + 1) : message.slice(0, message.length - finished.length - 1);
     const display = after.slice(head.length).trimEnd();
     const trigger = suggestion.kind === "expansion" ? (suggestion.trigger ?? "").toLowerCase() : undefined;
-    const view: SuggestionView = {
+    const base: SuggestionView = {
       id: `suggestion-${i}`,
       kind: suggestion.kind,
       text: suggestion.text,
@@ -37,6 +43,7 @@ export function suggestionViews(message: string, list: readonly Suggestion[]): r
       label: trigger ? `${trigger} \u2192 ${display}` : display,
       spokenLabel: trigger ? `${trigger}, shorthand for ${display}` : display,
     };
-    return trigger ? { ...view, trigger } : view;
+    const withTrigger = trigger ? { ...base, trigger } : base;
+    return suggestion.replaces ? { ...withTrigger, replaces: suggestion.replaces } : withTrigger;
   });
 }

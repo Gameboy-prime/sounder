@@ -36,20 +36,21 @@ The engine is the part of Sounder that must never be wrong. It is pure, determin
 
 Defaults, all adjustable in Settings and bounded by the limits shown:
 
-| Setting | Default | Range |
-|---|---|---|
-| Unit | 240 ms (5 wpm) | 60 to 1200 ms |
-| Dot/dash threshold | 2 units | follows adaptive estimate |
-| Long hold threshold | 7 units | 4 to 20 units |
-| Letter pause | 4 units | 2 to 12 units |
-| Word pause | 9 units | 6 to 30 units, or off |
-| Minimum press | 30 ms (keyboard, pointer, gamepad), 250 ms (blink) | 0 to 500 ms |
+| Setting | Default | Range | Adaptive timing |
+|---|---|---|---|
+| Unit | 240 ms (5 wpm) | 60 to 1200 ms | follows the estimate, shorter or longer |
+| Dot/dash threshold | 2 units | follows adaptive estimate | follows the estimate, shorter or longer |
+| Long hold threshold | 7 units | 4 to 20 units | may lengthen, never below configured units × configured unit |
+| Letter pause | 4 units | 2 to 12 units | may lengthen, never below configured units × configured unit |
+| Word pause | 9 units | 6 to 30 units, or off | may lengthen, never below configured units × configured unit |
+| Minimum press | 30 ms (keyboard, pointer, gamepad), 250 ms (blink) | 0 to 500 ms | never adapts |
 
 ### Adaptive timing
 
 - Keep a short history of recent presses per switch source. Estimate the operator's typical dot and dash lengths from it and place the threshold between them.
 - Move estimates gradually. One odd press must not swing the threshold.
 - Never move a threshold outside the operator's configured range.
+- **Farnsworth spacing.** Adaptation changes how presses are read (the unit estimate and the dot/dash threshold, in both directions within their limits). It may lengthen the long hold, the letter pause and the word pause for a slower operator, but never makes any of them shorter than its configured units × the configured unit. Quick presses never rush the pauses: an operator who keys fast dots and stops to think between letters gets no unwanted spaces. A faster operator shortens the pauses in Settings.
 - Adaptation can be switched off, and can be reset to defaults.
 - Each switch source has its own timing profile. A blink is slower than a key press.
 
@@ -81,6 +82,7 @@ Write requirements so that each of these becomes a correctness property.
 8. **Two-switch equivalence.** For any text, keying it in two-switch mode produces the same output as one-switch mode with ideal timing.
 9. **Single space.** For any pause length, the word pause adds at most one space, and never at the start of a message.
 10. **Scan wraps.** For any list length and any number of `next` events, the highlighted index is always valid, and `n` steps on a list of `n` items returns to the start.
+11. **Pause floor (Farnsworth).** For any configuration and any adaptive state, the effective long hold, letter pause and word pause are each at least their configured value (configured units × configured unit).
 
 ## Composer invariants
 

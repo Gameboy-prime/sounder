@@ -12,6 +12,9 @@ import type { EffectiveTiming } from "../../engine";
 
 export type HoldZone = "dot" | "dash" | "menu";
 
+/** The zone names on Compose. Other screens pass their own `zoneNames` to the HoldMeter (for example Next, Choose, Back). */
+export const COMPOSE_ZONE_NAMES: Readonly<Record<HoldZone, string>> = { dot: "Dot", dash: "Dash", menu: "Menu" };
+
 /** The meter's full width stands for this many long-hold thresholds, so the menu zone has room. */
 export const METER_SCALE = 1.25;
 

@@ -9,13 +9,23 @@
 import type { Page } from "@playwright/test";
 
 /** Timings against the default configuration: unit 240 ms, dot/dash threshold 2 units,
- * long hold 7 units, letter pause 4 units, word pause 9 units. */
+ * long hold 7 units, letter pause 4 units, word pause 9 units.
+ *
+ * Adaptive timing learns the unit and the dot/dash threshold from these quick presses, but
+ * the long hold (1680 ms), letter pause (960 ms) and word pause (2160 ms) hold at their
+ * configured values however adaptation settles (Farnsworth spacing). So `letterPause`
+ * (1100 ms, 1220 ms counting the gap after the last press) always commits a letter and never
+ * adds a space. */
 export const PRESS = {
   dot: 120,
   dash: 720,
   longHold: 2200,
   gap: 120,
   letterPause: 1100,
+  /** Covers the default word pause (9 units × 240 ms = 2,160 ms) with a 240 ms margin. Waiting
+   * this long with the switch up always adds the word space, because the effective word pause
+   * is never shorter than configured. */
+  wordPause: 2400,
 } as const;
 
 const MORSE: Readonly<Record<string, string>> = {
@@ -24,11 +34,29 @@ const MORSE: Readonly<Record<string, string>> = {
   S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
 };
 
-/** Installs the fake clock before the app loads, then opens the app with time paused. */
+/**
+ * Installs the fake clock before the app loads, then opens the app with time paused.
+ * The pause is set a little after the page's current fake time, not at a fixed time,
+ * because on a busy machine loading can take longer than any fixed offset and
+ * `pauseAt` cannot move the clock into the past. If the page has already passed the
+ * chosen time, the margin doubles and it tries again.
+ */
 export async function openApp(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });
   await page.goto("/");
-  await page.clock.pauseAt(1000);
+  // The fake clock keeps running in real time until it is paused, so on a loaded machine
+  // the page can pass any fixed margin between reading the time and pausing. Read the
+  // page's time, pause a little after it, and widen the margin if that is already past.
+  for (let margin = 50; ; margin *= 2) {
+    const now = await page.evaluate(() => Date.now());
+    try {
+      await page.clock.pauseAt(now + margin);
+      return;
+    } catch (error) {
+      const past = error instanceof Error && error.message.includes("Cannot fast-forward to the past");
+      if (!past || margin >= 60_000) throw error;
+    }
+  }
 }
 
 /** Presses the switch for `ms` of fake time, then releases it. */
@@ -47,13 +75,6 @@ export async function wait(page: Page, ms: number): Promise<void> {
   await page.clock.runFor(ms);
 }
 
-/**
- * A pause between letters that works whatever the adaptive timing has settled on: it is
- * longer than the default letter pause (960 ms with the gap) and shorter than the word pause
- * once the unit has adapted to fast keying.
- */
-export const SAFE_PAUSE = 880;
-
 /** Keys a dot-dash pattern such as ".-.-", then waits out the letter pause (or `pauseMs`). */
 export async function keyPattern(page: Page, pattern: string, pauseMs: number = PRESS.letterPause): Promise<void> {
   for (const mark of pattern) {
@@ -63,10 +84,7 @@ export async function keyPattern(page: Page, pattern: string, pauseMs: number = 
   await wait(page, pauseMs);
 }
 
-/**
- * Keys letters A to Z, one after the other. Adaptive timing shortens the unit as the keying
- * speeds up, so a long run of letters can use a shorter `pauseMs` to stay under the word pause.
- */
+/** Keys letters A to Z, one after the other, waiting `pauseMs` after each letter. */
 export async function keyLetters(page: Page, letters: string, pauseMs: number = PRESS.letterPause): Promise<void> {
   for (const letter of letters.toUpperCase()) {
     const pattern = MORSE[letter];
@@ -96,4 +114,36 @@ export async function scanTo(page: Page, label: string): Promise<void> {
     await tap(page);
   }
   throw new Error(`scanTo: "${label}" was not reached within 12 taps`);
+}
+
+/** The visible label of the highlighted item in an in-page scan list (Phrases and later screens). */
+export function highlightedScanLabel(page: Page) {
+  return page.locator('[data-testid="scan-item"][data-highlighted="true"] [data-testid="scan-item-label"]');
+}
+
+/**
+ * On a scan-list screen, taps until the highlighted item's label is `label`. Space only. Fails
+ * after `maxTaps`, so a missing item cannot loop for ever.
+ */
+export async function scanListTo(page: Page, label: string, maxTaps: number = 40): Promise<void> {
+  for (let taps = 0; taps <= maxTaps; taps++) {
+    if ((await highlightedScanLabel(page).textContent()) === label) return;
+    await tap(page);
+  }
+  throw new Error(`scanListTo: "${label}" was not reached within ${maxTaps} taps`);
+}
+
+export type TestTheme = "telegraph" | "high-contrast" | "paper";
+
+/**
+ * Test set-up only, not an operator action: applies a theme by setting its class on `<html>`,
+ * because the Settings screen that switches theme comes in a later spec. "telegraph" removes
+ * both theme classes.
+ */
+export async function setTheme(page: Page, theme: TestTheme): Promise<void> {
+  await page.evaluate((name) => {
+    const root = document.documentElement;
+    root.classList.remove("theme-high-contrast", "theme-paper");
+    if (name !== "telegraph") root.classList.add(`theme-${name}`);
+  }, theme);
 }

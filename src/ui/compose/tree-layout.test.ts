@@ -37,7 +37,9 @@ describe("layoutTree", () => {
         expect(outside(layout), `outside at ${width}`).toBeNull();
       }
     }
-  });
+    // 1,121 widths x 3 sequences: fast alone, but it can pass Vitest's 5 s default
+    // under a full parallel run, so it gets a longer timeout. What it checks is unchanged.
+  }, 30_000);
 
   it("uses radii of about 17, 15, 13 and 11 px at 390 px", () => {
     const layout = layoutTree(390, []);

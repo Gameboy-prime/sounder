@@ -3,6 +3,8 @@
  * Suggest_Engine meet. Plain TypeScript, no React.
  *
  * - Shorthand and the blocklist are in the initial bundle, so expansions work at first render.
+ * - The blocklist filters only the bundled word list (it is applied when the index is built).
+ *   Words the operator has spoken, and their shorthand, are offered whatever they are.
  * - The word list loads lazily on `load()` (called after the Compose screen first renders) and
  *   the prefix index is built once, one step per animation frame, so no task runs long.
  * - `compute` is memoised on (message, vocabulary revision, index revision).

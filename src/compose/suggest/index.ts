@@ -9,6 +9,7 @@ export {
   checkShorthandEntry,
   currentToken,
   endsSentence,
+  finishedWord,
   hasLetter,
   normaliseWord,
   previousWord,

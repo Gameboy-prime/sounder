@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { PRESS, SAFE_PAUSE, keyLetters, keyPattern, longHold, openApp, press, wait, wake } from "./helpers/switch";
+import { PRESS, keyLetters, keyPattern, longHold, openApp, press, wait, wake } from "./helpers/switch";
 
 /**
  * The Compose design pass, checked with the switch key only (Space down and up).
@@ -39,13 +39,13 @@ const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] 
   {
     name: "message and log",
     reach: async (page) => {
-      await keyLetters(page, "HI", SAFE_PAUSE);
-      await keyPattern(page, AR, SAFE_PAUSE);
-      await keyLetters(page, "OK", SAFE_PAUSE);
-      await keyPattern(page, AR, SAFE_PAUSE);
-      await keyLetters(page, "HI", SAFE_PAUSE);
-      await keyPattern(page, "..--", SAFE_PAUSE);
-      await keyLetters(page, "ME", SAFE_PAUSE);
+      await keyLetters(page, "HI");
+      await keyPattern(page, AR);
+      await keyLetters(page, "OK");
+      await keyPattern(page, AR);
+      await keyLetters(page, "HI");
+      await keyPattern(page, "..--");
+      await keyLetters(page, "ME");
       await expect(page.getByTestId("message-text")).toContainText("Hi me");
     },
   },
@@ -153,7 +153,7 @@ test.describe("Compose design: layout", () => {
       await page.setViewportSize({ width, height });
       await openApp(page);
       await wake(page);
-      await keyLetters(page, "E".repeat(40), SAFE_PAUSE);
+      await keyLetters(page, "E".repeat(40));
       const box = await page.getByTestId("message").boundingBox();
       const caret = await page.locator(".message__caret").boundingBox();
       if (!box || !caret) throw new Error("Missing a bounding box");

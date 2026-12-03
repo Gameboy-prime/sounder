@@ -24,6 +24,11 @@ describe("BrassKey", () => {
     expect(key.className).toContain("brass-key--down");
     expect(key.getAttribute("aria-pressed")).toBe("true");
   });
+  it("shows another screen's gesture hint when given one", () => {
+    const { container } = render(<BrassKey pressed={false} activeSource={null} hint="Tap next · Hold choose · Long hold back" />);
+    expect(container.querySelector(".brass-key__hint")?.textContent).toBe("Tap next · Hold choose · Long hold back");
+    expect(screen.getByRole("button", { name: /^Key/ }).textContent).toContain("Long hold back");
+  });
 });
 
 describe("BrassKey plate", () => {

@@ -1,0 +1,118 @@
+import { BrassKey } from "../shared/BrassKey";
+import { Header } from "../shared/Header";
+import { HoldMeter } from "../shared/HoldMeter";
+import { LiveRegion } from "../shared/LiveRegion";
+import { ScanList } from "../shared/ScanList";
+import { useReducedMotion } from "../shared/useReducedMotion";
+import type { PhrasesControllerDeps } from "./phrases-controller";
+import {
+  EMPTY_LIST_TEXT,
+  MEMORY_ONLY_TEXT,
+  PHRASES_KEY_HINT,
+  PHRASES_ZONE_NAMES,
+  SPEECH_UNAVAILABLE_TEXT,
+} from "./phrases-text";
+import { usePhrasesController } from "./usePhrasesController";
+import "../compose/compose.css";
+import "./phrases.css";
+
+interface PhrasesScreenProps {
+  /** Must be stable between renders. The App shell builds it once. */
+  readonly deps: PhrasesControllerDeps;
+  /** Called on a long hold, or Back, in the top-level list. The App shows Compose. */
+  readonly onLeave?: () => void;
+}
+
+/**
+ * The Phrases screen: quick phrases the operator speaks with a few presses, and a switch-only
+ * path to edit them.
+ *
+ * Switch path (one-switch.md):
+ *   - Reach: in Compose, long hold opens the Action_Menu, taps move to Phrases, a hold chooses it.
+ *   - Move: tap moves the highlight to the next item and wraps after the last.
+ *   - Act: hold chooses. A phrase is spoken and stays highlighted; "Add current message" adds the
+ *     Compose message; "Edit phrases" opens the Edit_List (each phrase, Restore defaults, Back).
+ *     Choosing a phrase there opens its actions (Move up, Delete, Back). Delete and Restore
+ *     defaults each ask first in a Confirmation_Step whose first, highlighted item is Cancel.
+ *   - Leave: long hold goes back one level from every view, and leaves to Compose from the top
+ *     list. Every list ends with Back (or starts with Cancel), which does the same.
+ *
+ * Scan order: the one scan list, top to bottom; it is the only focus order and exactly one item
+ * is highlighted. The Brass_Key is the pointer switch target and has no scan position. The
+ * header, title, "Last said" line, notices and meter are information only.
+ *
+ * Nothing here moves or disappears on a timer. Every press gives feedback at once: the key
+ * drops and the meter fills (the controller publishes on the down), and the sound plays from the
+ * controller. Gestures are classified in the controller; this component only renders.
+ */
+export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
+  const { snapshot } = usePhrasesController(deps, onLeave);
+  const reducedMotion = useReducedMotion();
+  const { timing, now, pressStartedAt, activeSource } = snapshot;
+
+  return (
+    <main
+      className={`phrases${reducedMotion ? " reduced-motion" : ""}`}
+      style={{ "--text-scale": snapshot.settings.textScale } as React.CSSProperties}
+      data-testid="phrases"
+      data-view={snapshot.view.kind}
+    >
+      <div className="phrases__page">
+        <div className="phrases__header">
+          <Header activeSource={activeSource} timing={timing} title="Phrases" />
+        </div>
+        <h2 id="phrases-list-title" className="phrases__title" data-testid="phrases-title">
+          {snapshot.title}
+        </h2>
+        {snapshot.empty && (snapshot.view.kind === "list" || snapshot.view.kind === "edit") ? (
+          <p className="phrases__empty" data-testid="phrases-empty">
+            {EMPTY_LIST_TEXT}
+          </p>
+        ) : null}
+        <div className="phrases__list">
+          <ScanList
+            titleId="phrases-list-title"
+            items={snapshot.items}
+            index={snapshot.view.index}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+        {snapshot.lastSaid !== null ? (
+          <p className="phrases__last-said" data-testid="last-said">
+            <span className="phrases__last-said-label">Last said</span>
+            <span className="phrases__last-said-text">{snapshot.lastSaid}</span>
+          </p>
+        ) : null}
+        {snapshot.speechUnavailable ? (
+          <p className="phrases__notice" data-testid="speech-unavailable">
+            {SPEECH_UNAVAILABLE_TEXT}
+          </p>
+        ) : null}
+        {snapshot.persistence === "memory-only" ? (
+          <p className="phrases__notice" data-testid="memory-only">
+            {MEMORY_ONLY_TEXT}
+          </p>
+        ) : null}
+        <div className="phrases__controls">
+          {/* The visible twin of the live region, so every cue (chosen, rejected) has text on screen. */}
+          <p className="phrases__status" aria-hidden="true" data-testid="phrases-status">
+            {snapshot.announcement.text}
+          </p>
+          <div className="meter-row">
+            <HoldMeter
+              timing={timing}
+              pressStartedAt={pressStartedAt}
+              now={now}
+              reducedMotion={reducedMotion}
+              zoneNames={PHRASES_ZONE_NAMES}
+            />
+          </div>
+          <div className="phrases__key">
+            <BrassKey pressed={pressStartedAt !== null} activeSource={activeSource} hint={PHRASES_KEY_HINT} />
+          </div>
+        </div>
+      </div>
+      <LiveRegion announcement={snapshot.announcement} />
+    </main>
+  );
+}

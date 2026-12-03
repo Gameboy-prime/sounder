@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { EffectiveTiming } from "../../engine";
-import { useElementWidth } from "../shared/useElementWidth";
-import { holdMeterBoundaries, holdMeterZone, steppedFraction } from "./hold-meter";
+import { useElementWidth } from "./useElementWidth";
+import { holdMeterBoundaries, holdMeterZone, steppedFraction, COMPOSE_ZONE_NAMES } from "./hold-meter";
 import type { HoldZone } from "./hold-meter";
 
 interface HoldMeterProps {
@@ -10,9 +10,10 @@ interface HoldMeterProps {
   readonly pressStartedAt: number | null;
   readonly now: number;
   readonly reducedMotion: boolean;
+  /** What each zone does on this screen. Default: Dot, Dash, Menu. */
+  readonly zoneNames?: Readonly<Record<HoldZone, string>>;
 }
 
-const ZONE_NAME: Readonly<Record<HoldZone, string>> = { dot: "Dot", dash: "Dash", menu: "Menu" };
 /** Width used before the first measurement and where layout cannot be measured. */
 const FALLBACK_TRACK_WIDTH = 270;
 /** A zone narrower than this many px shows only its first letter. */
@@ -24,9 +25,11 @@ const NARROW_ZONE_PX = 34;
  * signal fill grows along the track. The zone widths come from the timings in force, so
  * they move with adaptive timing. With reduced motion the fill grows a whole zone at a time.
  *
+ * Shared by Compose and the switch screens that scan lists; only the zone names differ.
+ *
  * Switch path: none. The meter is information only and has no scan target.
  */
-export function HoldMeter({ timing, pressStartedAt, now, reducedMotion }: HoldMeterProps) {
+export function HoldMeter({ timing, pressStartedAt, now, reducedMotion, zoneNames = COMPOSE_ZONE_NAMES }: HoldMeterProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const trackWidth = useElementWidth(trackRef, FALLBACK_TRACK_WIDTH);
   const { dashStart, menuStart } = holdMeterBoundaries(timing);
@@ -49,7 +52,7 @@ export function HoldMeter({ timing, pressStartedAt, now, reducedMotion }: HoldMe
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(fill * 100)}
-      aria-valuetext={zone ? `${ZONE_NAME[zone]} zone` : "Switch up"}
+      aria-valuetext={zone ? `${zoneNames[zone]} zone` : "Switch up"}
       data-zone={zone ?? "none"}
     >
       <div className="hold-meter__track" ref={trackRef}>
@@ -69,18 +72,18 @@ export function HoldMeter({ timing, pressStartedAt, now, reducedMotion }: HoldMe
             >
               {narrow ? (
                 <>
-                  <span aria-hidden="true">{ZONE_NAME[name].charAt(0)}</span>
-                  <span className="sr-only">{ZONE_NAME[name]}</span>
+                  <span aria-hidden="true">{zoneNames[name].charAt(0)}</span>
+                  <span className="sr-only">{zoneNames[name]}</span>
                 </>
               ) : (
-                ZONE_NAME[name]
+                zoneNames[name]
               )}
             </div>
           );
         })}
       </div>
       <p className="hold-meter__zone-text" data-testid="hold-zone">
-        {zone ? ZONE_NAME[zone] : "Ready"}
+        {zone ? zoneNames[zone] : "Ready"}
       </p>
     </div>
   );

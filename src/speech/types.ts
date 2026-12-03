@@ -65,7 +65,35 @@ export interface AudioContextLike {
   resume(): Promise<void>;
   createOscillator(): OscillatorLike;
   createGain(): GainLike;
+  /** Optional members, so fakes without them still fit. The alarm needs them. */
+  readonly sampleRate?: number;
+  createBuffer?(channels: number, length: number, sampleRate: number): AudioBufferLike;
+  createBufferSource?(): BufferSourceLike;
+  addEventListener?(type: "statechange", listener: () => void): void;
 }
+
+/** The part of an AudioBuffer the alarm writes its samples into. */
+export interface AudioBufferLike {
+  getChannelData(channel: number): Float32Array;
+  copyToChannel?(source: Float32Array, channel: number): void;
+}
+
+/** The part of an AudioBufferSourceNode the alarm uses. */
+export interface BufferSourceLike {
+  buffer: AudioBufferLike | null;
+  loop: boolean;
+  connect(destination: unknown): unknown;
+  start(time?: number): void;
+  stop(time?: number): void;
+}
+
+/**
+ * Whether the Alarm_Sound can be heard. `null` from the service while no Alarm sounds.
+ * - playing: the audio context is running and the alarm loop is scheduled.
+ * - blocked: the context exists but is suspended (or interrupted) until a user gesture.
+ * - unavailable: no audio context, no buffer support, or a Web Audio call failed.
+ */
+export type AlarmSoundStatus = "playing" | "blocked" | "unavailable";
 
 /** The four quiet cues. Each also has a visual equivalent on the Compose screen. */
 export type CueName = "letter-committed" | "rejected" | "menu-opened" | "item-chosen";
@@ -82,16 +110,14 @@ export interface SoundService {
   playRejected(): void;
   playMenuOpened(): void;
   playItemChosen(): void;
-}
-
-/** Earlier stub kept for later specs (alarm). */
-export interface AudioInterface {
-  startSidetone(): void;
-  stopSidetone(): void;
-  playLetterCommitted(): void;
-  playRejected(): void;
-  playMenuOpen(): void;
-  playItemChosen(): void;
-  playAlarm(): void;
+  /**
+   * Starts the looping Alarm_Sound at full gain in every Sound_Mode, after stopping any
+   * sidetone. Does nothing while the alarm already sounds.
+   */
+  startAlarm(): void;
+  /** Ramps the Alarm_Sound to silence over 10 ms and stops it within 20 ms. */
   stopAlarm(): void;
+  /** The Alarm_Sound_Status, or null while no Alarm sounds. */
+  alarmStatus(): AlarmSoundStatus | null;
+  subscribeAlarmStatus(listener: (status: AlarmSoundStatus | null) => void): () => void;
 }
