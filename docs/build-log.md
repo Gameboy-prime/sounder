@@ -44,3 +44,37 @@ One line per task of the `morse-engine` spec (`.kiro/specs/morse-engine/tasks.md
 | 2026-12-03 | 20.5 Regression examples | 561 ms starting unit, worst-case median ratio, two-switch presses at exactly the long hold and just under the minimum press. | None. |
 | 2026-12-03 | 21 Public API | Exports `effectiveTiming`, `EffectiveTiming`, `classifyPress`; usage notes in `index.ts`. | None. |
 | 2026-12-03 | 22 Checkpoint | `npm run check` passes: 119 tests, 14 properties; property files passed 15 further runs with fresh seeds. | None. |
+
+`switch-input` spec (`.kiro/specs/switch-input/tasks.md`)
+
+| Date | Task | What changed | Surprises and findings |
+|---|---|---|---|
+| 2026-12-03 | 1.1 Types | Replaced `src/input/types.ts`: `SwitchEvent` now has `type`, `switchId`, `source`, `timestamp`; added the injected interfaces, config types and defaults; `SwitchEventKind` removed. | None. Nothing else in `src/` used the old shape. |
+| 2026-12-03 | 1.2 Index | `index.ts` exports the new types and defaults. | None. |
+| 2026-12-03 | 2.1 Browser environment | `createBrowserEnvironment()`, the only module that reads browser globals. | None. |
+| 2026-12-03 | 2.2 Environment test | Shape check, null-slot filtering, scheduler cancel. | None. |
+| 2026-12-03 | 2.3 Test helpers | Fakes (clock, event targets, scheduler, gamepad provider, switch element), raw-event generators, and a `createHubRig` that drives a hub from raw events. | None. |
+| 2026-12-03 | 3.1 Keyboard source | Matches by `event.code`, `preventDefault` on every configured key event including repeats, ignores editable targets, flushes an `up` on a config or mode change. | **Design change:** the source tracks one key in progress and ignores a second key while one is down. Without that, in two-switch mode F down, J down (dropped by the hub), then F up left the hub's press stuck, because the source only remembered J. Added `reset()` so the hub can clear a source after a forced release. |
+| 2026-12-03 | 3.2 Keyboard examples | jsdom `KeyboardEvent` tests on `window`. | None. |
+| 2026-12-03 | 3.3 to 3.5 Keyboard properties | `preventDefault` discipline, flush on reconfiguration, duplicate-key rejection. | No counter-example. |
+| 2026-12-03 | 4.1 Pointer source | Capture-phase listeners on the window target, pointer capture with a swallowed throw, one pointer at a time, `onPointerCancel` callback. | None. |
+| 2026-12-03 | 4.2 `switchTargetProps` | Helper plus `[data-switch-target]` rules in `theme.css`. | None. |
+| 2026-12-03 | 4.3 Pointer examples | jsdom `PointerEvent` tests. | jsdom 31 has `PointerEvent`; `setPointerCapture` is not implemented, so tests assign a mock on the element. |
+| 2026-12-03 | 4.4 to 4.7 Pointer properties | Capture and `preventDefault`, `switchId` resolution, second-pointer rejection, pointer type and mouse button. | No counter-example. |
+| 2026-12-03 | 5.1 Gamepad source | One frame callback re-registered before polling, per-gamepad baseline, one press at a time, `reset()`, config validation (indices of 0 or more). | **Choices the spec leaves open:** a gamepad seen for the first time in a frame is baseline only, so a button held at connection never fires. In two-switch mode a button in neither list is ignored, so two-switch gamepad input needs `dotButtons` and `dashButtons` set. |
+| 2026-12-03 | 5.2 Gamepad examples | Fake scheduler and provider. | One test failed on my first draft: replacing button 1 with button 3 released button 1, so an `up` was correct. The test was wrong, the code was right; fixed the test. |
+| 2026-12-03 | 5.3 to 5.7 Gamepad properties | Whitelist, `switchId` mapping, alternation with the press ending on release of the starting button, disconnect, held-at-connection. | No counter-example. |
+| 2026-12-03 | 6 Checkpoint: sources | `npm run check` passed. | None. |
+| 2026-12-03 | 7.1 to 7.3 Hub | `push` funnel with single flight and timestamp clamp, forced release on blur and tab hide, pointer-cancel cause, first source, enabled sources, mode and config changes, `stop` flush. | **Design changes:** `createSwitchHub` does not start the sources; `start()` does, so tests control when listeners attach. A forced release also calls `reset()` on every source, and a blur or tab hide resets them even with no press in flight, so a key whose `keyup` was lost never blocks later presses. The hub records `pointer-cancel` only when the press in flight is a pointer press. |
+| 2026-12-03 | 7.4 Hub examples | Second down across sources, blur, tab hide, pointer cancel, lost keyup, first source, enabled sources, mode change, invalid config, `stop`. | None. |
+| 2026-12-03 | 7.5 Property 1 | Well-formed stream over random enabled subsets and raw events. | No counter-example. Mutation check: removing the single-flight guard fails it. |
+| 2026-12-03 | 7.6 Property 2 | No stuck press after blur, tab hide and pointer cancel, with the release cause. | No counter-example. **Task text corrected in the test:** the task says no press is in flight after any `pointercancel`, but a cancel for another pointer, or while a key holds the press, must not end it. The test asserts the ending only when the press in flight is that pointer's. Blur and tab hide are unconditional. Mutation check: removing the blur listener fails it. |
+| 2026-12-03 | 7.7 Property 3 | Auto-repeat immunity: output with repeats inserted equals output without, timestamps included. | No counter-example. Mutation check: dropping the `repeat` test in the keyboard source fails it, and Property 1 does not. |
+| 2026-12-03 | 7.8 Property 4 | Single flight: `downs - ups` is 0 or 1 after every event. | No counter-example. |
+| 2026-12-03 | 7.9 Property 5 | Disabled sources are silent, with direct blink pushes and enabled-set changes mixed in. | No counter-example. The first version passed even with the flush on disable removed, so I added a check that no press stays in flight for a disabled source. The timestamp clamp cannot be observed through the rig, because every source reads one monotonic clock; `hub.test.ts` covers it with out-of-order `push` calls. |
+| 2026-12-03 | 7.10 First-source property | First source equals the source of the first emitted down, notified once, null after reset. | No counter-example. |
+| 2026-12-03 | 7.11 Enabled-sources property | Round trip, defensive copy, one notification per change. | No counter-example. |
+| 2026-12-03 | 8.1 Public API | `index.ts` exports every type and factory named in the design, plus `BrowserEnvironment` and `SwitchHubEnvironment`. | None. |
+| 2026-12-03 | 8.2 Source scan | `browser-environment.test.ts` scans module text for banned globals and imports outside `./`. | No `@types/node` in the project and `import.meta.url` is not a file URL under jsdom, so the scan reads sources with `import.meta.glob` and `?raw`. Comments and string literals are stripped first. |
+| 2026-12-03 | 9.1 Docs | README `src/` entry for `input/` updated. No new dependency, so `NOTICE.md` is unchanged. | None. |
+| 2026-12-03 | 10 Final checkpoint | `npm run check` passes: 222 tests (103 new in `src/input/`), 19 property tests there; the input tests also passed 8 further runs with fresh seeds. | `tests/e2e/welcome.spec.ts` is untouched. The task-execution helper would not start (it needed a task status update I cannot make), so I implemented the tasks directly. |

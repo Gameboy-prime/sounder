@@ -62,7 +62,7 @@ npx playwright install --with-deps
 public/          Static assets, icons, web manifest
 src/
   engine/        Morse codec, press classification, adaptive timing, keyer, scan
-  input/         Switch sources: keyboard, pointer, gamepad, blink
+  input/         Switch sources (keyboard, pointer, gamepad, blink) and the hub that merges them into one press stream
   compose/       Message composer, suggestions, shorthand, conversation log
   speech/        Speech synthesis, sidetone, sounder audio, alarm
   state/         Persisted stores: settings, vocabulary, phrases
