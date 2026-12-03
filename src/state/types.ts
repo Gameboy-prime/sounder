@@ -5,7 +5,7 @@
  * and validated against the ranges in morse-engine.md before use.
  */
 
-import type { SoundMode, SpeechInterface } from "../speech/types";
+import type { SoundMode } from "../speech/types";
 import type { SwitchSource } from "../input/types";
 
 export type KeyingMode = "one-switch" | "two-switch";
@@ -40,5 +40,21 @@ export interface Settings {
   highContrast: boolean;
 }
 
-/** Unused — satisfies the import above at the type level only. */
-export type _SpeechInterfaceRef = SpeechInterface;
+/** The settings the Compose screen reads. Later specs expose them in Settings. */
+export interface ComposeSettings {
+  soundMode: SoundMode;
+  /** `voiceURI` of the chosen voice, or null for the browser default. */
+  voiceURI: string | null;
+  /** Text size scale. 1 is 100 percent. Range 0.5 to 2.0. */
+  textScale: number;
+  keyingMode: KeyingMode;
+}
+
+export interface ComposeSettingsStore {
+  getSettings(): ComposeSettings;
+  setSoundMode(mode: SoundMode): void;
+  setVoiceURI(uri: string | null): void;
+  setTextScale(scale: number): void;
+  setKeyingMode(mode: KeyingMode): void;
+  subscribe(listener: (settings: ComposeSettings) => void): () => void;
+}

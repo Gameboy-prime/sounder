@@ -1,0 +1,139 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { ComposeScreen } from "./ComposeScreen";
+import { coreMenuItems } from "./menu-registry";
+import { createRig } from "./test-helpers";
+import type { Rig } from "./test-helpers";
+
+afterEach(cleanup);
+
+const DOT = 100;
+const LONG = 2000;
+
+function mount(rig: Rig) {
+  return render(
+    <ComposeScreen
+      deps={{
+        hub: rig.hub,
+        clock: rig.clock,
+        scheduler: rig.scheduler,
+        speaker: rig.speaker,
+        sound: rig.sound,
+        settings: rig.settings,
+        menuRegistry: coreMenuItems,
+      }}
+    />,
+  );
+}
+
+describe("ComposeScreen", () => {
+  it("lays out log, message, tree, tape, suggestions and key in that order", () => {
+    const rig = createRig();
+    const { container } = mount(rig);
+    const order = [...container.querySelectorAll(".compose > div")].map((d) => d.className);
+    expect(order).toEqual([
+      "compose__log",
+      "compose__message",
+      "compose__tree",
+      "compose__tape",
+      "compose__suggestions",
+      "compose__status",
+      "compose__key",
+    ]);
+  });
+
+  it("teaches the first letter while the message is empty", () => {
+    mount(createRig());
+    expect(screen.getByTestId("message-prompt").textContent).toBe("Tap the key for E");
+    expect(screen.getByText("Messages you speak appear here.")).toBeTruthy();
+  });
+
+  it("uses semantic landmarks and one h1", () => {
+    mount(createRig());
+    expect(screen.getByRole("main")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("shows the keyed letter in the message and says it in the status line", () => {
+    const rig = createRig();
+    mount(rig);
+    act(() => {
+      rig.press(DOT);
+      rig.settle(2000);
+    });
+    expect(screen.getByTestId("message-text").textContent).toBe("E");
+    expect(screen.getByTestId("status").textContent).toBe("Letter E");
+    expect(screen.getByTestId("status").getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("explains missing speech and keeps the spoken message in large type", () => {
+    const rig = createRig({ speechAvailable: false });
+    mount(rig);
+    expect(screen.getByTestId("speech-unavailable").textContent).toMatch(/no speaking voice/);
+    act(() => {
+      rig.press(DOT);
+      rig.settle(2000);
+      rig.press(LONG);
+      rig.press(DOT);
+      rig.press(DOT);
+      rig.press(600);
+    });
+    expect(screen.getByTestId("log-entry").className).toContain("log__entry--large");
+    expect(screen.getByTestId("log-entry").textContent).toBe("E");
+  });
+
+  it("keeps 'nothing to say' visible until the next press", () => {
+    const rig = createRig();
+    mount(rig);
+    act(() => {
+      rig.press(LONG);
+      rig.press(DOT);
+      rig.press(DOT);
+      rig.press(600);
+    });
+    expect(screen.getByTestId("nothing-to-say")).toBeTruthy();
+    act(() => rig.settle(60_000));
+    expect(screen.getByTestId("nothing-to-say")).toBeTruthy();
+    act(() => rig.press(DOT));
+    expect(screen.queryByTestId("nothing-to-say")).toBeNull();
+  });
+
+  it("opens the action menu over the screen on a long hold", () => {
+    const rig = createRig();
+    mount(rig);
+    act(() => rig.press(LONG));
+    expect(screen.getByTestId("action-menu")).toBeTruthy();
+    expect(screen.getByTestId("status").textContent).toContain("Menu open");
+  });
+
+  it("reserves an empty suggestion strip", () => {
+    mount(createRig());
+    expect(screen.getByTestId("suggestions").children).toHaveLength(0);
+  });
+
+  it("has no decorative Halloween imagery or literal colours in its sources", () => {
+    const dirs = ["src/ui/compose", "src/ui/shared"].map((d) => join(process.cwd(), d));
+    const files = dirs.flatMap((dir) =>
+      readdirSync(dir)
+        .filter((f) => /\.(tsx|css)$/.test(f) && !f.includes(".test."))
+        .map((f) => join(dir, f)),
+    );
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      if (file.endsWith("WelcomeScreen.tsx")) continue; // Welcome predates this spec
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(source, file).not.toMatch(/\brgba?\(|\bhsla?\(/);
+      expect(source, file).not.toMatch(/ghost|pumpkin|cobweb/i);
+    }
+  });
+
+  it("has no infinite or pulsing animation, so nothing flashes", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
+    expect(css.length).toBeGreaterThan(1000);
+    expect(css).not.toMatch(/animation:[^;]*infinite/);
+    expect(css).not.toMatch(/pulse|glow|flash/i);
+  });
+});

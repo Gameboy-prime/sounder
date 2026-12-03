@@ -1,0 +1,58 @@
+import { commandSequence } from "./tree-paths";
+import { MorseMarks } from "../shared/MorseMarks";
+import type { MenuView } from "./compose-controller";
+
+interface ActionMenuProps {
+  readonly menu: MenuView;
+}
+
+/**
+ * The action menu: a scan list with one highlighted item (a 4 px brass border, a slight
+ * scale-up and a pointer mark), readable from two metres.
+ *
+ * Switch path: opened by a long hold on Compose. Tap moves to the next item (wrapping),
+ * hold chooses, long hold closes (or cancels a confirmation). The last item is always
+ * Close, or Cancel in a confirmation. Nothing closes it on a timer.
+ *
+ * Scan order is list order. The component renders the list it is given and does not
+ * special-case any item.
+ */
+export function ActionMenu({ menu }: ActionMenuProps) {
+  if (!menu.open) return null;
+  return (
+    <div className="action-menu" data-testid="action-menu">
+      <h2 className="action-menu__title" id="action-menu-title">
+        {menu.title}
+      </h2>
+      <ul role="listbox" aria-labelledby="action-menu-title" className="action-menu__list">
+        {menu.items.map((item, i) => {
+          const highlighted = i === menu.index;
+          const hint = item.commandHint ? commandSequence(item.commandHint) : [];
+          return (
+            <li
+              key={item.id}
+              id={`menu-item-${item.id}`}
+              role="option"
+              aria-selected={highlighted}
+              className={`action-menu__item${highlighted ? " is-highlighted" : ""}`}
+              data-testid="menu-item"
+              data-highlighted={highlighted ? "true" : "false"}
+            >
+              <span className="action-menu__pointer" aria-hidden="true">
+                {highlighted ? "\u25B6" : ""}
+              </span>
+              <span className="action-menu__label">{item.label}</span>
+              {hint.length > 0 ? (
+                <span className="action-menu__hint">
+                  <span className="sr-only">Code: </span>
+                  <MorseMarks sequence={hint} />
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="action-menu__help">Tap: next. Hold: choose. Long hold: {menu.confirming ? "cancel" : "close"}.</p>
+    </div>
+  );
+}

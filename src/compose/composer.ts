@@ -1,0 +1,150 @@
+/**
+ * Composer reducer.
+ *
+ * Applies keyer outputs (and menu commands) to the message, the conversation log and
+ * the tape. Pure: no React, no clock, no randomness. Imports only from src/engine.
+ *
+ * Invariants after every step:
+ *   - message equals sentenceCase(message)
+ *   - message never starts with a space and never contains two spaces in a row
+ */
+
+import type {
+  ComposerInput,
+  ComposerResult,
+  ComposerState,
+  TapeEntry,
+} from "./types";
+
+const NO_EVENTS: ComposerResult["events"] = [];
+
+export function initialComposerState(): ComposerState {
+  return { message: "", log: [], tape: [] };
+}
+
+/**
+ * Morse has no case, so the composer applies sentence case: the first letter of the
+ * message and the first letter after ". ", "? " or "! " are capitals; every other
+ * letter is lower case.
+ */
+export function sentenceCase(message: string): string {
+  let out = "";
+  let capitalise = true;
+  let previous = "";
+  for (const ch of message) {
+    if (ch === " ") {
+      if (previous === "." || previous === "?" || previous === "!") capitalise = true;
+      out += ch;
+    } else if (ch.toLowerCase() !== ch.toUpperCase()) {
+      out += capitalise ? ch.toUpperCase() : ch.toLowerCase();
+      capitalise = false;
+    } else {
+      out += ch;
+    }
+    previous = ch;
+  }
+  return out;
+}
+
+function withMessage(state: ComposerState, message: string): ComposerState {
+  return { ...state, message: sentenceCase(message) };
+}
+
+function appendSpace(state: ComposerState): ComposerState {
+  if (state.message === "" || state.message.endsWith(" ")) return state;
+  return withMessage(state, state.message + " ");
+}
+
+function appendCharacter(state: ComposerState, value: string): ComposerState {
+  if (value === "") return state;
+  // A space typed as a character follows the same rule as a space output.
+  const text = value.replace(/ +/g, " ");
+  let next = state;
+  for (const ch of text) {
+    next = ch === " " ? appendSpace(next) : withMessage(next, next.message + ch);
+  }
+  return next;
+}
+
+function deleteChar(state: ComposerState): ComposerState {
+  return withMessage(state, Array.from(state.message).slice(0, -1).join(""));
+}
+
+/** Removes the last word and any spaces after it. */
+function deleteWord(state: ComposerState): ComposerState {
+  return withMessage(state, state.message.replace(/[^ ]+ *$/, ""));
+}
+
+function speak(state: ComposerState, timestamp: number): ComposerResult {
+  const text = state.message.trim();
+  if (text === "") return { state, events: [{ type: "nothing-to-say" }] };
+  return {
+    state: { ...state, message: "", log: [...state.log, { text, timestamp }] },
+    events: [{ type: "spoken", text }],
+  };
+}
+
+function withTape(state: ComposerState, entry: TapeEntry): ComposerState {
+  return { ...state, tape: [...state.tape, entry] };
+}
+
+type CommandValue = Extract<ComposerInput, { type: "command" }>["value"];
+
+function applyCommand(state: ComposerState, command: CommandValue, timestamp: number): ComposerResult {
+  switch (command) {
+    case "cmd:space":
+      return { state: appendSpace(state), events: NO_EVENTS };
+    case "cmd:delete-char":
+      return { state: deleteChar(state), events: NO_EVENTS };
+    case "cmd:delete-word":
+      return { state: deleteWord(state), events: NO_EVENTS };
+    case "cmd:speak":
+      return speak(state, timestamp);
+    case "cmd:alarm":
+      return { state, events: [{ type: "alarm-requested" }] };
+  }
+}
+
+export function composerReduce(state: ComposerState, input: ComposerInput): ComposerResult {
+  switch (input.type) {
+    case "element":
+      return {
+        state: withTape(state, {
+          kind: "element",
+          element: input.value,
+          position: input.sequence.length,
+          timestamp: input.timestamp,
+        }),
+        events: NO_EVENTS,
+      };
+    case "character":
+      return {
+        state: withTape(appendCharacter(state, input.value), {
+          kind: "letter",
+          letter: input.value.toUpperCase(),
+          timestamp: input.timestamp,
+        }),
+        events: NO_EVENTS,
+      };
+    case "space":
+      return { state: appendSpace(state), events: NO_EVENTS };
+    case "command":
+      return applyCommand(state, input.value, input.timestamp);
+    case "long-hold":
+      return { state, events: NO_EVENTS };
+    case "rejected":
+      return {
+        state: withTape(state, {
+          kind: "rejected",
+          sequence: input.sequence,
+          timestamp: input.timestamp,
+        }),
+        events: NO_EVENTS,
+      };
+    case "menu-command":
+      if (input.command === "clear-confirmed") {
+        return { state: { ...state, message: "" }, events: NO_EVENTS };
+      }
+      return applyCommand(state, input.command, input.timestamp);
+  }
+}

@@ -1,0 +1,511 @@
+/**
+ * Compose controller: connects the switch hub to the keyer, the composer, the speaker and
+ * the sound service, and exposes one immutable snapshot for the screen to render.
+ *
+ * Plain TypeScript with injected hub, clock, scheduler, speaker, sound and settings, so it
+ * can be tested on virtual time. `useComposeController` wraps it for React.
+ *
+ * Switch path (one-switch.md):
+ *   - Menu closed: presses key Morse through the keyer. A long hold opens the menu.
+ *   - Menu open: the same press, classified with the same thresholds, drives the scan list:
+ *     tap moves to the next item, hold chooses, long hold closes (or cancels a confirmation).
+ *
+ * The keyer is ticked on animation frames only while something is pending or a press is
+ * down. When nothing is pending, no frame is requested and the app is idle.
+ */
+
+import { composerReduce, initialComposerState } from "../../compose";
+import type { ComposerEvent, ComposerState } from "../../compose";
+import {
+  classifyPress,
+  defaultTimingConfig,
+  effectiveTiming,
+  initialKeyerState,
+  keyerReduce,
+  resetAdaptive,
+  scanReduce,
+} from "../../engine";
+import type {
+  AdaptiveState,
+  CommandCode,
+  EffectiveTiming,
+  Element,
+  KeyerEvent,
+  KeyerOutput,
+  KeyerState,
+  ScanState,
+  TimingConfig,
+} from "../../engine";
+import type { Clock, Scheduler, SwitchEvent, SwitchHub, SwitchSource } from "../../input";
+import type { ComposeSettings, ComposeSettingsStore } from "../../state";
+import type { SoundService, Speaker } from "../../speech";
+import { buildMenuItems } from "./menu-registry";
+import type { ComposeControllerActions, MenuItem } from "./menu-registry";
+
+export interface MenuItemView {
+  readonly id: string;
+  readonly label: string;
+  readonly commandHint?: CommandCode;
+}
+
+export interface MenuView {
+  readonly open: boolean;
+  readonly title: string;
+  readonly items: readonly MenuItemView[];
+  readonly index: number;
+  readonly confirming: boolean;
+}
+
+export interface Announcement {
+  /** Changes with every announcement so a repeated text is announced again. */
+  readonly id: number;
+  readonly text: string;
+}
+
+export interface ComposeSnapshot {
+  readonly composer: ComposerState;
+  /** The elements keyed since the last committed letter. */
+  readonly sequence: readonly Element[];
+  readonly activeSource: SwitchSource | null;
+  readonly timing: EffectiveTiming;
+  /** Clock time at the last frame. Only moves while a press is down or something is pending. */
+  readonly now: number;
+  /** When the switch went down, or null while it is up. */
+  readonly pressStartedAt: number | null;
+  /** When the letter pause started (the last "up"), or null when no letter is waiting. */
+  readonly letterPauseStartedAt: number | null;
+  readonly menu: MenuView;
+  readonly speechUnavailable: boolean;
+  readonly announcement: Announcement;
+  /** Stays true until the next press. */
+  readonly nothingToSay: boolean;
+  readonly settings: ComposeSettings;
+}
+
+export type ComposeHub = Pick<
+  SwitchHub,
+  "subscribe" | "start" | "stop" | "setSwitchingMode" | "getFirstSource"
+>;
+
+export interface ComposeControllerDeps {
+  hub: ComposeHub;
+  clock: Clock;
+  scheduler: Scheduler;
+  speaker: Speaker;
+  sound: SoundService;
+  settings: ComposeSettingsStore;
+  menuRegistry: readonly MenuItem[];
+}
+
+export interface ComposeController {
+  getSnapshot(): ComposeSnapshot;
+  subscribe(listener: () => void): () => void;
+  /** Subscribes to the hub and starts it. Returns nothing; call `stop` to undo. */
+  start(): void;
+  stop(): void;
+  /** Alarm requests, for the later alarm spec. */
+  onAlarm(listener: () => void): () => void;
+}
+
+interface SourceState {
+  readonly config: TimingConfig;
+  adaptive: AdaptiveState | null;
+}
+
+interface Press {
+  readonly source: SwitchSource;
+  readonly mode: "keyer" | "menu";
+  readonly downAt: number;
+  readonly switchId: SwitchEvent["switchId"];
+}
+
+const COMMAND_ANNOUNCEMENT: Readonly<Record<CommandCode, string>> = {
+  "cmd:space": "Space",
+  "cmd:delete-char": "Deleted a letter",
+  "cmd:delete-word": "Deleted a word",
+  "cmd:speak": "Speak",
+  "cmd:alarm": "Alarm",
+};
+
+export function createComposeController(deps: ComposeControllerDeps): ComposeController {
+  const { hub, clock, scheduler, speaker, sound, settings } = deps;
+  const items = buildMenuItems(deps.menuRegistry);
+
+  let composer = initialComposerState();
+  let keyerOptions = keyerOptionsFor(settings.getSettings().keyingMode);
+  let keyer: KeyerState = initialKeyerState(keyerOptions);
+  const sources = new Map<SwitchSource, SourceState>();
+  let press: Press | null = null;
+  let activeSource: SwitchSource | null = hub.getFirstSource();
+  let menuOpen = false;
+  let scan: ScanState = { listLength: items.length, index: 0 };
+  let confirming: MenuItem | null = null;
+  let savedIndex = 0;
+  let nothingToSay = false;
+  let announcement: Announcement = { id: 0, text: "" };
+  let now = clock.now();
+  let frameCancel: (() => void) | null = null;
+  let started = false;
+  let appliedKeyingMode = settings.getSettings().keyingMode;
+  let unsubscribers: (() => void)[] = [];
+  const listeners = new Set<() => void>();
+  const alarmListeners = new Set<() => void>();
+  let snapshot: ComposeSnapshot;
+
+  function keyerOptionsFor(mode: ComposeSettings["keyingMode"]) {
+    return mode === "two-switch" ? { twoSwitch: true, dotSwitchId: "dot" } : undefined;
+  }
+
+  function sourceState(source: SwitchSource): SourceState {
+    let state = sources.get(source);
+    if (!state) {
+      const config = defaultTimingConfig(source);
+      state = { config, adaptive: resetAdaptive(config) };
+      sources.set(source, state);
+    }
+    return state;
+  }
+
+  function announce(text: string): void {
+    announcement = { id: announcement.id + 1, text };
+  }
+
+  function menuView(): MenuView {
+    if (!menuOpen) return { open: false, title: "Menu", items: [], index: 0, confirming: false };
+    if (confirming) {
+      const labels = confirming.confirm;
+      return {
+        open: true,
+        title: `${confirming.label}?`,
+        items: [
+          { id: "cancel", label: labels?.cancelLabel ?? "Cancel" },
+          { id: "confirm", label: labels?.confirmLabel ?? "Confirm" },
+        ],
+        index: scan.index,
+        confirming: true,
+      };
+    }
+    return {
+      open: true,
+      title: "Menu",
+      items: items.map((item) =>
+        item.commandHint === undefined
+          ? { id: item.id, label: item.label }
+          : { id: item.id, label: item.label, commandHint: item.commandHint },
+      ),
+      index: scan.index,
+      confirming: false,
+    };
+  }
+
+  function rebuild(): void {
+    const source = activeSource ?? "keyboard";
+    const state = sourceState(source);
+    snapshot = {
+      composer,
+      sequence: keyer.sequence,
+      activeSource,
+      timing: effectiveTiming(state.config, state.adaptive),
+      now,
+      pressStartedAt: press ? press.downAt : null,
+      letterPauseStartedAt: keyer.sequence.length > 0 && press === null ? keyer.lastUpTime : null,
+      menu: menuView(),
+      speechUnavailable: !speaker.isAvailable(),
+      announcement,
+      nothingToSay,
+      settings: settings.getSettings(),
+    };
+  }
+
+  function emit(): void {
+    rebuild();
+    for (const listener of [...listeners]) listener();
+  }
+
+  // ── composer ────────────────────────────────────────────────────────────
+
+  function handleComposerEvents(events: readonly ComposerEvent[]): void {
+    for (const event of events) {
+      switch (event.type) {
+        case "spoken":
+          speaker.speak(event.text);
+          announce(`Spoken: ${event.text}`);
+          break;
+        case "nothing-to-say":
+          nothingToSay = true;
+          announce("Nothing to say");
+          break;
+        case "alarm-requested":
+          for (const listener of [...alarmListeners]) listener();
+          break;
+      }
+    }
+  }
+
+  function applyToComposer(input: Parameters<typeof composerReduce>[1]): void {
+    const result = composerReduce(composer, input);
+    composer = result.state;
+    handleComposerEvents(result.events);
+  }
+
+  const actions: ComposeControllerActions = {
+    applyCommand(command) {
+      applyToComposer({ type: "menu-command", command, timestamp: clock.now() });
+    },
+    closeMenu() {
+      closeMenu();
+    },
+  };
+
+  // ── keyer ───────────────────────────────────────────────────────────────
+
+  function resetKeyer(): void {
+    keyer = initialKeyerState(keyerOptions);
+  }
+
+  function handleOutputs(outputs: readonly KeyerOutput[]): void {
+    for (const output of outputs) {
+      if (output.type === "long-hold") {
+        openMenu();
+        return;
+      }
+      applyToComposer(output);
+      switch (output.type) {
+        case "character":
+          sound.playLetterCommitted();
+          announce(`Letter ${output.value}`);
+          break;
+        case "rejected":
+          sound.playRejected();
+          announce("Not a letter. Try again.");
+          break;
+        case "command":
+          if (output.value !== "cmd:speak") announce(COMMAND_ANNOUNCEMENT[output.value]);
+          sound.playLetterCommitted();
+          break;
+        case "element":
+        case "space":
+          break;
+      }
+    }
+  }
+
+  function runKeyer(event: KeyerEvent, source: SwitchSource): void {
+    const state = sourceState(source);
+    const result = keyerReduce(keyer, event, state.config, state.adaptive);
+    keyer = result.state;
+    state.adaptive = result.adaptive;
+    handleOutputs(result.outputs);
+  }
+
+  // ── menu ────────────────────────────────────────────────────────────────
+
+  function openMenu(): void {
+    // The keyer has already committed anything that was pending; start the menu clean.
+    resetKeyer();
+    menuOpen = true;
+    confirming = null;
+    scan = { listLength: items.length, index: 0 };
+    sound.playMenuOpened();
+    announce(`Menu open. ${items[0]?.label ?? ""}`);
+  }
+
+  function closeMenu(): void {
+    if (!menuOpen) return;
+    menuOpen = false;
+    confirming = null;
+    resetKeyer();
+    scan = { listLength: items.length, index: 0 };
+  }
+
+  function leaveConfirmation(): void {
+    confirming = null;
+    scan = { listLength: items.length, index: savedIndex };
+    announce(`Menu. ${items[savedIndex]?.label ?? ""}`);
+  }
+
+  function menuNext(): void {
+    scan = scanReduce(scan, { type: "next" }).state;
+    const list = menuView().items;
+    announce(list[scan.index]?.label ?? "");
+  }
+
+  function menuChoose(): void {
+    const chosen = scanReduce(scan, { type: "choose" }).chosen;
+    if (chosen === undefined) return;
+    if (confirming) {
+      if (chosen === 0) {
+        leaveConfirmation();
+        return;
+      }
+      const item = confirming;
+      item.action(actions);
+      finishChoice(item);
+      return;
+    }
+    const item = items[chosen];
+    if (!item) return;
+    if (item.confirm) {
+      savedIndex = chosen;
+      confirming = item;
+      scan = { listLength: 2, index: 0 };
+      announce(`${item.label}? Cancel, or ${item.confirm.confirmLabel}.`);
+      return;
+    }
+    item.action(actions);
+    finishChoice(item);
+  }
+
+  function finishChoice(item: MenuItem): void {
+    sound.playItemChosen();
+    closeMenu();
+    // Keep a spoken or "nothing to say" announcement; otherwise say what was done.
+    if (item.id !== "speak") announce(`${item.label}. Menu closed.`);
+  }
+
+  function menuBack(): void {
+    if (confirming) {
+      leaveConfirmation();
+      return;
+    }
+    closeMenu();
+    announce("Menu closed");
+  }
+
+  function handleMenuPress(p: Press, upAt: number): void {
+    const state = sourceState(p.source);
+    const result = classifyPress(upAt - p.downAt, effectiveTiming(state.config, state.adaptive));
+    if (result === "ignored") return;
+    if (result === "long-hold") {
+      menuBack();
+      return;
+    }
+    // In two-switch mode the dot switch is always "tap" and the dash switch always "hold".
+    const gesture =
+      keyerOptions && p.switchId !== "primary" ? (p.switchId === "dot" ? "dot" : "dash") : result;
+    if (gesture === "dot") menuNext();
+    else menuChoose();
+  }
+
+  // ── switch events ───────────────────────────────────────────────────────
+
+  function onSwitch(event: SwitchEvent): void {
+    activeSource = event.source;
+    now = event.timestamp;
+    if (event.type === "down") {
+      if (press) return;
+      sound.ensureRunning();
+      nothingToSay = false;
+      press = {
+        source: event.source,
+        mode: menuOpen ? "menu" : "keyer",
+        downAt: event.timestamp,
+        switchId: event.switchId,
+      };
+      // Feedback first, within the same frame.
+      sound.startSidetone();
+      sound.playSounderDown();
+      emit();
+      if (press.mode === "keyer") {
+        runKeyer({ type: "down", timestamp: event.timestamp, switchId: event.switchId }, event.source);
+      }
+      emit();
+      schedule();
+      return;
+    }
+    // "up" with no matching "down" seen here (for example the press that left Welcome): ignore.
+    if (!press) return;
+    const finished = press;
+    press = null;
+    sound.stopSidetone();
+    sound.playSounderUp();
+    if (finished.mode === "keyer") {
+      runKeyer({ type: "up", timestamp: event.timestamp, switchId: event.switchId }, finished.source);
+    } else {
+      handleMenuPress(finished, event.timestamp);
+    }
+    emit();
+    schedule();
+  }
+
+  // ── frames ──────────────────────────────────────────────────────────────
+
+  function keyerPending(): boolean {
+    return !menuOpen && (keyer.sequence.length > 0 || keyer.spaceArmed);
+  }
+
+  function schedule(): void {
+    if (frameCancel || !started) return;
+    if (press === null && !keyerPending()) return;
+    frameCancel = scheduler.requestFrame(onFrame);
+  }
+
+  function onFrame(): void {
+    frameCancel = null;
+    now = clock.now();
+    if (press === null && keyerPending()) {
+      runKeyer({ type: "tick", timestamp: now }, activeSource ?? "keyboard");
+    }
+    emit();
+    schedule();
+  }
+
+  // ── lifecycle ───────────────────────────────────────────────────────────
+
+  function applySettings(next: ComposeSettings): void {
+    sound.setMode(next.soundMode);
+    speaker.setVoiceURI(next.voiceURI);
+    if (next.keyingMode !== appliedKeyingMode) {
+      appliedKeyingMode = next.keyingMode;
+      keyerOptions = keyerOptionsFor(next.keyingMode);
+      resetKeyer();
+      hub.setSwitchingMode(next.keyingMode);
+    }
+  }
+
+  rebuild();
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    start() {
+      if (started) return;
+      started = true;
+      applySettings(settings.getSettings());
+      if (appliedKeyingMode === "two-switch") hub.setSwitchingMode("two-switch");
+      unsubscribers = [
+        hub.subscribe(onSwitch),
+        settings.subscribe((next) => {
+          applySettings(next);
+          emit();
+        }),
+        speaker.subscribeVoices(emit),
+      ];
+      hub.start();
+      emit();
+    },
+    stop() {
+      if (!started) return;
+      // The hub ends a press in flight with an "up" when it stops, so nothing stays stuck.
+      hub.stop();
+      for (const off of unsubscribers) off();
+      unsubscribers = [];
+      started = false;
+      frameCancel?.();
+      frameCancel = null;
+      sound.stopSidetone();
+      press = null;
+    },
+    onAlarm(listener) {
+      alarmListeners.add(listener);
+      return () => {
+        alarmListeners.delete(listener);
+      };
+    },
+  };
+}

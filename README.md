@@ -86,6 +86,14 @@ Dependency flow: `engine ← input ← compose ← ui ← app`. Nothing imports 
 
 ---
 
+## The Compose screen
+
+Compose is where the operator keys Morse and Sounder speaks it. The first press of any switch on Welcome opens it, and that press is not keyed.
+
+Switch path: tap is a dot, hold is a dash, long hold opens the action menu (Space, Delete, Speak, Clear message, Close). In the menu, tap moves to the next item, hold chooses, long hold closes. Command codes also work: `..--` space, `.-.-` delete, `---.` delete word, `.-.-.` speak, `...---...` alarm request.
+
+Logic lives in `src/compose` (composer reducer), `src/speech` (speaker, sound), `src/state` (settings) and `src/ui/compose` (controller and components). End-to-end flows are in `tests/e2e/compose-*.spec.ts` and use only Space keydown and keyup with a fake clock and a fake `speechSynthesis`.
+
 ## One-switch rule
 
 Every feature must be fully usable with a single switch that can only report "down" and "up". Keyboard, pointer, gamepad and blink are different ways of delivering the same two events. The three gestures are:

@@ -101,3 +101,21 @@ Decisions and limits:
 - Hook matchers avoid look-ahead, so the test-file exclusion in `engine-guard` is a `case` in the command and not part of the regular expression.
 - The offline guard is a scanner and not a parser. It does not recognise regular-expression literals and misses `globalThis["fetch"]`.
 - The auditor presses Space with synthetic `KeyboardEvent`s dispatched in the page, because the Playwright tool that could hold a key (`browser_run_code_unsafe`) can also write files and is excluded. The events are not trusted, which the auditor reports once.
+
+## compose-screen spec (`.kiro/specs/compose-screen/tasks.md`)
+
+| Date | Task | What changed | Surprises and findings |
+|---|---|---|---|
+| 2026-12-03 | 1.1 Dependency | Added dev dependencies `@testing-library/react` and `@testing-library/dom` (MIT). | The task runner could not be dispatched, so tasks were done directly. |
+| 2026-12-03 | 1.2 Shared types | Composer, speech and state types. Tape element entries carry `position` so a view can group them. | Removed the unused `SpeechInterface` stub from `speech/types.ts` and its reference in `state/types.ts`. |
+| 2026-12-03 | 2.1-2.2 Composer | `composerReduce`, `sentenceCase`, unit tests. | Sentence case clears its "capitalise next" flag only on a letter, so "Hi. 5 apples" becomes "Hi. 5 Apples". |
+| 2026-12-03 | 2.3-2.15 Composer properties | Properties 1 to 13 in five files, with an independent oracle for sentence case. | No counter-example found. Delete-word keeps the space before the removed word, as Property 6 states. |
+| 2026-12-03 | 3.1-3.2 Chunking | `chunkForSpeech` and Property 14. | Property 14 as written cannot hold for a single word longer than the limit. The property generates words of 12 characters or fewer with limit 12 or more; a unit test covers the forced cut. |
+| 2026-12-03 | 3.3-3.7 Speaker and sound | Speaker, fake speaker, Sound_Service (620 Hz sidetone, 5 ms envelope, sounder click and clack, four cues). | Sidetone release sets the gain to full level first, so releasing inside the 5 ms attack can step slightly. |
+| 2026-12-03 | 4 Settings store | Zustand persist store under `sounder:v1:compose-settings`, `sanitiseSettings`, Property 15. | Corrupted JSON is swallowed by Zustand's hydrate, so defaults stay. The React hook lives in the controller, not `src/state`, to keep state free of React. |
+| 2026-12-03 | 6 UI helpers | Hold meter geometry, tape window, tree paths, menu registry, Properties 16 to 19. | Command codes are found by decoding all sequences up to 9 elements, since `encode` does not know commands. |
+| 2026-12-03 | 7 Controller | `createComposeController` (plain TypeScript) and `useComposeController` hook, with fakes. | The keyer commits a pending sequence before a long hold, so that letter is kept, not discarded (Requirement 10.6 says discard). The menu opens on the long hold's own `up`, so no later `up` needs ignoring. |
+| 2026-12-03 | 8 Components | Key, hold meter, pause ring, tape, tree, menu, message, log, status line, screen, CSS. | Axe flagged `label-content-name-mismatch` on the key; fixed by letting its visible text be its name. The tape ages entries on the next frame, not on a timer, to keep the app idle. |
+| 2026-12-03 | 9 App wiring | App shell, services, Welcome as a pointer target, App and layering tests. | A controller ignores an `up` whose `down` it never saw, which is how the Welcome press is not keyed. |
+| 2026-12-03 | 11 End-to-end | Five Playwright specs on Space only with `page.clock`, fake speech, axe on closed and open menu. | Axe needs real timers, so those tests call `clock.resume()` first. |
+| 2026-12-03 | 12 Docs | README updated. | None. |

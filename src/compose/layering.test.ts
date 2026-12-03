@@ -1,0 +1,108 @@
+/**
+ * Layering and source-scan checks for the compose-screen spec (structure.md, tech.md).
+ * Reads source files as text, so a rule broken in any file fails here.
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as engine from "../engine";
+import * as input from "../input";
+
+const ROOT = process.cwd();
+
+function listFiles(dir: string): string[] {
+  const full = join(ROOT, dir);
+  return readdirSync(full).flatMap((name) => {
+    const path = join(full, name);
+    if (statSync(path).isDirectory()) return listFiles(join(dir, name));
+    return [join(dir, name)];
+  });
+}
+
+const isTest = (file: string) => /\.(test|property\.test)\.(ts|tsx)$/.test(file) || /test-helpers\.ts$/.test(file);
+const production = (dir: string, pattern = /\.(ts|tsx)$/) => listFiles(dir).filter((f) => pattern.test(f) && !isTest(f));
+const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
+const imports = (source: string): string[] => [...source.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1] ?? "");
+
+describe("layering", () => {
+  it("src/compose imports only src/engine and itself, and no React", () => {
+    for (const file of production("src/compose")) {
+      for (const spec of imports(read(file))) {
+        expect(spec.startsWith("./") || /^\.\.\/engine(\/|$)/.test(spec), `${file} imports ${spec}`).toBe(true);
+      }
+    }
+  });
+
+  it("src/state does not import src/ui or React", () => {
+    for (const file of production("src/state")) {
+      for (const spec of imports(read(file))) {
+        expect(spec, file).not.toMatch(/\/ui(\/|$)|^react/);
+      }
+    }
+  });
+
+  it("src/speech does not import src/ui, src/compose or React", () => {
+    for (const file of production("src/speech")) {
+      for (const spec of imports(read(file))) {
+        expect(spec, file).not.toMatch(/\/ui(\/|$)|\/compose(\/|$)|^react/);
+      }
+    }
+  });
+
+  it("components call no codec, classifier, keyer or timing function directly", () => {
+    for (const file of production("src/ui", /\.tsx$/)) {
+      const source = read(file);
+      expect(source, file).not.toMatch(/\b(decode|classify|classifyPress|effectiveTiming|keyerReduce|scanReduce)\b\s*\(/);
+    }
+  });
+
+  it("nothing reads the clock or sets a timer outside the injected clock", () => {
+    const dirs = ["src/compose", "src/speech", "src/state", "src/ui", "src/engine"];
+    for (const file of dirs.flatMap((d) => production(d))) {
+      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(/\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b/);
+    }
+  });
+
+  it("makes no network request at runtime", () => {
+    for (const file of production("src")) {
+      const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(source, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|\bWebSocket\b|sendBeacon|EventSource/);
+    }
+  });
+
+  it("src/engine and src/input keep their public exports", () => {
+    expect(Object.keys(engine).sort()).toEqual(
+      [
+        "MAX_HISTORY",
+        "SUPPORTED_CHARS",
+        "classify",
+        "classifyPress",
+        "clampTimingConfig",
+        "decode",
+        "defaultTimingConfig",
+        "effectiveTiming",
+        "encode",
+        "initialKeyerState",
+        "keyerReduce",
+        "normalise",
+        "resetAdaptive",
+        "scanReduce",
+        "updateAdaptive",
+        "updateListLength",
+      ].sort(),
+    );
+    expect(Object.keys(input).sort()).toEqual(
+      [
+        "createBrowserEnvironment",
+        "createGamepadSource",
+        "createKeyboardSource",
+        "createPointerSource",
+        "createSwitchHub",
+        "defaultGamepadConfig",
+        "defaultKeyboardConfig",
+        "switchTargetProps",
+      ].sort(),
+    );
+  });
+});

@@ -1,14 +1,10 @@
 /**
  * Compose layer public surface
  *
- * Message composition logic: writing, editing, suggestions, shorthand, log.
- * No React imports. The UI subscribes to state exposed from here.
+ * Message composition logic. No React imports. The UI subscribes to state from here.
  *
- * Modules to implement:
- *   composer    — message state reducer (add char, delete char/word, clear, speak)
- *   suggestions — word completions from vocabulary + operator history
- *   shorthand   — abbreviation expansion ("ty" → "thank you")
- *   log         — conversation log (append spoken message, clear)
+ * Implemented: composer (message, conversation log, tape history).
+ * Later specs: suggestions, shorthand.
  *
  * Composer invariants (from morse-engine.md):
  *   - Delete after adding a character returns the message to what it was.
@@ -17,4 +13,14 @@
  *   - Speaking moves the message to the log unchanged (trimmed), leaves composer empty.
  */
 
-export type {} from "./types";
+export type {
+  ComposerAction,
+  ComposerEvent,
+  ComposerInput,
+  ComposerResult,
+  ComposerState,
+  LogEntry,
+  MenuCommand,
+  TapeEntry,
+} from "./types";
+export { composerReduce, initialComposerState, sentenceCase } from "./composer";

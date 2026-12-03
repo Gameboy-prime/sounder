@@ -1,0 +1,91 @@
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ActionMenu } from "./ActionMenu";
+import { createRig } from "./test-helpers";
+import type { Rig } from "./test-helpers";
+import { buildMenuItems } from "./menu-registry";
+import type { MenuItem } from "./menu-registry";
+import { coreMenuItems } from "./menu-registry";
+
+afterEach(cleanup);
+
+const DOT = 100;
+const DASH = 600;
+const LONG = 2000;
+
+function labels(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('[data-testid="menu-item"] .action-menu__label')].map((n) => n.textContent ?? "");
+}
+function highlighted(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label')].map((n) => n.textContent ?? "");
+}
+
+function renderMenu(rig: Rig) {
+  const view = render(<ActionMenu menu={rig.controller.getSnapshot().menu} />);
+  const refresh = () => view.rerender(<ActionMenu menu={rig.controller.getSnapshot().menu} />);
+  return { ...view, refresh };
+}
+
+describe("ActionMenu", () => {
+  it("renders nothing while closed", () => {
+    const rig = createRig();
+    const { container } = renderMenu(rig);
+    expect(container.querySelector('[data-testid="action-menu"]')).toBeNull();
+  });
+
+  it("lists Space, Delete, Speak, Clear message, Close with one highlight, and hints", () => {
+    const rig = createRig();
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    expect(labels(container)).toEqual(["Space", "Delete", "Speak", "Clear message", "Close"]);
+    expect(highlighted(container)).toEqual(["Space"]);
+    const hints = container.querySelectorAll(".action-menu__hint");
+    expect(hints).toHaveLength(3);
+    expect(hints[0]?.textContent).toContain("dot dot dash dash");
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(container.querySelectorAll('[role="option"][aria-selected="true"]')).toHaveLength(1);
+  });
+
+  it("moves the highlight with taps and wraps to the first item", () => {
+    const rig = createRig();
+    act(() => rig.press(LONG));
+    const { container, refresh } = renderMenu(rig);
+    const seen: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      act(() => rig.press(DOT));
+      refresh();
+      seen.push(...highlighted(container));
+    }
+    expect(seen).toEqual(["Delete", "Speak", "Clear message", "Close", "Space"]);
+  });
+
+  it("asks before clearing, with Cancel first; Cancel and a long hold return without clearing", () => {
+    const rig = createRig();
+    act(() => rig.press(LONG));
+    for (let i = 0; i < 3; i++) act(() => rig.press(DOT));
+    act(() => rig.press(DASH));
+    const { container, refresh } = renderMenu(rig);
+    expect(labels(container)).toEqual(["Cancel", "Clear message"]);
+    expect(highlighted(container)).toEqual(["Cancel"]);
+    act(() => rig.press(LONG));
+    refresh();
+    expect(labels(container)).toHaveLength(5);
+    expect(rig.controller.getSnapshot().menu.open).toBe(true);
+  });
+
+  it("shows later registry items without any change to the component", () => {
+    const phrases: MenuItem = { id: "phrases", label: "Phrases", order: 35, action: () => {} };
+    const rig = createRig({ menuRegistry: [...coreMenuItems, phrases] });
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    expect(labels(container)).toEqual(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.label));
+    expect(labels(container)[3]).toBe("Phrases");
+  });
+
+  it("has text help for the three gestures", () => {
+    const rig = createRig();
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    expect(container.querySelector(".action-menu__help")?.textContent).toContain("Long hold: close");
+  });
+});

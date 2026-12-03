@@ -1,3 +1,5 @@
+import { switchTargetProps } from "../../input";
+
 /**
  * WelcomeScreen
  *
@@ -37,6 +39,7 @@ export function WelcomeScreen() {
         keydown; interaction is wired up once the input layer exists.
       */}
       <div
+        {...switchTargetProps()}
         className="welcome-key-target"
         role="button"
         tabIndex={0}
