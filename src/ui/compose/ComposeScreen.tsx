@@ -32,6 +32,9 @@ interface ComposeScreenProps {
  * gestures scan it (tap next, hold choose, long hold close). There is no other screen to
  * leave to yet, so every route out is through the menu.
  *
+ * Suggestions: the strip under the message shows up to three. A long hold opens the menu
+ * with the top suggestion highlighted, so a hold then accepts it; taps reach the others.
+ *
  * Scan order: the key is the only switch target; the menu list, when open, scans top to
  * bottom and wraps. Everything else on the screen is information.
  *
@@ -58,6 +61,7 @@ export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
       className={`compose${reducedMotion ? " reduced-motion" : ""}${menu.open ? " compose--menu" : ""}`}
       style={{ "--text-scale": snapshot.settings.textScale, "--controls-height": `${controlsHeight}px` } as React.CSSProperties}
       data-testid="compose"
+      data-word-list={snapshot.wordListStatus}
     >
       <div className="compose__page">
         <div className="compose__col compose__col--left">
@@ -65,13 +69,17 @@ export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
             <Header activeSource={snapshot.activeSource} timing={timing} />
           </div>
           <div className="compose__log">
-            <ConversationLog log={composer.log} speechUnavailable={snapshot.speechUnavailable} />
+            <ConversationLog
+              log={composer.log}
+              speechUnavailable={snapshot.speechUnavailable}
+              wordListUnavailable={snapshot.wordListStatus === "failed"}
+            />
           </div>
           <div className="compose__message">
             <MessageLine message={composer.message} />
           </div>
           <div className="compose__suggestions">
-            <SuggestionStrip />
+            <SuggestionStrip suggestions={snapshot.suggestions} />
           </div>
         </div>
         <div className="compose__col compose__col--right">
@@ -93,7 +101,11 @@ export function ComposeScreen({ deps, onAlarmRequested }: ComposeScreenProps) {
               />
             </div>
             <div className="compose__status">
-              <StatusLine announcement={snapshot.announcement} holdZone={holdZone} />
+              <StatusLine
+                announcement={snapshot.announcement}
+                holdZone={holdZone}
+                notice={snapshot.notice === "learned-cleared" ? "Learned words cleared" : null}
+              />
               {snapshot.nothingToSay ? (
                 <p className="compose__nothing" data-testid="nothing-to-say">
                   Nothing to say yet. Key a message first.

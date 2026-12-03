@@ -33,6 +33,19 @@ describe("layering", () => {
     }
   });
 
+  it("src/compose/suggest imports only its own files, with no React and no DOM globals", () => {
+    const files = production("src/compose/suggest");
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const source = read(file);
+      for (const spec of imports(source)) {
+        expect(/^\.\/[^/]+$/.test(spec), `${file} imports ${spec}`).toBe(true);
+      }
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(code, file).not.toMatch(/\breact\b|\bwindow\b|\bdocument\b|\bnavigator\b|\blocalStorage\b|Math\.random/);
+    }
+  });
+
   it("src/state does not import src/ui or React", () => {
     for (const file of production("src/state")) {
       for (const spec of imports(read(file))) {
@@ -69,6 +82,37 @@ describe("layering", () => {
       const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
       expect(source, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|\bWebSocket\b|sendBeacon|EventSource/);
     }
+  });
+
+  it("only load-word-list.ts references the word list, and only through import()", () => {
+    for (const file of production("src")) {
+      const source = read(file);
+      if (!/["']\.\/word-list["']|data\/word-list["']/.test(source)) continue;
+      expect(file.replace(/\\/g, "/"), "only the loader may reference word-list").toBe("src/data/load-word-list.ts");
+      expect(source).toMatch(/import\(\s*["']\.\/word-list["']\s*\)/);
+      expect(source).not.toMatch(/from\s+["']\.\/word-list["']/);
+    }
+    expect(read("src/data/index.ts")).not.toMatch(/["']\.\/word-list["']/);
+  });
+
+  it("imports nothing from another origin", () => {
+    for (const file of production("src")) {
+      const source = read(file);
+      expect(source, file).not.toMatch(/import\(\s*["'`]https?:/);
+      expect(source, file).not.toMatch(/from\s+["']https?:/);
+    }
+  });
+
+  it("src/data imports nothing from other src folders", () => {
+    for (const file of production("src/data")) {
+      for (const spec of [...imports(read(file)), ...[...read(file).matchAll(/import\(\s*"([^"]+)"/g)].map((m) => m[1] ?? "")]) {
+        expect(/^\.\/[^/]+$/.test(spec), `${file} imports ${spec}`).toBe(true);
+      }
+    }
+  });
+
+  it("the action menu component never special-cases suggestions", () => {
+    expect(read("src/ui/compose/ActionMenu.tsx")).not.toMatch(/suggestion/i);
   });
 
   it("src/engine and src/input keep their public exports", () => {

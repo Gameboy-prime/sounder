@@ -80,3 +80,20 @@ export async function wake(page: Page): Promise<void> {
   await press(page, PRESS.dot);
   await wait(page, 200);
 }
+
+/** The visible label of the highlighted menu item. */
+export function highlightedLabel(page: Page) {
+  return page.locator('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label');
+}
+
+/**
+ * With the menu open, taps until the highlighted item's label is `label`. Space only. Fails
+ * after 12 taps, so a missing item cannot loop for ever.
+ */
+export async function scanTo(page: Page, label: string): Promise<void> {
+  for (let taps = 0; taps <= 12; taps++) {
+    if ((await highlightedLabel(page).textContent()) === label) return;
+    await tap(page);
+  }
+  throw new Error(`scanTo: "${label}" was not reached within 12 taps`);
+}

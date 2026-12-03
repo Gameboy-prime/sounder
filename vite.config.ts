@@ -4,6 +4,10 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  build: {
+    // Read by tools/check-bundle-budget.mjs to measure the initial JavaScript.
+    manifest: true,
+  },
   plugins: [
     react(),
     tailwindcss(),

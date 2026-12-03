@@ -31,7 +31,27 @@ Sounder bundles the following third-party fonts and data files. Each is listed w
 
 ## Data files
 
-No third-party data files have been bundled yet. When a word list, shorthand dictionary or other data file is added, it will be recorded here with its source and licence before being committed.
+### Word list (`src/data/word-list.ts`)
+
+- **Source:** orgtre, *google-books-ngram-frequency* — <https://github.com/orgtre/google-books-ngram-frequency>
+- **File and version:** `ngrams/1grams_english-fiction.csv` at commit `e20471c15a758be3362b16d07870b34df4f7ccc3`
+- **Upstream corpus:** Google Books Ngram Corpus, version 3 (20200217)
+- **Licence:** [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/), as stated in the repository README at that commit. The Google Books Ngram dataset page states the same licence for the corpus. The licence was read before the list was committed. CC BY 3.0 allows redistribution and modification, including commercial use, with attribution; this file keeps its own CC BY licence and is not relicensed under MIT.
+- **Processing:** header dropped and the `ngram` column taken; lower-cased; restricted to the characters `a`–`z` and `'`; de-duplicated keeping the first (best ranked) occurrence; blocklist words removed; frequency order kept. 9,963 words remain. Generated and checked by `tools/word-list/build-word-list.mjs`.
+- **Use in Sounder:** ranking word completions. Loaded lazily as a separate chunk and precached for offline use.
+
+### Blocklist (`src/data/blocklist.ts`)
+
+- **Source:** Shutterstock, *List of Dirty, Naughty, Obscene, and Otherwise Bad Words* — <https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words>
+- **File and version:** `en` at commit `5faf2ba42d7b1c0977169ec3611df25a3c08eb13`
+- **Copyright:** © 2012–2020 Shutterstock, Inc.
+- **Licence:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), as stated in the repository README and LICENSE at that commit.
+- **Processing:** single-word entries only, lower-cased, minus this repository's allowlist (`tools/word-list/allowlist.txt`: butt, escort, nipple, nipples, penis, suck, sucks). 272 entries remain.
+- **Use in Sounder:** only to hide words from suggestions. The operator can still key, speak and log any word.
+
+### Written for this repository
+
+The allowlist (`tools/word-list/allowlist.txt`) and the built-in shorthand dictionary (`src/data/shorthand.ts`) were written for this repository and are covered by its MIT licence.
 
 ---
 

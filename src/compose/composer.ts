@@ -15,6 +15,7 @@ import type {
   ComposerState,
   TapeEntry,
 } from "./types";
+import { currentToken } from "./suggest/tokens";
 
 const NO_EVENTS: ComposerResult["events"] = [];
 
@@ -48,6 +49,19 @@ export function sentenceCase(message: string): string {
 
 function withMessage(state: ComposerState, message: string): ComposerState {
   return { ...state, message: sentenceCase(message) };
+}
+
+/**
+ * Replaces the Current_Token (the text after the last space) with `text` plus one space,
+ * then applies sentence case. Text before the token is unchanged, because the message is
+ * already in sentence case and `sentenceCase` decides each character only from what comes
+ * before it. Empty or whitespace-only text leaves the message unchanged.
+ */
+export function acceptText(message: string, text: string): string {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (clean === "") return message;
+  const head = message.slice(0, message.length - currentToken(message).length);
+  return sentenceCase(head + clean + " ");
 }
 
 function appendSpace(state: ComposerState): ComposerState {
@@ -157,5 +171,7 @@ export function composerReduce(state: ComposerState, input: ComposerInput, spoke
         return { state: { ...state, message: "" }, events: NO_EVENTS };
       }
       return applyCommand(state, input.command, input.timestamp, at(input.timestamp));
+    case "accept-suggestion":
+      return { state: withMessage(state, acceptText(state.message, input.text)), events: NO_EVENTS };
   }
 }

@@ -45,6 +45,11 @@ describe("StatusLine", () => {
     expect(screen.queryByTestId("status-zone")).toBeNull();
   });
 
+  it("shows a persistent notice in place of the last announcement", () => {
+    render(<StatusLine announcement={{ id: 4, text: "Learned words cleared. Menu closed." }} notice="Learned words cleared" />);
+    expect(screen.getByTestId("status").textContent).toBe("Learned words cleared");
+  });
+
   it("is one calm line in the body font, not monospace", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     const rule = /\n\.status \{([^}]*)\}/.exec(css)?.[1] ?? "";

@@ -39,7 +39,7 @@ Then open <http://localhost:5173> in a browser.
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Start the dev server |
-| `npm run build` | Type-check and build to `dist/` |
+| `npm run build` | Type-check, build to `dist/`, then check the bundle budget: initial JavaScript under 200 kB gzipped, the word list in its own chunk and in the service-worker precache (`tools/check-bundle-budget.mjs`) |
 | `npm run preview` | Serve the production build locally |
 | `npm run test` | Unit and property tests (single run) |
 | `npm run test:e2e` | Playwright end-to-end tests |
@@ -47,6 +47,7 @@ Then open <http://localhost:5173> in a browser.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript type-check only |
 | `npm run check` | Typecheck + lint + unit tests (run before every commit) |
+| `npm run data:word-list` | Check `src/data/word-list.ts` and `src/data/blocklist.ts` byte for byte against the pinned upstream sources (needs network; see `tools/word-list/README.md`) |
 
 End-to-end tests require Playwright browsers:
 
@@ -64,10 +65,11 @@ public/          Static assets, icons, web manifest
 src/
   engine/        Morse codec, press classification, adaptive timing, keyer, scan
   input/         Switch sources (keyboard, pointer, gamepad, blink) and the hub that merges them into one press stream
-  compose/       Message composer, suggestions, shorthand, conversation log
+  compose/       Message composer and conversation log
+    suggest/     Pure suggestion logic: tokens, prefix index, ranking, shorthand expanders, learning
   speech/        Speech synthesis, sidetone, sounder audio, alarm
-  state/         Persisted stores: settings, vocabulary, phrases
-  data/          Word list, shorthand dictionary, default phrases, lessons
+  state/         Persisted stores: settings, vocabulary (learned words and shorthand), phrases
+  data/          Word list (lazy chunk), blocklist, shorthand dictionary, default phrases, lessons
   ui/
     compose/     Compose screen components
     learn/       First-minute guide and lessons
@@ -80,6 +82,8 @@ tests/e2e/       Playwright tests (switch-only flows)
 tools/
   ghost-operator/ MCP server for testing with human-like timing (dev only)
   hooks/          Scripts run by Kiro hooks (offline-guard), with tests
+  word-list/      Word-list and blocklist generator and checker, allowlist, source notes
+  check-bundle-budget.mjs  Bundle budget and precache check run by `npm run build`
 docs/            Screenshots and submission notes
 ```
 
@@ -91,7 +95,21 @@ Dependency flow: `engine ← input ← compose ← ui ← app`. Nothing imports 
 
 Compose is where the operator keys Morse and Sounder speaks it. The first press of any switch on Welcome opens it, and that press is not keyed.
 
-Switch path: tap is a dot, hold is a dash, long hold opens the action menu (Space, Delete, Speak, Clear message, Close). In the menu, tap moves to the next item, hold chooses, long hold closes. Command codes also work: `..--` space, `.-.-` delete, `---.` delete word, `.-.-.` speak, `...---...` alarm request.
+Switch path: tap is a dot, hold is a dash, long hold opens the action menu (suggestions first, then Space, Delete, Speak, Clear message, Clear learned words, Close). In the menu, tap moves to the next item, hold chooses, long hold closes. Command codes also work: `..--` space, `.-.-` delete, `---.` delete word, `.-.-.` speak, `...---...` alarm request.
+
+### Suggestions and shorthand
+
+Fewer presses per message is the main metric, so Compose suggests words:
+
+- **Completions.** Up to three words that start with the word being keyed, ranked by a bundled list of 9,963 English words by frequency and lifted by the words the operator has spoken.
+- **Next words.** Right after a space, the words the operator has said after the previous word. With no history, nothing is guessed.
+- **Shorthand.** Telegraph abbreviations expand: `pls` please, `ty` thank you, `u` you, `ur` your, `wtr` water, `msg` message, `tmrw` tomorrow, `abt` about, `ok` okay, `rn` right now. A known abbreviation's expansion is always the first suggestion, shown as "wtr → Water".
+
+The strip under the message shows the suggestions. To accept the top one, long hold (the menu opens with it highlighted), then hold. Taps reach the second and third. Accepting replaces the word being keyed and adds one space; sentence case applies, so "wtr" at the start becomes "Water ". Shorthand is never expanded automatically.
+
+Learned words and word pairs come only from messages that are spoken. They stay in this browser (`localStorage`, `sounder:v1:vocabulary`). "Clear learned words" in the menu forgets them after a switch-selectable confirmation (Cancel is highlighted first). Words on a blocklist are never suggested, but the operator can still key and speak any word. The word list loads as a separate, precached chunk after Compose first renders, so it costs nothing at start-up and works offline. If it cannot load, shorthand and learned words keep working and the log says so. Data sources and licences are in [NOTICE.md](NOTICE.md).
+
+The pure logic is in `src/compose/suggest/`, the store in `src/state/vocabulary*.ts`, and the wiring in `src/ui/compose/suggestion-service.ts`. The end-to-end flows, including keying "WTR" and accepting "Water ", are in `tests/e2e/compose-suggestions.spec.ts`.
 
 Logic lives in `src/compose` (composer reducer), `src/speech` (speaker, sound), `src/state` (settings) and `src/ui/compose` (controller and components). End-to-end flows are in `tests/e2e/compose-*.spec.ts` and use only Space keydown and keyup with a fake clock and a fake `speechSynthesis`.
 

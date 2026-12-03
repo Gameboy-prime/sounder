@@ -45,7 +45,14 @@ export type MenuCommand = {
   readonly timestamp: number;
 };
 
-export type ComposerInput = KeyerOutput | MenuCommand;
+export type ComposerInput = KeyerOutput | MenuCommand | AcceptSuggestion;
+
+/** Accepting a suggestion: replaces the current token with `text` and one space. */
+export type AcceptSuggestion = {
+  readonly type: "accept-suggestion";
+  readonly text: string;
+  readonly timestamp: number;
+};
 
 export type ComposerEvent =
   | { readonly type: "spoken"; readonly text: string }

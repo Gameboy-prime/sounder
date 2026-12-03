@@ -5,6 +5,8 @@ interface ConversationLogProps {
   readonly log: readonly LogEntry[];
   /** When speech is unavailable, the latest entry is shown in large type. */
   readonly speechUnavailable: boolean;
+  /** When the word list could not load, a persistent note says so. */
+  readonly wordListUnavailable?: boolean;
 }
 
 const VISIBLE_ENTRIES = 3;
@@ -17,7 +19,7 @@ const VISIBLE_ENTRIES = 3;
  *
  * Switch path: none. The log is information only and has no scan target.
  */
-export function ConversationLog({ log, speechUnavailable }: ConversationLogProps) {
+export function ConversationLog({ log, speechUnavailable, wordListUnavailable = false }: ConversationLogProps) {
   const recent = log.slice(-VISIBLE_ENTRIES);
   return (
     <section aria-label="Conversation log" className="log" data-testid="log">
@@ -50,6 +52,11 @@ export function ConversationLog({ log, speechUnavailable }: ConversationLogProps
       {speechUnavailable ? (
         <p className="log__note" data-testid="speech-unavailable">
           This device has no speaking voice, so messages are shown but not spoken.
+        </p>
+      ) : null}
+      {wordListUnavailable ? (
+        <p className="log__note" data-testid="word-list-unavailable">
+          Word suggestions are not available on this device
         </p>
       ) : null}
     </section>

@@ -98,4 +98,38 @@ describe("composer", () => {
     const start = initialComposerState();
     expect(apply(start, { type: "long-hold", timestamp: 1 }).state).toEqual(start);
   });
+
+  describe("accepting a suggestion", () => {
+    const accept = (text: string): ComposerInput => ({ type: "accept-suggestion", text, timestamp: 0 });
+    const keyed = (text: string) => apply(initialComposerState(), ...[...text].map((ch) => (ch === " " ? space : char(ch))));
+
+    it('"wtr" at the start accepted as "water" gives "Water "', () => {
+      const start = keyed("WTR");
+      expect(start.state.message).toBe("Wtr");
+      expect(apply(start.state, accept("water")).state.message).toBe("Water ");
+    });
+
+    it('"u" mid-sentence accepted as "you" gives "I need you "', () => {
+      expect(apply(keyed("I NEED U").state, accept("you")).state.message).toBe("I need you ");
+    });
+
+    it('"ok" mid-sentence accepted as "okay" gives "It is okay "', () => {
+      expect(apply(keyed("IT IS OK").state, accept("okay")).state.message).toBe("It is okay ");
+    });
+
+    it("leaves the log and tape unchanged and emits nothing", () => {
+      const start = keyed("WA").state;
+      const r = apply(start, accept("water"));
+      expect(r.state.log).toBe(start.log);
+      expect(r.state.tape).toBe(start.tape);
+      expect(r.events).toEqual([]);
+    });
+
+    it("a blocklisted word keyed as characters is kept, displayed, spoken and logged", () => {
+      const r = apply(keyed("NO SHIT").state, cmd("cmd:speak", 5));
+      expect(r.events).toEqual([{ type: "spoken", text: "No shit" }]);
+      expect(r.state.log.map((e) => e.text)).toEqual(["No shit"]);
+      expect(keyed("SHIT").state.message).toBe("Shit");
+    });
+  });
 });

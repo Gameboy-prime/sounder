@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 afterEach(() => {
@@ -42,5 +42,27 @@ describe("App", () => {
       window.dispatchEvent(up);
     });
     expect(screen.getByTestId("tape").textContent).toContain("The tape shows what you key.");
+  });
+
+  it("wires suggestions: the word-list status is shown and the menu offers Clear learned words before Close", () => {
+    render(<App />);
+    act(() => key("keydown"));
+    act(() => key("keyup"));
+    const compose = screen.getByTestId("compose");
+    expect(["idle", "loading", "ready", "failed"]).toContain(compose.getAttribute("data-word-list"));
+    // A long hold opens the menu. Step the clock the browser environment reads, keeping it
+    // monotonic with the real time already seen.
+    const base = performance.now();
+    let offset = 0;
+    const spy = vi.spyOn(performance, "now").mockImplementation(() => base + offset);
+    try {
+      act(() => key("keydown"));
+      offset = 2500;
+      act(() => key("keyup"));
+      const labels = screen.getAllByTestId("menu-item").map((item) => item.querySelector(".action-menu__label")?.textContent);
+      expect(labels.slice(-2)).toEqual(["Clear learned words", "Close"]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

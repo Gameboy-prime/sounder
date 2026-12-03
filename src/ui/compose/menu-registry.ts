@@ -7,17 +7,25 @@
  */
 
 import type { CommandCode } from "../../engine";
+import type { SuggestionKind } from "../../compose";
+import type { SuggestionView } from "./suggestion-view";
 
 /** What a menu item may ask the controller to do. */
 export interface ComposeControllerActions {
   /** Applies a command to the composer, as if the operator had keyed it. */
   applyCommand(command: CommandCode | "clear-confirmed"): void;
   closeMenu(): void;
+  /** Accepts a suggestion if it still fits the message; otherwise leaves the message alone. */
+  acceptSuggestion(suggestion: { readonly kind: SuggestionKind; readonly text: string }): void;
+  /** Forgets every learned word and word pair. Keeps the operator's shorthand. */
+  clearLearnedWords(): void;
 }
 
 export interface MenuItem {
   readonly id: string;
   readonly label: string;
+  /** Accessible name when it differs from the visible label (for example "wtr, shorthand for Water"). */
+  readonly spokenLabel?: string;
   /** The Morse command code that does the same thing, shown as a hint. */
   readonly commandHint?: CommandCode;
   readonly order: number;
@@ -47,3 +55,26 @@ export const coreMenuItems: readonly MenuItem[] = [
   },
   { id: "close", label: "Close", order: 1000, action: (c) => c.closeMenu() },
 ];
+
+/** Items for the vocabulary feature. The App appends them to the registry. */
+export const vocabularyMenuItems: readonly MenuItem[] = [
+  {
+    id: "clear-learned",
+    label: "Clear learned words",
+    // After "Clear message" (40), before "Close" (1000).
+    order: 45,
+    confirm: { confirmLabel: "Clear learned words", cancelLabel: "Cancel" },
+    action: (c) => c.clearLearnedWords(),
+  },
+];
+
+/** One item per suggestion, in rank order, before Space (order 10). */
+export function suggestionMenuItems(suggestions: readonly SuggestionView[]): readonly MenuItem[] {
+  return suggestions.map((s, i) => ({
+    id: s.id,
+    label: s.label,
+    spokenLabel: s.spokenLabel,
+    order: 1 + i,
+    action: (c: ComposeControllerActions) => c.acceptSuggestion({ kind: s.kind, text: s.text }),
+  }));
+}

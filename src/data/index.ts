@@ -1,13 +1,16 @@
 /**
- * Static data bundles.
+ * Static data bundles. No network calls; nothing here imports other src/ folders.
  *
- * Loaded at build time, bundled into the app. No network calls.
+ *   shorthand.ts       built-in shorthand ("ty" → "thank you"), in the initial bundle
+ *   blocklist.ts       words never offered as suggestions, in the initial bundle
+ *   load-word-list.ts  loads word-list.ts lazily as its own chunk
  *
- * Files to add:
- *   word-list.ts      — common English words for suggestions (permissive licence)
- *   shorthand.ts      — abbreviation → expansion map ("ty" → "thank you")
- *   default-phrases.ts — default quick phrases
- *   lessons.ts        — learn-mode lesson definitions (letters by frequency)
+ * word-list.ts is never re-exported here, so it stays out of the initial JavaScript.
+ * Every data file is listed in NOTICE.md with source and licence.
  *
- * Licence: every data file must be listed in NOTICE.md with source and licence.
+ * Later specs: default-phrases.ts, lessons.ts.
  */
+
+export { BUILT_IN_SHORTHAND } from "./shorthand";
+export { BLOCKLIST } from "./blocklist";
+export { loadWordListText } from "./load-word-list";

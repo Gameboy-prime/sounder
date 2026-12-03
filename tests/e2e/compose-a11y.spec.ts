@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { keyLetters, longHold, openApp, wake } from "./helpers/switch";
+import { SAFE_PAUSE, keyLetters, longHold, openApp, wake } from "./helpers/switch";
 
 test.describe("Compose: accessibility and layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -23,6 +23,22 @@ test.describe("Compose: accessibility and layout", () => {
     await page.clock.resume(); // axe uses timers
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
+  });
+
+  test("has no axe violations with suggestions shown", async ({ page }) => {
+    await keyLetters(page, "TH", SAFE_PAUSE);
+    await expect(page.locator('[data-testid="suggestion-pill"]')).toHaveCount(3);
+    await page.clock.resume(); // axe uses timers
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test("has no axe violations with the menu open over suggestion items", async ({ page }) => {
+    await keyLetters(page, "TH", SAFE_PAUSE);
+    await longHold(page);
+    await expect(page.locator('[data-testid="menu-item"]').first()).toHaveAttribute("id", "menu-item-suggestion-0");
+    await expect(page.locator('[data-testid="menu-item"]')).toHaveCount(9);
+    await page.clock.resume(); // axe uses timers
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
   test("fits 360 by 640 with no scrolling and a key of at least a third of the height", async ({ page }) => {

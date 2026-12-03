@@ -230,3 +230,227 @@ describe("compose controller", () => {
     expect(rig.controller.getSnapshot().letterPauseStartedAt).toBe(1100);
   });
 });
+
+describe("compose controller with suggestions", () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Ideal timing at the default unit (240 ms), so adaptation keeps the letter pause below the
+  // word pause and `letter` never adds a space.
+  const DOT = 240;
+  const DASH = 720;
+  const key = (rig: Rig, pattern: string) => {
+    for (const ch of pattern) {
+      rig.press(ch === "." ? DOT : DASH);
+      rig.settle(240);
+    }
+  };
+  const letter = (rig: Rig, pattern: string) => {
+    key(rig, pattern);
+    rig.settle(LETTER_PAUSE);
+  };
+
+  async function readyRig(options?: Parameters<typeof createRig>[0]): Promise<Rig> {
+    const rig = createRig({ suggestions: true, ...options });
+    await flush();
+    for (let i = 0; i < 20 && rig.controller.getSnapshot().wordListStatus === "loading"; i++) rig.scheduler.runFrame();
+    expect(rig.controller.getSnapshot().wordListStatus).toBe("ready");
+    return rig;
+  }
+
+  const W = ".--";
+  const T = "-";
+  const R = ".-.";
+  const A = ".-";
+  const N = "-.";
+  const AR = ".-.-."; // Speak
+
+  function menuLabels(rig: Rig): string[] {
+    return rig.controller.getSnapshot().menu.items.map((i) => i.label);
+  }
+
+  function scanTo(rig: Rig, label: string): void {
+    for (let i = 0; i < 12 && menuLabels(rig)[rig.controller.getSnapshot().menu.index] !== label; i++) rig.press(DOT);
+    expect(menuLabels(rig)[rig.controller.getSnapshot().menu.index]).toBe(label);
+  }
+
+  it("plays the letter cue before computing suggestions on a commit", async () => {
+    const rig = await readyRig();
+    const service = rig.suggestions as NonNullable<Rig["suggestions"]>;
+    const original = service.compute.bind(service);
+    const order: string[] = [];
+    service.compute = (message) => {
+      order.push("compute");
+      return original(message);
+    };
+    key(rig, W);
+    rig.sound.calls.length = 0;
+    order.length = 0;
+    const calls = rig.sound.calls;
+    const realLetter = rig.sound.playLetterCommitted;
+    rig.sound.playLetterCommitted = () => {
+      order.push("letter");
+      realLetter();
+    };
+    rig.settle(LETTER_PAUSE);
+    expect(calls).toContain("letter");
+    expect(order.indexOf("letter")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("letter")).toBeLessThan(order.indexOf("compute"));
+  });
+
+  it("announces the letter, then the suggestions, in one update", async () => {
+    const rig = await readyRig();
+    letter(rig, W);
+    letter(rig, T);
+    letter(rig, R);
+    expect(rig.controller.getSnapshot().composer.message).toBe("Wtr");
+    expect(rig.controller.getSnapshot().announcement.text).toBe("Letter R. Suggestions: wtr, shorthand for Water");
+    expect(rig.controller.getSnapshot().suggestions.map((s) => s.label)).toEqual(["wtr \u2192 Water"]);
+  });
+
+  it("announces suggestions at most once per committed letter, and only on change", async () => {
+    const rig = await readyRig();
+    const texts: string[] = [];
+    let lastId = -1;
+    rig.controller.subscribe(() => {
+      const a = rig.controller.getSnapshot().announcement;
+      if (a.id !== lastId) {
+        lastId = a.id;
+        texts.push(a.text);
+      }
+    });
+    letter(rig, W);
+    letter(rig, A);
+    const withSuggestions = texts.filter((t) => t.includes("Suggestions:"));
+    expect(withSuggestions).toEqual(["Letter W. Suggestions: Water, Want, Was"]);
+    expect(texts.filter((t) => t.startsWith("Letter"))).toEqual(["Letter W. Suggestions: Water, Want, Was", "Letter A"]);
+  });
+
+  it("opens the menu on the first suggestion and keeps the items frozen", async () => {
+    const rig = await readyRig();
+    letter(rig, N);
+    rig.press(LONG);
+    const before = menuLabels(rig);
+    expect(before.slice(0, 3)).toEqual(["Need", "Nurse", "Now"]);
+    expect(before.slice(3)).toEqual(["Space", "Delete", "Speak", "Clear message", "Clear learned words", "Close"]);
+    expect(rig.controller.getSnapshot().menu.index).toBe(0);
+    expect(rig.controller.getSnapshot().announcement.text).toBe("Menu open. Need");
+    rig.vocabulary?.learnFromSpoken("Nap nap nap nap");
+    expect(menuLabels(rig)).toEqual(before);
+  });
+
+  it("a stale accept leaves the message alone and says so", async () => {
+    const rig = await readyRig();
+    letter(rig, W);
+    rig.press(LONG);
+    expect(menuLabels(rig)[0]).toBe("Water");
+    // 120 spoken uses of an unlisted word outrank "water" (rank 1), so the frozen item is stale.
+    for (let i = 0; i < 120; i++) rig.vocabulary?.learnFromSpoken("Wig wok wow");
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("W");
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.announcement.text).toBe("That suggestion no longer fits. Menu closed.");
+  });
+
+  it("accepting closes the menu, plays item chosen and adds one space", async () => {
+    const rig = await readyRig();
+    letter(rig, W);
+    letter(rig, T);
+    letter(rig, R);
+    rig.press(LONG);
+    expect(rig.controller.getSnapshot().menu.items[0]).toMatchObject({ label: "wtr \u2192 Water", spokenLabel: "wtr, shorthand for Water" });
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Water ");
+    expect(snapshot.menu.open).toBe(false);
+    expect(rig.sound.calls.at(-1)).toBe("itemChosen");
+    // "Water " has no next-word history, so no suggestion text is added.
+    expect(snapshot.announcement.text).toBe("wtr, shorthand for Water. Menu closed.");
+  });
+
+  it("Clear learned words: Cancel and long hold keep, confirm clears and shows the notice until the next press", async () => {
+    const rig = await readyRig();
+    rig.vocabulary?.learnFromSpoken("Need nurse");
+    const learned = () => rig.vocabulary?.getView().learned.size ?? 0;
+    expect(learned()).toBe(2);
+
+    rig.press(LONG);
+    scanTo(rig, "Clear learned words");
+    rig.press(DASH);
+    expect(menuLabels(rig)).toEqual(["Cancel", "Clear learned words"]);
+    expect(rig.controller.getSnapshot().menu.index).toBe(0);
+    rig.press(DASH); // Cancel
+    expect(rig.controller.getSnapshot().menu.confirming).toBe(false);
+    expect(menuLabels(rig)[rig.controller.getSnapshot().menu.index]).toBe("Clear learned words");
+    expect(learned()).toBe(2);
+
+    rig.press(DASH);
+    rig.press(LONG); // long hold leaves the confirmation
+    expect(rig.controller.getSnapshot().menu.open).toBe(true);
+    expect(rig.controller.getSnapshot().menu.confirming).toBe(false);
+    expect(learned()).toBe(2);
+
+    rig.press(DASH);
+    rig.press(DOT);
+    rig.press(DASH); // confirm
+    const snapshot = rig.controller.getSnapshot();
+    expect(learned()).toBe(0);
+    expect(snapshot.menu.open).toBe(false);
+    expect(snapshot.notice).toBe("learned-cleared");
+    expect(snapshot.announcement.text).toBe("Learned words cleared. Menu closed.");
+    rig.settle(5000);
+    expect(rig.controller.getSnapshot().notice).toBe("learned-cleared");
+    rig.press(DOT);
+    expect(rig.controller.getSnapshot().notice).toBeNull();
+  });
+
+  it("learns only from spoken messages", async () => {
+    const rig = await readyRig();
+    const service = rig.suggestions as NonNullable<Rig["suggestions"]>;
+    const learnedTexts: string[] = [];
+    const original = service.learn.bind(service);
+    service.learn = (text) => {
+      learnedTexts.push(text);
+      original(text);
+    };
+    letter(rig, N);
+    letter(rig, A);
+    rig.press(LONG);
+    scanTo(rig, "Delete");
+    rig.press(DASH);
+    expect(learnedTexts).toEqual([]);
+    letter(rig, AR);
+    expect(rig.speaker.spoken).toEqual(["N"]);
+    expect(learnedTexts).toEqual(["N"]);
+    expect(rig.vocabulary?.getView().learned.get("n")).toBe(1);
+  });
+
+  it("after an accept, announces the next-word suggestions with the choice", async () => {
+    const rig = await readyRig();
+    rig.vocabulary?.learnFromSpoken("Need nurse");
+    letter(rig, N);
+    rig.press(LONG);
+    expect(menuLabels(rig)[0]).toBe("Need");
+    rig.press(DASH);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Need ");
+    expect(snapshot.suggestions.map((s) => s.label)).toEqual(["nurse"]);
+    expect(snapshot.announcement.text).toBe("Need. Menu closed. Suggestions: nurse");
+  });
+
+  it("keys normally while the word list is still loading", () => {
+    const rig = createRig({ suggestions: { loadWordList: () => new Promise<string>(() => {}) } });
+    letter(rig, ".");
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("E");
+    expect(snapshot.wordListStatus).toBe("loading");
+  });
+
+  it("without a suggestion service behaves as before", () => {
+    const rig = createRig();
+    letter(rig, W);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.suggestions).toEqual([]);
+    expect(snapshot.wordListStatus).toBe("off");
+    expect(snapshot.announcement.text).toBe("Letter W");
+  });
+});

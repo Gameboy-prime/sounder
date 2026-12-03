@@ -53,4 +53,11 @@ describe("ConversationLog", () => {
     render(<ConversationLog log={[]} speechUnavailable={false} />);
     expect(screen.getByRole("region", { name: "Conversation log" })).toBeTruthy();
   });
+
+  it("says plainly when word suggestions are not available, and not otherwise", () => {
+    const { rerender } = render(<ConversationLog log={[]} speechUnavailable={false} />);
+    expect(screen.queryByTestId("word-list-unavailable")).toBeNull();
+    rerender(<ConversationLog log={[]} speechUnavailable={false} wordListUnavailable />);
+    expect(screen.getByTestId("word-list-unavailable").textContent).toBe("Word suggestions are not available on this device");
+  });
 });

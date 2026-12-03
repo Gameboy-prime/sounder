@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installFakeSpeech, spokenTexts } from "./helpers/fake-speech";
-import { hold, keyLetters, longHold, openApp, tap, wake } from "./helpers/switch";
+import { hold, keyLetters, longHold, openApp, scanTo, tap, wake } from "./helpers/switch";
 
 test.describe("Compose: speak", () => {
   test("keys HI, opens the menu with a long hold, chooses Speak", async ({ page }) => {
@@ -12,8 +12,9 @@ test.describe("Compose: speak", () => {
 
     await longHold(page);
     await expect(page.getByTestId("action-menu")).toBeVisible();
-    await tap(page); // Delete
-    await tap(page); // Speak
+    // The top suggestions for "Hi" come first now; scan on to Speak.
+    await expect(page.locator('[data-testid="menu-item"] .action-menu__label').first()).toHaveText("His");
+    await scanTo(page, "Speak");
     await expect(page.locator('[data-testid="menu-item"][data-highlighted="true"]')).toContainText("Speak");
     await hold(page); // choose
 
@@ -42,8 +43,7 @@ test.describe("Compose: speak", () => {
     await expect(page.getByTestId("speech-unavailable")).toContainText("no speaking voice");
     await keyLetters(page, "E");
     await longHold(page);
-    await tap(page);
-    await tap(page);
+    await scanTo(page, "Speak");
     await hold(page);
     await expect(page.getByTestId("log-entry")).toHaveText("E");
     await expect(page.getByTestId("log-entry")).toHaveClass(/log__entry--large/);

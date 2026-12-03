@@ -160,3 +160,52 @@ describe("ComposeScreen", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
   });
 });
+
+describe("ComposeScreen with suggestions", () => {
+  it("shows the word-list status and passes suggestions to the strip", async () => {
+    const rig = createRig({ suggestions: { loadWordList: () => Promise.reject(new Error("offline")) } });
+    const { container } = render(
+      <ComposeScreen
+        deps={{
+          hub: rig.hub,
+          clock: rig.clock,
+          wallClock: rig.wallClock,
+          scheduler: rig.scheduler,
+          speaker: rig.speaker,
+          sound: rig.sound,
+          settings: rig.settings,
+          menuRegistry: coreMenuItems,
+          ...(rig.suggestions ? { suggestions: rig.suggestions } : {}),
+        }}
+      />,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe("failed");
+    expect(screen.getByTestId("word-list-unavailable").textContent).toBe("Word suggestions are not available on this device");
+    // T then Y keys "Ty", whose shorthand expansion works without the word list.
+    act(() => {
+      rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+      rig.clock.set(rig.clock.now() + 720);
+      rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+      rig.settle(1010);
+    });
+    for (const ms of [720, 240, 720, 720]) {
+      act(() => {
+        rig.hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+        rig.clock.set(rig.clock.now() + ms);
+        rig.hub.emit({ type: "up", switchId: "primary", source: "keyboard", timestamp: rig.clock.now() });
+        rig.settle(240);
+      });
+    }
+    act(() => rig.settle(1010));
+    expect(screen.getByTestId("message-text").textContent).toBe("Ty");
+    expect(screen.getAllByTestId("suggestion-pill").map((p) => p.textContent)).toEqual(["ty\u2192Thank you, shorthand"]);
+  });
+
+  it("marks the word list off when no service is wired", () => {
+    const { container } = mount(createRig());
+    expect(container.querySelector("[data-testid='compose']")?.getAttribute("data-word-list")).toBe("off");
+  });
+});

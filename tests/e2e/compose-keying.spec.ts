@@ -19,10 +19,11 @@ test.describe("Compose: keying", () => {
   test("keys HI and shows Hi, with the letters announced", async ({ page }) => {
     await wake(page);
     await keyLetters(page, "H");
-    await expect(page.getByTestId("status")).toHaveText("Letter H");
+    // The letter is announced first, then the new suggestions, in one update (suggestions-and-shorthand 14.5).
+    await expect(page.getByTestId("status")).toHaveText("Letter H. Suggestions: He, Her, His");
     await keyLetters(page, "I");
     await expect(page.getByTestId("message-text")).toHaveText("Hi");
-    await expect(page.getByTestId("status")).toHaveText("Letter I");
+    await expect(page.getByTestId("status")).toHaveText("Letter I. Suggestions: His, Him, Himself");
     await expect(page.getByTestId("tape-letter").last()).toHaveText("I");
   });
 

@@ -39,12 +39,20 @@ import type {
 import type { Clock, Scheduler, SwitchEvent, SwitchHub, SwitchSource } from "../../input";
 import type { ComposeSettings, ComposeSettingsStore } from "../../state";
 import type { SoundService, Speaker } from "../../speech";
-import { buildMenuItems } from "./menu-registry";
+import { buildMenuItems, suggestionMenuItems } from "./menu-registry";
 import type { ComposeControllerActions, MenuItem } from "./menu-registry";
+import { suggestionAnnouncement } from "./suggestion-announce";
+import type { SuggestionService, WordListStatus } from "./suggestion-service";
+import { suggestionViews } from "./suggestion-view";
+import type { SuggestionView } from "./suggestion-view";
+
+export type { SuggestionView } from "./suggestion-view";
 
 export interface MenuItemView {
   readonly id: string;
   readonly label: string;
+  /** Accessible name when it differs from the visible label. */
+  readonly spokenLabel?: string;
   readonly commandHint?: CommandCode;
 }
 
@@ -80,6 +88,12 @@ export interface ComposeSnapshot {
   /** Stays true until the next press. */
   readonly nothingToSay: boolean;
   readonly settings: ComposeSettings;
+  /** The current suggestions, labelled with what one accept would add. */
+  readonly suggestions: readonly SuggestionView[];
+  /** "off" when no suggestion service is wired. */
+  readonly wordListStatus: WordListStatus | "off";
+  /** "learned-cleared" until the next press (Requirement 7.5). */
+  readonly notice: "learned-cleared" | null;
 }
 
 export type ComposeHub = Pick<
@@ -101,6 +115,8 @@ export interface ComposeControllerDeps {
   sound: SoundService;
   settings: ComposeSettingsStore;
   menuRegistry: readonly MenuItem[];
+  /** Optional: absent means no suggestions, exactly as before this feature. */
+  suggestions?: SuggestionService;
 }
 
 export interface ComposeController {
@@ -135,7 +151,10 @@ const COMMAND_ANNOUNCEMENT: Readonly<Record<CommandCode, string>> = {
 
 export function createComposeController(deps: ComposeControllerDeps): ComposeController {
   const { hub, clock, wallClock, scheduler, speaker, sound, settings } = deps;
-  const items = buildMenuItems(deps.menuRegistry);
+  const suggestions = deps.suggestions;
+  const baseItems = buildMenuItems(deps.menuRegistry);
+  // Frozen when the menu opens, so suggestion items cannot change under the operator.
+  let items = baseItems;
 
   let composer = initialComposerState();
   let keyerOptions = keyerOptionsFor(settings.getSettings().keyingMode);
@@ -148,6 +167,12 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   let confirming: MenuItem | null = null;
   let savedIndex = 0;
   let nothingToSay = false;
+  let notice: ComposeSnapshot["notice"] = null;
+  /** Spoken labels of the suggestion list last announced (or last seen at a trigger). */
+  let suggestionKey = "";
+  /** Replaces the usual "<item>. Menu closed." after a menu choice, when set by the action. */
+  let choiceAnnouncement: string | null = null;
+  let viewMemo: { message: string; list: readonly unknown[]; views: readonly SuggestionView[] } | null = null;
   let announcement: Announcement = { id: 0, text: "" };
   let now = clock.now();
   let frameCancel: (() => void) | null = null;
@@ -176,6 +201,33 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     announcement = { id: announcement.id + 1, text };
   }
 
+  /** The current suggestions for the composer's message. The service memoises the engine call. */
+  function currentSuggestions(): readonly SuggestionView[] {
+    if (!suggestions) return [];
+    const message = composer.message;
+    const list = suggestions.compute(message);
+    if (viewMemo && viewMemo.message === message && viewMemo.list === list) return viewMemo.views;
+    const views = suggestionViews(message, list);
+    viewMemo = { message, list, views };
+    return views;
+  }
+
+  /**
+   * After a batch that changed the message, announce the new suggestions once. The text joins
+   * this batch's announcement (the letter first) in one live-region update.
+   */
+  function announceSuggestions(announcementIdBefore: number): void {
+    if (!suggestions) return;
+    const result = suggestionAnnouncement(suggestionKey, currentSuggestions());
+    suggestionKey = result.key;
+    if (result.text === null) return;
+    if (announcement.id !== announcementIdBefore && announcement.text !== "") {
+      announcement = { id: announcement.id, text: `${announcement.text.replace(/\.$/, "")}. ${result.text}` };
+    } else {
+      announce(result.text);
+    }
+  }
+
   function menuView(): MenuView {
     if (!menuOpen) return { open: false, title: "Menu", items: [], index: 0, confirming: false };
     if (confirming) {
@@ -194,11 +246,12 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     return {
       open: true,
       title: "Menu",
-      items: items.map((item) =>
-        item.commandHint === undefined
-          ? { id: item.id, label: item.label }
-          : { id: item.id, label: item.label, commandHint: item.commandHint },
-      ),
+      items: items.map((item) => {
+        const view: { -readonly [K in keyof MenuItemView]: MenuItemView[K] } = { id: item.id, label: item.label };
+        if (item.spokenLabel !== undefined) view.spokenLabel = item.spokenLabel;
+        if (item.commandHint !== undefined) view.commandHint = item.commandHint;
+        return view;
+      }),
       index: scan.index,
       confirming: false,
     };
@@ -220,6 +273,9 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       announcement,
       nothingToSay,
       settings: settings.getSettings(),
+      suggestions: currentSuggestions(),
+      wordListStatus: suggestions ? suggestions.status() : "off",
+      notice,
     };
   }
 
@@ -236,6 +292,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
         case "spoken":
           speaker.speak(event.text);
           announce(`Spoken: ${event.text}`);
+          suggestions?.learn(event.text);
           break;
         case "nothing-to-say":
           nothingToSay = true;
@@ -260,6 +317,21 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     },
     closeMenu() {
       closeMenu();
+    },
+    acceptSuggestion(suggestion) {
+      const text = suggestion.text.toLowerCase();
+      const current = suggestions?.compute(composer.message) ?? [];
+      const stillFits = current.some((s) => s.kind === suggestion.kind && s.text.toLowerCase() === text);
+      if (!stillFits) {
+        choiceAnnouncement = "That suggestion no longer fits. Menu closed.";
+        return;
+      }
+      applyToComposer({ type: "accept-suggestion", text: suggestion.text, timestamp: clock.now() });
+    },
+    clearLearnedWords() {
+      suggestions?.clearLearned();
+      notice = "learned-cleared";
+      choiceAnnouncement = "Learned words cleared. Menu closed.";
     },
   };
 
@@ -301,19 +373,29 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     const result = keyerReduce(keyer, event, state.config, state.adaptive);
     keyer = result.state;
     state.adaptive = result.adaptive;
+    const messageBefore = composer.message;
+    const announcementBefore = announcement.id;
+    // Sound cues play inside handleOutputs, before any suggestion is computed (Requirement 11.4).
     handleOutputs(result.outputs);
+    if (!menuOpen && composer.message !== messageBefore) announceSuggestions(announcementBefore);
   }
 
   // ── menu ────────────────────────────────────────────────────────────────
+
+  function spokenLabelOf(item: MenuItem | undefined): string {
+    return item ? (item.spokenLabel ?? item.label) : "";
+  }
 
   function openMenu(): void {
     // The keyer has already committed anything that was pending; start the menu clean.
     resetKeyer();
     menuOpen = true;
     confirming = null;
+    // Suggestion items (orders 1 to 3) come before Space, so index 0 is the top suggestion.
+    items = suggestions ? buildMenuItems([...deps.menuRegistry, ...suggestionMenuItems(currentSuggestions())]) : baseItems;
     scan = { listLength: items.length, index: 0 };
     sound.playMenuOpened();
-    announce(`Menu open. ${items[0]?.label ?? ""}`);
+    announce(`Menu open. ${spokenLabelOf(items[0])}`);
   }
 
   function closeMenu(): void {
@@ -327,13 +409,14 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   function leaveConfirmation(): void {
     confirming = null;
     scan = { listLength: items.length, index: savedIndex };
-    announce(`Menu. ${items[savedIndex]?.label ?? ""}`);
+    announce(`Menu. ${spokenLabelOf(items[savedIndex])}`);
   }
 
   function menuNext(): void {
     scan = scanReduce(scan, { type: "next" }).state;
     const list = menuView().items;
-    announce(list[scan.index]?.label ?? "");
+    const item = list[scan.index];
+    announce(item ? (item.spokenLabel ?? item.label) : "");
   }
 
   function menuChoose(): void {
@@ -365,8 +448,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   function finishChoice(item: MenuItem): void {
     sound.playItemChosen();
     closeMenu();
+    const override = choiceAnnouncement;
+    choiceAnnouncement = null;
+    if (override !== null) announce(override);
     // Keep a spoken or "nothing to say" announcement; otherwise say what was done.
-    if (item.id !== "speak") announce(`${item.label}. Menu closed.`);
+    else if (item.id !== "speak") announce(`${spokenLabelOf(item)}. Menu closed.`);
   }
 
   function menuBack(): void {
@@ -389,8 +475,14 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     // In two-switch mode the dot switch is always "tap" and the dash switch always "hold".
     const gesture =
       keyerOptions && p.switchId !== "primary" ? (p.switchId === "dot" ? "dot" : "dash") : result;
-    if (gesture === "dot") menuNext();
-    else menuChoose();
+    if (gesture === "dot") {
+      menuNext();
+      return;
+    }
+    const messageBefore = composer.message;
+    const announcementBefore = announcement.id;
+    menuChoose();
+    if (!menuOpen && composer.message !== messageBefore) announceSuggestions(announcementBefore);
   }
 
   // ── switch events ───────────────────────────────────────────────────────
@@ -402,6 +494,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       if (press) return;
       sound.ensureRunning();
       nothingToSay = false;
+      notice = null;
       press = {
         source: event.source,
         mode: menuOpen ? "menu" : "keyer",
@@ -492,8 +585,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
         }),
         speaker.subscribeVoices(emit),
       ];
+      if (suggestions) unsubscribers.push(suggestions.subscribe(emit));
       hub.start();
       emit();
+      // After the first render: start the lazy word-list load (Requirement 10.1).
+      suggestions?.load();
     },
     stop() {
       if (!started) return;

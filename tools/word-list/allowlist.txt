@@ -1,0 +1,10 @@
+# Words removed from the LDNOOBW blocklist so they stay suggestible.
+# Care and body words an operator may need to say. Written for this repository (MIT).
+# A product decision: review with the maintainer before changing.
+butt
+escort
+nipple
+nipples
+penis
+suck
+sucks

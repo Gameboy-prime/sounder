@@ -6,10 +6,13 @@
 import { createBrowserEnvironment, createSwitchHub } from "../input";
 import type { Clock, Scheduler, SwitchHub } from "../input";
 import type { WallClock } from "../ui/compose/compose-controller";
+import { createSuggestionService } from "../ui/compose/suggestion-service";
+import type { SuggestionService } from "../ui/compose/suggestion-service";
+import { BLOCKLIST, BUILT_IN_SHORTHAND, loadWordListText } from "../data";
 import { createBrowserAudioContext, createSoundService, createSpeaker } from "../speech";
 import type { SoundService, Speaker, SpeechSynthesisLike } from "../speech";
-import { createComposeSettingsStore } from "../state";
-import type { ComposeSettingsStore } from "../state";
+import { createComposeSettingsStore, createVocabularyStore } from "../state";
+import type { ComposeSettingsStore, VocabularyStore } from "../state";
 
 export interface AppServices {
   readonly hub: SwitchHub;
@@ -19,6 +22,8 @@ export interface AppServices {
   readonly speaker: Speaker;
   readonly sound: SoundService;
   readonly settings: ComposeSettingsStore;
+  readonly vocabulary: VocabularyStore;
+  readonly suggestions: SuggestionService;
 }
 
 let services: AppServices | null = null;
@@ -28,6 +33,8 @@ export function getServices(): AppServices {
   const env = createBrowserEnvironment();
   const synth: SpeechSynthesisLike | null =
     typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+  // Learned words stay on this device. The store falls back to memory if storage is unavailable.
+  const vocabulary = createVocabularyStore();
   const created: AppServices = {
     hub: createSwitchHub(env),
     clock: env.clock,
@@ -36,6 +43,14 @@ export function getServices(): AppServices {
     speaker: createSpeaker(synth),
     sound: createSoundService(createBrowserAudioContext),
     settings: createComposeSettingsStore(),
+    vocabulary,
+    suggestions: createSuggestionService({
+      vocabulary,
+      builtInShorthand: BUILT_IN_SHORTHAND,
+      blocklist: BLOCKLIST,
+      loadWordList: loadWordListText,
+      scheduler: env.scheduler,
+    }),
   };
   services = created;
   return created;

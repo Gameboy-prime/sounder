@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ComposeScreen } from "../ui/compose/ComposeScreen";
-import { coreMenuItems } from "../ui/compose/menu-registry";
+import { coreMenuItems, vocabularyMenuItems } from "../ui/compose/menu-registry";
 import type { ComposeControllerDeps } from "../ui/compose/compose-controller";
 import { WelcomeScreen } from "../ui/shared/WelcomeScreen";
 import { getServices } from "./services";
@@ -43,7 +43,8 @@ export function App() {
       speaker: services.speaker,
       sound: services.sound,
       settings: services.settings,
-      menuRegistry: coreMenuItems,
+      menuRegistry: [...coreMenuItems, ...vocabularyMenuItems],
+      suggestions: services.suggestions,
     }),
     [services],
   );

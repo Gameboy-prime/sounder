@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { hold, keyLetters, longHold, openApp, tap, wait, wake } from "./helpers/switch";
+import { hold, keyLetters, longHold, openApp, scanTo, tap, wait, wake } from "./helpers/switch";
 
 const highlighted = (page: import("@playwright/test").Page) =>
   page.locator('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label');
 
+// The App's menu now ends with "Clear learned words" before "Close" (suggestions-and-shorthand
+// Requirement 7.1), and suggestions come first whenever the message ends in a token
+// (Requirement 13.1). These tests follow that contract with the same switch-only flows.
 test.describe("Compose: action menu with the switch alone", () => {
   test.beforeEach(async ({ page }) => {
     await installFakeSpeech(page);
@@ -20,10 +23,11 @@ test.describe("Compose: action menu with the switch alone", () => {
       "Delete",
       "Speak",
       "Clear message",
+      "Clear learned words",
       "Close",
     ]);
     await expect(highlighted(page)).toHaveText("Space");
-    for (const expected of ["Delete", "Speak", "Clear message", "Close", "Space"]) {
+    for (const expected of ["Delete", "Speak", "Clear message", "Clear learned words", "Close", "Space"]) {
       await tap(page);
       await expect(highlighted(page)).toHaveText(expected);
     }
@@ -33,7 +37,7 @@ test.describe("Compose: action menu with the switch alone", () => {
 
   test("the Close item closes it", async ({ page }) => {
     await longHold(page);
-    for (let i = 0; i < 4; i++) await tap(page);
+    for (let i = 0; i < 5; i++) await tap(page);
     await expect(highlighted(page)).toHaveText("Close");
     await hold(page);
     await expect(page.getByTestId("action-menu")).toHaveCount(0);
@@ -48,7 +52,7 @@ test.describe("Compose: action menu with the switch alone", () => {
   test("Clear message asks first: Cancel keeps the message, Clear removes it", async ({ page }) => {
     await keyLetters(page, "A");
     await longHold(page);
-    for (let i = 0; i < 3; i++) await tap(page);
+    await scanTo(page, "Clear message");
     await hold(page);
     await expect(page.locator('[data-testid="menu-item"] .action-menu__label')).toHaveText(["Cancel", "Clear message"]);
     await expect(highlighted(page)).toHaveText("Cancel");
@@ -59,7 +63,7 @@ test.describe("Compose: action menu with the switch alone", () => {
     await expect(page.getByTestId("message-text")).toHaveText("A");
 
     await longHold(page);
-    for (let i = 0; i < 3; i++) await tap(page);
+    await scanTo(page, "Clear message");
     await hold(page);
     await tap(page); // Clear message
     await hold(page);
@@ -70,7 +74,10 @@ test.describe("Compose: action menu with the switch alone", () => {
   test("the Space item adds a space", async ({ page }) => {
     await keyLetters(page, "A");
     await longHold(page);
-    await hold(page); // Space is first
+    // With a token in the message, the first item is now its top suggestion, not Space.
+    await expect(page.locator('[data-testid="menu-item"]').first()).toHaveAttribute("id", "menu-item-suggestion-0");
+    await scanTo(page, "Space");
+    await hold(page);
     await keyLetters(page, "B");
     await expect(page.getByTestId("message-text")).toHaveText("A b");
   });

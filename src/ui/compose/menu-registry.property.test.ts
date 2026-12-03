@@ -1,7 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildMenuItems } from "./menu-registry";
+import { scanReduce } from "../../engine";
+import { buildMenuItems, coreMenuItems, suggestionMenuItems, vocabularyMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
+import type { SuggestionView } from "./suggestion-view";
 
 const itemsArb = fc
   .array(fc.integer({ min: 0, max: 5 }), { maxLength: 20 })
@@ -39,6 +41,40 @@ describe("buildMenuItems", () => {
         const built = buildMenuItems([...items, extra]);
         for (const item of built.slice(0, position)) expect(item.order).toBeLessThanOrEqual(order);
         for (const item of built.slice(position + 1)) expect(item.order).toBeGreaterThanOrEqual(order);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
+describe("suggestion menu items", () => {
+  const viewArb = fc
+    .tuple(fc.constantFrom("water", "want", "thank you", "was"), fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"))
+    .map(([text, kind]) => ({ text, kind }));
+  const listArb = fc.uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 }).map((list): SuggestionView[] =>
+    list.map((s, i) => ({ id: `suggestion-${i}`, kind: s.kind, text: s.text, display: s.text, label: s.text, spokenLabel: s.text })),
+  );
+
+  // Feature: suggestions-and-shorthand, Property 21: Suggestion menu items come first, in rank order
+  it("come first, in rank order, before the App registry", () => {
+    fc.assert(
+      fc.property(listArb, fc.nat({ max: 40 }), (list, taps) => {
+        const built = buildMenuItems([...coreMenuItems, ...vocabularyMenuItems, ...suggestionMenuItems(list)]);
+        expect(built.map((i) => i.label)).toEqual([
+          ...list.map((s) => s.label),
+          "Space",
+          "Delete",
+          "Speak",
+          "Clear message",
+          "Clear learned words",
+          "Close",
+        ]);
+        expect(built[0]?.label).toBe(list[0]?.label ?? "Space");
+        let scan = { listLength: built.length, index: 0 };
+        for (let i = 0; i < built.length; i++) scan = scanReduce(scan, { type: "next" }).state;
+        expect(scan.index).toBe(0);
+        for (let i = 0; i < taps; i++) scan = scanReduce(scan, { type: "next" }).state;
+        expect(scan.index).toBe(taps % built.length);
       }),
       { numRuns: 300 },
     );

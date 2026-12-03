@@ -118,3 +118,71 @@ describe("ActionMenu", () => {
     expect(container.querySelector(".action-menu__help")?.textContent).toContain("Long hold: close");
   });
 });
+
+describe("ActionMenu with suggestions", () => {
+  const S_DOT = 240;
+  const S_DASH = 720;
+  const PAUSE = 1010;
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function readyRig(): Promise<Rig> {
+    const rig = createRig({ suggestions: true });
+    await flush();
+    for (let i = 0; i < 10; i++) rig.scheduler.runFrame();
+    return rig;
+  }
+  function letter(rig: Rig, pattern: string) {
+    for (const ch of pattern) {
+      rig.press(ch === "." ? S_DOT : S_DASH);
+      rig.settle(240);
+    }
+    rig.settle(PAUSE);
+  }
+
+  it("lists suggestion items first and highlights the first one on open", async () => {
+    const rig = await readyRig();
+    act(() => letter(rig, ".--")); // W
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    expect(labels(container)).toEqual(["Water", "Want", "Was", "Space", "Delete", "Speak", "Clear message", "Clear learned words", "Close"]);
+    expect(highlighted(container)).toEqual(["Water"]);
+    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(true);
+  });
+
+  it("highlights Space on open when there are no suggestions, with no dense layout", async () => {
+    const rig = await readyRig();
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    expect(labels(container)[0]).toBe("Space");
+    expect(highlighted(container)).toEqual(["Space"]);
+    expect(container.querySelector(".action-menu")?.classList.contains("action-menu--dense")).toBe(false);
+  });
+
+  it("names a shorthand item as shorthand for assistive technology", async () => {
+    const rig = await readyRig();
+    act(() => {
+      letter(rig, ".--");
+      letter(rig, "-");
+      letter(rig, ".-.");
+    });
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    const first = container.querySelector('[data-testid="menu-item"]');
+    expect(first?.querySelector(".action-menu__label")?.textContent).toBe("wtr \u2192 Water");
+    expect(first?.getAttribute("aria-label")).toBe("wtr, shorthand for Water");
+    // Items without a spoken label keep their visible label as their name.
+    expect(container.querySelectorAll('[data-testid="menu-item"]')[1]?.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("asks before clearing learned words, with Cancel highlighted first", async () => {
+    const rig = await readyRig();
+    act(() => rig.press(LONG));
+    for (let i = 0; i < 4; i++) act(() => rig.press(DOT));
+    expect(rig.controller.getSnapshot().menu.items[rig.controller.getSnapshot().menu.index]?.label).toBe("Clear learned words");
+    act(() => rig.press(DASH));
+    const { container } = renderMenu(rig);
+    expect(labels(container)).toEqual(["Cancel", "Clear learned words"]);
+    expect(highlighted(container)).toEqual(["Cancel"]);
+    expect(container.querySelector(".action-menu__title")?.textContent).toBe("Clear learned words?");
+  });
+});

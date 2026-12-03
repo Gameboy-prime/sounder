@@ -23,10 +23,13 @@ interface ActionMenuProps {
  */
 export function ActionMenu({ menu }: ActionMenuProps) {
   if (!menu.open) return null;
+  // A long list uses a denser layout on short phones, chosen by count alone so no item is
+  // special-cased.
+  const dense = menu.items.length > 6;
   return (
     <>
       <div className="action-menu-scrim" aria-hidden="true" data-testid="action-menu-scrim" />
-      <div className="action-menu" data-testid="action-menu">
+      <div className={`action-menu${dense ? " action-menu--dense" : ""}`} data-testid="action-menu">
       <h2 className="action-menu__title" id="action-menu-title">
         {menu.title}
       </h2>
@@ -40,6 +43,7 @@ export function ActionMenu({ menu }: ActionMenuProps) {
               id={`menu-item-${item.id}`}
               role="option"
               aria-selected={highlighted}
+              aria-label={item.spokenLabel}
               className={`action-menu__item${highlighted ? " is-highlighted" : ""}`}
               data-testid="menu-item"
               data-highlighted={highlighted ? "true" : "false"}

@@ -20,7 +20,12 @@ describe("core menu items", () => {
   });
 
   it("send the right command to the controller", () => {
-    const actions: ComposeControllerActions = { applyCommand: vi.fn(), closeMenu: vi.fn() };
+    const actions: ComposeControllerActions = {
+      applyCommand: vi.fn(),
+      closeMenu: vi.fn(),
+      acceptSuggestion: vi.fn(),
+      clearLearnedWords: vi.fn(),
+    };
     for (const item of coreMenuItems) item.action(actions);
     expect(actions.applyCommand).toHaveBeenCalledWith("cmd:space");
     expect(actions.applyCommand).toHaveBeenCalledWith("cmd:delete-char");

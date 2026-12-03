@@ -3,8 +3,8 @@
  *
  * Message composition logic. No React imports. The UI subscribes to state from here.
  *
- * Implemented: composer (message, conversation log, tape history).
- * Later specs: suggestions, shorthand.
+ * Implemented: composer (message, conversation log, tape history), suggestions and
+ * shorthand (pure logic in ./suggest, re-exported below).
  *
  * Composer invariants (from morse-engine.md):
  *   - Delete after adding a character returns the message to what it was.
@@ -14,6 +14,7 @@
  */
 
 export type {
+  AcceptSuggestion,
   ComposerAction,
   ComposerEvent,
   ComposerInput,
@@ -23,4 +24,5 @@ export type {
   MenuCommand,
   TapeEntry,
 } from "./types";
-export { composerReduce, initialComposerState, sentenceCase } from "./composer";
+export { acceptText, composerReduce, initialComposerState, sentenceCase } from "./composer";
+export * from "./suggest";

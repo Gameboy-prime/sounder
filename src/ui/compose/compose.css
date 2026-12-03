@@ -222,26 +222,35 @@
 }
 .suggestions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   min-height: 40px;
+  /* One fixed row: pills that do not fit are hidden, so nothing below ever moves. */
+  height: 40px;
+  overflow: hidden;
 }
 .suggestions__pill {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 33%;
+  flex: 0 0 auto;
   min-height: 40px;
   padding: 0 var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.3em;
   border: 1px solid var(--color-rule);
   border-radius: 999px;
   background-color: var(--color-ink-raised);
   color: var(--color-paper);
-  font-size: 1rem;
+  font-size: 1.375rem;
+  line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.suggestions__pill[hidden] {
+  display: none;
+}
+.suggestions__trigger,
+.suggestions__arrow {
+  color: var(--color-muted);
 }
 
 /* ── Tree ───────────────────────────────────────────────── */
@@ -799,12 +808,13 @@
 /* ── Short phones: tighter, so the key keeps a third of the screen ─ */
 
 @media (max-width: 1023px) and (max-height: 720px) {
+  /* 2 px gaps pay for the suggestion row, which keeps its 40 px even while empty. */
   .compose__page {
-    gap: var(--space-hair);
+    gap: 2px;
     padding-bottom: var(--space-1);
   }
   .compose__controls {
-    gap: var(--space-hair);
+    gap: 2px;
   }
   .header {
     height: 40px;
@@ -842,7 +852,7 @@
     line-height: 22px;
   }
   .suggestions {
-    min-height: 0;
+    min-height: 40px;
   }
   .brass-key {
     gap: var(--space-1);
@@ -850,6 +860,32 @@
   .action-menu__item {
     min-height: 40px;
     font-size: 1.25rem;
+  }
+  /* More than six items (three suggestions plus the commands): fit them all above the key. */
+  .action-menu--dense {
+    padding: var(--space-1);
+    gap: 2px;
+  }
+  .action-menu--dense .action-menu__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .action-menu--dense .action-menu__list {
+    gap: 2px;
+  }
+  .action-menu--dense .action-menu__item {
+    min-height: 0;
+    padding: 0 12px;
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+  .action-menu--dense .action-menu__pointer {
+    font-size: 1rem;
   }
 }
 
