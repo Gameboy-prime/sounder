@@ -5,7 +5,8 @@
  * localStorage. Shape changes require a migration.
  *
  * Implemented: compose settings (sound mode, voice, text size, keying mode), vocabulary
- * (learned words, word pairs, operator shorthand), quick phrases (Phrase_Ops and the Phrases_Store).
+ * (learned words, word pairs, operator shorthand), quick phrases (Phrase_Ops and the Phrases_Store),
+ * and the "Ready offline" seen flag.
  * Later specs: the rest of Settings.
  */
 
@@ -56,3 +57,5 @@ export {
 export type { AddRejection, AddResult, PhraseList, PhrasesData } from "./phrases";
 export { createPhrasesStore } from "./phrases-store";
 export type { PhrasesPersistence, PhrasesStore } from "./phrases-store";
+export { OFFLINE_READY_SEEN_KEY, createOfflineNoteStore } from "./offline-note-store";
+export type { OfflineNoteStore } from "./offline-note-store";

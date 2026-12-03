@@ -121,6 +121,11 @@ export interface ComposeControllerDeps {
   session: Session;
   /** Optional: absent means no suggestions, exactly as before this feature. */
   suggestions?: SuggestionService;
+  /**
+   * Optional: extra items read each time the menu opens, for items that come and go (the
+   * Update_Item). Absent or empty means the menu is exactly the registry plus suggestions.
+   */
+  dynamicMenuItems?: () => readonly MenuItem[];
 }
 
 export interface ComposeController {
@@ -416,7 +421,13 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     menuOpen = true;
     confirming = null;
     // Suggestion items (orders 1 to 3) come before Space, so index 0 is the top suggestion.
-    items = suggestions ? buildMenuItems([...deps.menuRegistry, ...suggestionMenuItems(currentSuggestions())]) : baseItems;
+    // Dynamic items (the Update_Item) are read here, once per open, so the list stays frozen
+    // while the menu is open (offline-and-deploy D12).
+    const dynamic = deps.dynamicMenuItems?.() ?? [];
+    items =
+      suggestions || dynamic.length > 0
+        ? buildMenuItems([...deps.menuRegistry, ...dynamic, ...suggestionMenuItems(currentSuggestions())])
+        : baseItems;
     scan = { listLength: items.length, index: 0 };
     sound.playMenuOpened();
     announce(`Menu open. ${spokenLabelOf(items[0])}`);

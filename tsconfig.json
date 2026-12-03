@@ -30,6 +30,6 @@
       "@app/*": ["src/app/*"]
     }
   },
-  "include": ["src", "tests", "tools/hooks"],
+  "include": ["src", "tests", "tools"],
   "exclude": ["node_modules", "dist"]
 }

@@ -19,8 +19,11 @@ import { createSession } from "../compose";
 import type { Session } from "../compose";
 import { createBrowserAudioContext, createSoundService, createSpeaker } from "../speech";
 import type { SoundService, Speaker, SpeechSynthesisLike } from "../speech";
-import { createComposeSettingsStore, createPhrasesStore, createVocabularyStore } from "../state";
+import { createComposeSettingsStore, createOfflineNoteStore, createPhrasesStore, createVocabularyStore } from "../state";
 import type { ComposeSettingsStore, PhrasesStore, VocabularyStore } from "../state";
+import { safeSessionStorage, saveCarryOver, takeCarryOver } from "./carry-over";
+import { createPwaStatus } from "./pwa-status";
+import type { PwaAdapter, PwaStatus } from "./pwa-status";
 
 export interface AppServices {
   /** The real Switch_Hub. Only the Alarm_Controller subscribes to it. */
@@ -41,10 +44,17 @@ export interface AppServices {
   readonly alarm: AlarmController;
   /** The browser environment, for the window and document targets. */
   readonly env: BrowserEnvironment;
+  /** The Ready_Note, the Update_Item and the service worker behind a PwaAdapter. */
+  readonly pwa: PwaStatus;
+}
+
+export interface ServicesOptions {
+  /** The service worker adapter. Absent in tests and wherever no worker is registered. */
+  readonly pwa?: PwaAdapter;
 }
 
 /** Builds a new set of services. The App uses one set per page through `getServices()`. */
-export function createServices(): AppServices {
+export function createServices(options?: ServicesOptions): AppServices {
   const env = createBrowserEnvironment();
   const synth: SpeechSynthesisLike | null =
     typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
@@ -53,7 +63,8 @@ export function createServices(): AppServices {
   const hub = createSwitchHub(env);
   const speaker = createSpeaker(synth);
   const sound = createSoundService(createBrowserAudioContext);
-  const session = createSession();
+  // The Message and log carried over from the reload that applied an update, if any (D6).
+  const session = createSession(takeCarryOver(safeSessionStorage()));
   const alarm = createAlarmController({
     hub,
     windowTarget: env.windowTarget,
@@ -63,6 +74,13 @@ export function createServices(): AppServices {
     sound,
     speaker,
     session,
+  });
+  const pwa = createPwaStatus({
+    adapter: options?.pwa ?? null,
+    hub: alarm.screenHub,
+    seen: createOfflineNoteStore(),
+    isAlarmActive: () => alarm.getSnapshot().active,
+    saveCarryOver: () => saveCarryOver(safeSessionStorage(), session.getComposer()),
   });
   return {
     hub,
@@ -83,14 +101,15 @@ export function createServices(): AppServices {
     session,
     phrases: createPhrasesStore(),
     alarm,
+    pwa,
     env,
   };
 }
 
 let services: AppServices | null = null;
 
-/** The one set of services for this page, built on first use. */
-export function getServices(): AppServices {
-  services ??= createServices();
+/** The one set of services for this page, built on first use with the given options. */
+export function getServices(options?: ServicesOptions): AppServices {
+  services ??= createServices(options);
   return services;
 }

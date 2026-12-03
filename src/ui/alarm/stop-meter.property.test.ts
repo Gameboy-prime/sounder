@@ -19,20 +19,39 @@ describe("Stop_Meter", () => {
         const sorted = [...samples, ...grid].sort((a, b) => a - b);
         const readings = sorted.map((elapsed) => stopMeterReading(elapsed, longHoldMs, true));
         const allowed = Array.from({ length: steps + 1 }, (_, k) => k / steps);
-        for (let i = 0; i < readings.length; i++) {
-          const r = readings[i]!;
+        // Plain checks first, then one expect on the first failing reading, so the property is
+        // the same but costs a few hundred expect calls per run instead of tens of thousands
+        // (it ran close to Vitest's 5 s timeout on a busy machine; offline-and-deploy task 14).
+        const bad = readings.findIndex(
+          (r, i) =>
+            !allowed.includes(r.fraction) ||
+            r.step === null ||
+            r.fraction !== (r.step ?? 0) / steps ||
+            (i > 0 && r.fraction < readings[i - 1]!.fraction),
+        );
+        if (bad >= 0) {
+          const r = readings[bad]!;
           expect(allowed).toContain(r.fraction);
           expect(r.step).not.toBeNull();
           expect(r.fraction).toBe((r.step ?? 0) / steps);
-          if (i > 0) expect(r.fraction).toBeGreaterThanOrEqual(readings[i - 1]!.fraction);
+          expect(r.fraction).toBeGreaterThanOrEqual(readings[bad - 1]!.fraction);
         }
         // Within any 1,000 ms window of elapsed time the samples show at most four distinct
-        // values, that is at most three changes.
-        for (let i = 0; i < sorted.length; i++) {
-          const values = new Set<number>();
-          for (let j = i; j < sorted.length && sorted[j]! - sorted[i]! <= 1_000; j++) values.add(readings[j]!.fraction);
-          expect(values.size - 1).toBeLessThanOrEqual(3);
+        // values, that is at most three changes. The readings are non-decreasing (checked
+        // above), so the distinct values in a window are one more than the changes inside it,
+        // counted with a prefix sum.
+        const changesUpTo = [0];
+        for (let k = 1; k < readings.length; k++) {
+          changesUpTo.push(changesUpTo[k - 1]! + (readings[k]!.fraction !== readings[k - 1]!.fraction ? 1 : 0));
         }
+        let end = 0;
+        let worst = 0;
+        for (let i = 0; i < sorted.length; i++) {
+          if (end < i) end = i;
+          while (end + 1 < sorted.length && sorted[end + 1]! - sorted[i]! <= 1_000) end++;
+          worst = Math.max(worst, changesUpTo[end]! - changesUpTo[i]!);
+        }
+        expect(worst).toBeLessThanOrEqual(3);
         // The value as a function of elapsed time: its own boundaries are at least 340 ms apart.
         const boundaries = Array.from({ length: steps }, (_, k) => ((k + 1) * longHoldMs) / steps);
         for (let k = 0; k < boundaries.length; k++) {

@@ -14,7 +14,8 @@ import AxeBuilder from "@axe-core/playwright";
 
 test.describe("Welcome screen", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    // "./" resolves against the base URL (/sounder/); "/" would load the server root.
+    await page.goto("./");
   });
 
   test("shows the product name", async ({ page }) => {

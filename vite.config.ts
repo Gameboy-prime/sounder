@@ -2,8 +2,12 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { BASE_PATH, THEME, manifestIcons } from "./tools/pwa-constants.mjs";
 
 export default defineConfig({
+  // GitHub Pages serves the app at https://gameboy-prime.github.io/sounder/. The dev server and
+  // the preview serve the same path, so every URL is tested as it is deployed.
+  base: BASE_PATH,
   build: {
     // Read by tools/check-bundle-budget.mjs to measure the initial JavaScript.
     manifest: true,
@@ -12,31 +16,31 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: "autoUpdate",
+      // An update waits for the operator: the "Update ready" menu item applies it. Nothing
+      // reloads the page under the operator (offline-and-deploy Requirement 6.1).
+      registerType: "prompt",
+      // Registration is done by src/app/pwa-register.ts through virtual:pwa-register.
+      injectRegister: null,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // The first install controls the open page, so it works offline without a reload.
+        // skipWaiting stays false: a waiting update is activated only by the operator.
+        clientsClaim: true,
       },
       manifest: {
+        id: BASE_PATH,
         name: "Sounder",
         short_name: "Sounder",
         description:
           "A single-switch Morse communicator that speaks for people who cannot speak or type.",
-        theme_color: "#12100E",
-        background_color: "#12100E",
+        lang: "en",
+        start_url: BASE_PATH,
+        scope: BASE_PATH,
+        theme_color: THEME,
+        background_color: THEME,
         display: "standalone",
         orientation: "portrait-primary",
-        icons: [
-          {
-            src: "icons/icon-192.png",
-            sizes: "192x192",
-            type: "image/png",
-          },
-          {
-            src: "icons/icon-512.png",
-            sizes: "512x512",
-            type: "image/png",
-          },
-        ],
+        icons: manifestIcons(),
       },
     }),
   ],

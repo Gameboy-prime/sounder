@@ -43,10 +43,20 @@ const MORSE: Readonly<Record<string, string>> = {
  */
 export async function openApp(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });
-  await page.goto("/");
-  // The fake clock keeps running in real time until it is paused, so on a loaded machine
-  // the page can pass any fixed margin between reading the time and pausing. Read the
-  // page's time, pause a little after it, and widen the margin if that is already past.
+  // "./" resolves against the base URL (/sounder/); "/" would load the server root.
+  await page.goto("./");
+  await pauseClock(page);
+}
+
+/**
+ * Pauses the installed fake clock a little after the page's current time.
+ *
+ * The fake clock keeps running in real time until it is paused, so on a loaded machine
+ * the page can pass any fixed margin between reading the time and pausing. Read the
+ * page's time, pause a little after it, and widen the margin if that is already past.
+ * Used by `openApp` and after a reload in the offline test.
+ */
+export async function pauseClock(page: Page): Promise<void> {
   for (let margin = 50; ; margin *= 2) {
     const now = await page.evaluate(() => Date.now());
     try {

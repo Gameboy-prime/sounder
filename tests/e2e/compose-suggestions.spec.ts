@@ -77,6 +77,10 @@ test.describe("Compose: suggestions and shorthand", () => {
   });
 
   test("Clear learned words: Cancel and a long hold keep them, the confirm item clears them", async ({ page }) => {
+    // About 100 presses on the dev server's React development build: 25 s on an idle 8-core
+    // machine before and after offline-and-deploy, so it hit the 30 s default under load.
+    // The timeout is the only thing changed; every step and assertion is the same.
+    test.slow();
     await installFakeSpeech(page);
     await openApp(page);
     await wake(page);

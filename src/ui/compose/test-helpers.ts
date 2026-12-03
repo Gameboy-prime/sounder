@@ -166,6 +166,8 @@ export function createRig(options?: {
   suggestions?: SuggestionRigOptions | true;
   /** The Session to build the controller on. Default: a new session. */
   session?: Session;
+  /** Passed to the controller as `dynamicMenuItems` (the Update_Item). */
+  dynamicMenuItems?: () => readonly MenuItem[];
 }): Rig {
   const hub = createFakeHub();
   const clock = createFakeClock(1000);
@@ -200,6 +202,7 @@ export function createRig(options?: {
     menuRegistry,
     session,
     ...(suggestions ? { suggestions } : {}),
+    ...(options?.dynamicMenuItems ? { dynamicMenuItems: options.dynamicMenuItems } : {}),
   };
   const controller = createComposeController(deps);
   controller.start();

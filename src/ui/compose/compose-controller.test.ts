@@ -3,7 +3,7 @@ import { defaultTimingConfig } from "../../engine";
 import { createComposeController } from "./compose-controller";
 import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
-import { alarmMenuItems, coreMenuItems, phrasesMenuItems, vocabularyMenuItems } from "./menu-registry";
+import { alarmMenuItems, coreMenuItems, phrasesMenuItems, updateMenuItems, vocabularyMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 
 const DOT = 100;
@@ -809,5 +809,105 @@ describe("compose controller: Phrases and Alarm in the menu", () => {
     expect(rig.speaker.spoken).toEqual([]);
     expect(learned).toEqual([]);
     expect(rig.vocabulary?.getView().learned.size).toBe(0);
+  });
+});
+
+describe("compose controller: the Update_Item (offline-and-deploy)", () => {
+  const FULL_REGISTRY = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const labels = (rig: Rig) => rig.controller.getSnapshot().menu.items.map((i) => i.label);
+  const highlightedLabel = (rig: Rig) => labels(rig)[rig.controller.getSnapshot().menu.index];
+  function scanTo(rig: Rig, label: string): void {
+    for (let i = 0; i < 12 && highlightedLabel(rig) !== label; i++) rig.press(DOT);
+    expect(highlightedLabel(rig)).toBe(label);
+  }
+  function updateRig() {
+    let waiting = false;
+    let reads = 0;
+    let applied = 0;
+    const rig = createRig({
+      menuRegistry: FULL_REGISTRY,
+      dynamicMenuItems: () => {
+        reads++;
+        return waiting ? updateMenuItems(() => applied++) : [];
+      },
+    });
+    return {
+      rig,
+      setWaiting: (value: boolean) => (waiting = value),
+      reads: () => reads,
+      applied: () => applied,
+    };
+  }
+
+  it("reads dynamicMenuItems at each menu open and not while the menu is open", () => {
+    const { rig, setWaiting, reads } = updateRig();
+    rig.press(LONG);
+    expect(reads()).toBe(1);
+    expect(labels(rig)).not.toContain("Update ready");
+    setWaiting(true);
+    rig.press(DOT);
+    rig.press(DOT);
+    expect(reads()).toBe(1);
+    expect(labels(rig)).not.toContain("Update ready");
+    expect(rig.controller.getSnapshot().menu.index).toBe(2);
+    rig.press(LONG); // close
+    rig.press(LONG); // open again
+    expect(reads()).toBe(2);
+    expect(labels(rig)).toEqual([
+      "Space",
+      "Delete",
+      "Speak",
+      "Phrases",
+      "Clear message",
+      "Clear learned words",
+      "Alarm",
+      "Update ready",
+      "Close",
+    ]);
+  });
+
+  it("confirms with Cancel first; Cancel and a long hold keep the item and the Message", () => {
+    const { rig, setWaiting, applied } = updateRig();
+    setWaiting(true);
+    letter(rig, "...."); // H
+    letter(rig, ".."); // I
+    rig.press(LONG);
+    scanTo(rig, "Update ready");
+    rig.press(DASH);
+    expect(rig.controller.getSnapshot().menu.confirming).toBe(true);
+    expect(labels(rig)).toEqual(["Cancel", "Update now"]);
+    expect(rig.controller.getSnapshot().menu.index).toBe(0);
+
+    rig.press(DASH); // Cancel
+    expect(rig.controller.getSnapshot().menu.confirming).toBe(false);
+    expect(highlightedLabel(rig)).toBe("Update ready");
+    expect(labels(rig)).toContain("Update ready");
+
+    rig.press(DASH);
+    rig.press(LONG); // a long hold leaves the confirmation
+    expect(rig.controller.getSnapshot().menu.open).toBe(true);
+    expect(rig.controller.getSnapshot().menu.confirming).toBe(false);
+    expect(labels(rig)).toContain("Update ready");
+    expect(rig.controller.getSnapshot().composer.message).toBe("Hi");
+    expect(applied()).toBe(0);
+  });
+
+  it("Update now calls the action once", () => {
+    const { rig, setWaiting, applied } = updateRig();
+    setWaiting(true);
+    rig.press(LONG);
+    scanTo(rig, "Update ready");
+    rig.press(DASH);
+    rig.press(DOT); // to "Update now"
+    expect(highlightedLabel(rig)).toBe("Update now");
+    rig.press(DASH);
+    expect(applied()).toBe(1);
+    expect(rig.controller.getSnapshot().menu.open).toBe(false);
+  });
+
+  it("without dynamicMenuItems the menu is unchanged", () => {
+    const rig = createRig({ menuRegistry: FULL_REGISTRY });
+    rig.press(LONG);
+    expect(labels(rig)).toEqual(["Space", "Delete", "Speak", "Phrases", "Clear message", "Clear learned words", "Alarm", "Close"]);
   });
 });

@@ -7,7 +7,7 @@ import { createRig } from "./test-helpers";
 import type { Rig } from "./test-helpers";
 import { buildMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
-import { coreMenuItems } from "./menu-registry";
+import { alarmMenuItems, coreMenuItems, updateMenuItems } from "./menu-registry";
 
 afterEach(cleanup);
 
@@ -82,6 +82,19 @@ describe("ActionMenu", () => {
     const { container } = renderMenu(rig);
     expect(labels(container)).toEqual(buildMenuItems([...coreMenuItems, phrases]).map((i) => i.label));
     expect(labels(container)[3]).toBe("Phrases");
+  });
+
+  it("renders the Update_Item as a plain text label after Alarm and before Close", () => {
+    const registry = [...coreMenuItems, ...alarmMenuItems];
+    const rig = createRig({ menuRegistry: registry, dynamicMenuItems: () => updateMenuItems(() => {}) });
+    act(() => rig.press(LONG));
+    const { container } = renderMenu(rig);
+    const names = labels(container);
+    expect(names.slice(-3)).toEqual(["Alarm", "Update ready", "Close"]);
+    const item = [...container.querySelectorAll('[data-testid="menu-item"]')].find((node) =>
+      node.textContent?.includes("Update ready"),
+    );
+    expect(item?.querySelector("svg, img")).toBeNull();
   });
 
   it("dims the screen behind with a scrim that has no role, no handler and is hidden from assistive technology", () => {

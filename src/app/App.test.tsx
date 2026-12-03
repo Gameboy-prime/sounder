@@ -2,11 +2,15 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { Screen } from "./App";
+import { CARRY_OVER_KEY } from "./carry-over";
 import { createServices } from "./services";
+import { fakeAdapter } from "./test-helpers";
+import { OFFLINE_READY_SEEN_KEY } from "../state";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 function key(type: "keydown" | "keyup", code = "Space"): void {
@@ -113,6 +117,13 @@ function virtualTime() {
     tap: () => press(150),
     hold: () => press(800),
     longHold: () => press(2500),
+    /** A press in two halves, so a test can look at the screen while the switch is down. */
+    down: () => act(() => key("keydown")),
+    up: (ms: number) => {
+      offset += ms;
+      act(() => key("keyup"));
+      offset += 200;
+    },
     restore: () => spy.mockRestore(),
   };
 }
@@ -203,5 +214,113 @@ describe("App shell: alarm and navigation", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toContain("Good morning");
     expect(services.session.getComposer().message).toBe("HI");
+  });
+});
+
+describe("App shell: offline and update (offline-and-deploy)", () => {
+  const liveTexts = () => screen.getAllByTestId("live-region").map((region) => region.textContent ?? "");
+  const menuLabels = () =>
+    screen.getAllByTestId("menu-item").map((item) => item.querySelector(".action-menu__label")?.textContent ?? "");
+  const highlighted = () =>
+    document.querySelector('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label')?.textContent ?? "";
+
+  function renderWithPwa(initialScreen: Screen = "compose") {
+    const fake = fakeAdapter();
+    const services = createServices({ pwa: fake.adapter });
+    render(<App services={services} initialScreen={initialScreen} />);
+    return { fake, services };
+  }
+
+  it("offline-ready shows the note and announces it once; the next release hides it; focus and Compose are unchanged", () => {
+    const { fake } = renderWithPwa();
+    expect(fake.calls).toEqual(["start"]);
+    expect(screen.getByTestId("app-screen").getAttribute("data-offline-ready")).toBe("false");
+    const focused = document.activeElement;
+    const composeBefore = screen.getByTestId("compose").innerHTML;
+
+    act(() => fake.offlineReady());
+    expect(screen.getByTestId("ready-note").textContent).toBe("Ready offline");
+    expect(screen.getByTestId("app-screen").getAttribute("data-offline-ready")).toBe("true");
+    expect(liveTexts().filter((text) => text === "Ready offline")).toHaveLength(1);
+    expect(document.activeElement).toBe(focused);
+    expect(screen.getByTestId("compose").innerHTML).toBe(composeBefore);
+    expect(localStorage.getItem(OFFLINE_READY_SEEN_KEY)).toBe("1");
+
+    const time = virtualTime();
+    try {
+      time.down();
+      expect(screen.getByTestId("ready-note")).toBeTruthy();
+      time.up(150);
+    } finally {
+      time.restore();
+    }
+    expect(screen.queryByTestId("ready-note")).toBeNull();
+    // The press was still keyed: a dot is on the tape, so the note did not take the switch.
+    expect(screen.getByTestId("tape").textContent).not.toContain("The tape shows what you key.");
+    expect(liveTexts().filter((text) => text === "Ready offline")).toHaveLength(1);
+  });
+
+  it("shows no note when the seen flag is stored", () => {
+    localStorage.setItem(OFFLINE_READY_SEEN_KEY, "1");
+    const { fake } = renderWithPwa();
+    act(() => fake.offlineReady());
+    expect(screen.queryByTestId("ready-note")).toBeNull();
+    expect(liveTexts()).not.toContain("Ready offline");
+    expect(screen.getByTestId("app-screen").getAttribute("data-offline-ready")).toBe("true");
+  });
+
+  it("need-refresh with the menu open leaves it alone; the next open has Update ready between Alarm and Close", () => {
+    const { fake, services } = renderWithPwa();
+    services.session.setComposer({ message: "HI", log: [{ text: "Good morning", timestamp: 0, spokenAt: 5 }], tape: [] });
+    const time = virtualTime();
+    try {
+      time.longHold();
+      time.tap();
+      const labelsBefore = menuLabels();
+      const highlightBefore = highlighted();
+      expect(highlightBefore).not.toBe("");
+
+      act(() => fake.needRefresh());
+      expect(screen.getByTestId("app-screen").getAttribute("data-screen")).toBe("compose");
+      expect(menuLabels()).toEqual(labelsBefore);
+      expect(highlighted()).toBe(highlightBefore);
+      expect(liveTexts()).toContain("Update ready in the menu");
+
+      time.longHold(); // close
+      time.longHold(); // open again
+      const labels = menuLabels();
+      const at = labels.indexOf("Update ready");
+      expect(at).toBeGreaterThan(0);
+      expect(labels[at - 1]).toBe("Alarm");
+      expect(labels[at + 1]).toBe("Close");
+
+      for (let i = 0; i < 15 && highlighted() !== "Update ready"; i++) time.tap();
+      expect(highlighted()).toBe("Update ready");
+      time.hold();
+      expect(menuLabels()).toEqual(["Cancel", "Update now"]);
+      expect(highlighted()).toBe("Cancel");
+      time.tap();
+      time.hold(); // Update now
+    } finally {
+      time.restore();
+    }
+    expect(fake.calls).toEqual(["start", "applyUpdate"]);
+    expect(JSON.parse(sessionStorage.getItem(CARRY_OVER_KEY) ?? "null")).toEqual({
+      v: 1,
+      message: "HI",
+      log: [{ text: "Good morning", spokenAt: 5 }],
+    });
+  });
+
+  it("starts with the Message and log carried over in sessionStorage, then deletes it", () => {
+    sessionStorage.setItem(
+      CARRY_OVER_KEY,
+      JSON.stringify({ v: 1, message: "Water please", log: [{ text: "Hello", spokenAt: 1 }] }),
+    );
+    const services = createServices();
+    render(<App services={services} initialScreen="compose" />);
+    expect(screen.getByTestId("message-text").textContent).toContain("Water please");
+    expect(screen.getByTestId("log-entry").textContent).toContain("Hello");
+    expect(sessionStorage.getItem(CARRY_OVER_KEY)).toBeNull();
   });
 });

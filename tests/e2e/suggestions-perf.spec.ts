@@ -25,7 +25,7 @@ test.describe("Suggestions: building the word index", () => {
       await route.continue();
     });
     await installFakeSpeech(page);
-    await page.goto("/");
+    await page.goto("./");
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();
 
     const cdp = await page.context().newCDPSession(page);

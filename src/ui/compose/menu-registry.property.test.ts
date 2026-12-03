@@ -1,7 +1,15 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { scanReduce } from "../../engine";
-import { buildMenuItems, coreMenuItems, suggestionMenuItems, vocabularyMenuItems } from "./menu-registry";
+import {
+  alarmMenuItems,
+  buildMenuItems,
+  coreMenuItems,
+  phrasesMenuItems,
+  suggestionMenuItems,
+  updateMenuItems,
+  vocabularyMenuItems,
+} from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 import type { SuggestionView } from "./suggestion-view";
 
@@ -75,6 +83,39 @@ describe("suggestion menu items", () => {
         expect(scan.index).toBe(0);
         for (let i = 0; i < taps; i++) scan = scanReduce(scan, { type: "next" }).state;
         expect(scan.index).toBe(taps % built.length);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
+describe("Update_Item placement", () => {
+  const appRegistry = [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems];
+  const viewArb = fc
+    .tuple(fc.constantFrom("water", "want", "thank you", "was"), fc.constantFrom<SuggestionView["kind"]>("completion", "expansion", "next-word"))
+    .map(([text, kind]) => ({ text, kind }));
+  const listArb = fc.uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 }).map((list): SuggestionView[] =>
+    list.map((s, i) => ({ id: `suggestion-${i}`, kind: s.kind, text: s.text, display: s.text, label: s.text, spokenLabel: s.text })),
+  );
+  /** As the controller builds it at menu open: registry, then dynamic items, then suggestions. */
+  const build = (list: readonly SuggestionView[], updateWaiting: boolean) =>
+    buildMenuItems([...appRegistry, ...(updateWaiting ? updateMenuItems(() => {}) : []), ...suggestionMenuItems(list)]).map(
+      (item) => item.label,
+    );
+
+  // Feature: offline-and-deploy, Property 5: The Update_Item sits after Alarm and before Close, and only while an update waits
+  it("Property 5: sits after Alarm and before Close, and only while an update waits", () => {
+    fc.assert(
+      fc.property(listArb, fc.boolean(), (list, updateWaiting) => {
+        const labels = build(list, updateWaiting);
+        const at = labels.indexOf("Update ready");
+        expect(at >= 0).toBe(updateWaiting);
+        expect(labels.filter((label) => label === "Update ready").length).toBe(updateWaiting ? 1 : 0);
+        if (updateWaiting) {
+          expect(labels[at - 1]).toBe("Alarm");
+          expect(labels[at + 1]).toBe("Close");
+        }
+        expect(labels.filter((label) => label !== "Update ready")).toEqual(build(list, false));
       }),
       { numRuns: 300 },
     );

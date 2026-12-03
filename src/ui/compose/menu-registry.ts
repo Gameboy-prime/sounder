@@ -86,6 +86,24 @@ export const alarmMenuItems: readonly MenuItem[] = [
   { id: "alarm", label: "Alarm", commandHint: "cmd:alarm", order: 900, action: (c) => c.raiseAlarm() },
 ];
 
+/**
+ * The Update_Item: after Alarm (900), before Close (1000). The App supplies it, through the
+ * controller's `dynamicMenuItems`, only while a new version waits. Choosing it shows the
+ * usual confirmation with Cancel first; "Update now" calls `applyUpdate`, which the App wires
+ * to the PWA status. This module knows nothing about service workers.
+ */
+export function updateMenuItems(applyUpdate: () => void): readonly MenuItem[] {
+  return [
+    {
+      id: "update",
+      label: "Update ready",
+      order: 950,
+      confirm: { confirmLabel: "Update now", cancelLabel: "Cancel" },
+      action: () => applyUpdate(),
+    },
+  ];
+}
+
 /** One item per suggestion, in rank order, before Space (order 10). */
 export function suggestionMenuItems(suggestions: readonly SuggestionView[]): readonly MenuItem[] {
   return suggestions.map((s, i) => ({

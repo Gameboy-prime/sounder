@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ComposeScreen } from "../ui/compose/ComposeScreen";
-import { alarmMenuItems, coreMenuItems, phrasesMenuItems, vocabularyMenuItems } from "../ui/compose/menu-registry";
+import { alarmMenuItems, coreMenuItems, phrasesMenuItems, updateMenuItems, vocabularyMenuItems } from "../ui/compose/menu-registry";
 import type { ComposeControllerDeps, NavigationTarget } from "../ui/compose/compose-controller";
 import type { PhrasesControllerDeps } from "../ui/phrases/phrases-controller";
 import { PhrasesScreen } from "../ui/phrases/PhrasesScreen";
 import { AlarmOverlay } from "../ui/alarm/AlarmOverlay";
 import { LiveRegion } from "../ui/shared/LiveRegion";
+import { ReadyNote } from "../ui/shared/ReadyNote";
 import { ScreenPlaceholder } from "../ui/shared/ScreenPlaceholder";
 import { WelcomeScreen } from "../ui/shared/WelcomeScreen";
 import { getServices } from "./services";
@@ -45,18 +46,27 @@ export interface AppProps {
  *   - Compose: long hold opens the Action_Menu; Phrases opens the Phrases screen, Alarm raises it.
  *   - Phrases: long hold (or Back) in the top list returns to Compose.
  *   - Alarm: a long hold, or the Stop alarm button, stops it from any screen.
+ *   - Ready_Note ("Ready offline"): no switch path; it shows once and the release of the next
+ *     press hides it. That press works as normal.
+ *   - Update_Item: in the Compose Action_Menu, between Alarm and Close, while a new version
+ *     waits. Hold, then "Update now" (Cancel is highlighted first) reloads once into it, with
+ *     the Message and log carried over.
  */
 export function App({ services: given, initialScreen = "welcome" }: AppProps = {}) {
   const services = given ?? getServices();
   const { alarm } = services;
   const [screen, setScreen] = useState<Screen>(initialScreen);
   const alarmSnapshot = useSyncExternalStore(alarm.subscribe, alarm.getSnapshot, alarm.getSnapshot);
+  const pwaSnapshot = useSyncExternalStore(services.pwa.subscribe, services.pwa.getSnapshot, services.pwa.getSnapshot);
 
-  // Start the Alarm_Controller (subscribing to the real hub first), then the hub's sources.
+  // Start the Alarm_Controller (subscribing to the real hub first), then the hub's sources,
+  // then the PWA status (a passive listener on the screen hub, and the service worker).
   useEffect(() => {
     alarm.start();
     services.hub.start();
+    services.pwa.start();
     return () => {
+      services.pwa.stop();
       alarm.stop();
       services.hub.stop();
     };
@@ -86,6 +96,9 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
       settings: services.settings,
       // Space, Delete, Speak, Phrases, Clear message, Clear learned words, Alarm, Close.
       menuRegistry: [...coreMenuItems, ...vocabularyMenuItems, ...phrasesMenuItems, ...alarmMenuItems],
+      // "Update ready" between Alarm and Close, read at each menu open, while an update waits.
+      dynamicMenuItems: () =>
+        services.pwa.getSnapshot().updateWaiting ? updateMenuItems(services.pwa.requestUpdate) : [],
       suggestions: services.suggestions,
       session: services.session,
     }),
@@ -124,11 +137,19 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
 
   return (
     <>
-      <div className="app__screen" data-testid="app-screen" data-screen={screen} inert={alarmSnapshot.active}>
+      <div
+        className="app__screen"
+        data-testid="app-screen"
+        data-screen={screen}
+        data-offline-ready={pwaSnapshot.offlineReady ? "true" : "false"}
+        inert={alarmSnapshot.active}
+      >
         {renderScreen()}
       </div>
+      <ReadyNote visible={pwaSnapshot.readyNote === "shown"} />
       {alarmSnapshot.active ? <AlarmOverlay controller={alarm} snapshot={alarmSnapshot} /> : null}
       <LiveRegion announcement={alarmSnapshot.stoppedAnnouncement} />
+      <LiveRegion announcement={pwaSnapshot.announcement} />
     </>
   );
 }
