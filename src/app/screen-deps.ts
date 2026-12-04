@@ -62,8 +62,14 @@ export function buildScreenDeps(services: AppServices): ScreenDeps {
   const reducedMotion = () =>
     resolveReducedMotion(services.settings.getSettings().reducedMotion, readSystemPreferences());
   return {
-    welcome: { ...switches, settings: services.settings, reducedMotion },
-    tour: { ...switches, session: services.session, settings: services.settings, reducedMotion },
+    welcome: { ...switches, reducedMotion },
+    tour: {
+      ...switches,
+      session: services.session,
+      settings: services.settings,
+      reducedMotion,
+      pressControl: services.pressControl,
+    },
     compose: {
       ...switches,
       wallClock: services.wallClock,
@@ -84,6 +90,7 @@ export function buildScreenDeps(services: AppServices): ScreenDeps {
       session: services.session,
       haptics: services.haptics,
       hints: services.hints,
+      pressControl: services.pressControl,
     },
     phrases: {
       ...switches,
@@ -97,6 +104,7 @@ export function buildScreenDeps(services: AppServices): ScreenDeps {
       ...switches,
       switches: services.hub,
       keys: services.env.windowTarget,
+      strayKeys: services.strayKeys,
       speaker: services.speaker,
       settings: services.settings,
       session: services.session,

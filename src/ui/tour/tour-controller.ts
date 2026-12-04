@@ -19,6 +19,8 @@ import type { SwitchSource } from "../../input";
 import type { SceneFrame } from "../shared/demo-timeline";
 import { createAnnouncer, createEmitter } from "../shared/emitter";
 import type { LiveAnnouncement } from "../shared/announce";
+import { DEFAULT_PRESS_CONTROL, pressWords } from "../shared/keyboard-detection";
+import type { PressControlSource } from "../shared/keyboard-detection";
 import { scanGesture } from "../shared/scan-gesture";
 import type { ScanScreenDeps } from "../shared/scan-screen-controller";
 import { createSwitchPresses } from "../shared/switch-presses";
@@ -33,6 +35,8 @@ export const TOUR_TITLE = "How Sounder works";
 export interface TourControllerDeps extends ScanScreenDeps {
   /** Read on every frame and when a card shows. */
   readonly reducedMotion: () => boolean;
+  /** Names what the operator presses, for the second card. Absent means the space bar. */
+  readonly pressControl?: PressControlSource;
 }
 
 export interface TourSnapshot {
@@ -68,7 +72,12 @@ export function createTourController(
   options: TourOptions,
 ): TourController {
   let state: TourState = tourStart(options.mode, options.card);
-  const announcer = createAnnouncer(`${TOUR_TITLE}. ${cardAnnouncement(state.card)}`);
+  /** The words of the control in use now, for the cards that name it. */
+  const words = (source: SwitchSource | null) =>
+    pressWords(deps.pressControl?.(source) ?? DEFAULT_PRESS_CONTROL);
+  const announcer = createAnnouncer(
+    `${TOUR_TITLE}. ${cardAnnouncement(state.card, words(deps.hub.getFirstSource()))}`,
+  );
   const changes = createEmitter();
   const exits = createEmitter<TourExit>();
   /** When the current card's illustration began, on the injected clock. */
@@ -112,7 +121,7 @@ export function createTourController(
             : null;
     if (mapped === null) return;
     if (mapped === "skip") deps.sound.playItemChosen();
-    const result = tourReduce(state, mapped);
+    const result = tourReduce(state, mapped, words(press.source));
     if (result.exit) {
       exits.emit(result.exit);
       return;

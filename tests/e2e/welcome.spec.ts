@@ -23,16 +23,19 @@ test.describe("Welcome screen", () => {
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();
   });
 
-  test("shows the prompt that fits the device: the space bar on a laptop, the brass key on a phone", async ({
+  test("shows the prompt that fits the device on the prompt and on the key: the space bar and the brass key on a laptop, the brass key on a phone", async ({
     page,
   }, testInfo) => {
     const prompt = page.getByTestId("welcome-prompt");
     await expect(prompt).toBeVisible();
-    await expect(prompt).toHaveText(
+    const words =
       testInfo.project.name === "mobile-chrome"
-        ? "Press the brass key"
-        : "Press the space bar, or press the brass key",
-    );
+        ? "Touch the brass key"
+        : "Press the space bar, or click the brass key";
+    await expect(prompt).toHaveText(words);
+    await expect(page.locator(".brass-key__hint")).toHaveText(words);
+    await expect(page.getByText("Press anything")).toHaveCount(0);
+    await expect(page.getByText("The key fell silent in 1999.")).toBeVisible();
   });
 
   test("shows the demonstration, labelled for screen readers, and the brass key", async ({
@@ -56,7 +59,7 @@ test.describe("Welcome screen", () => {
     // The switch key delivers keydown then keyup. The begin target must be
     // focusable and responsive to those two events alone.
     await page.keyboard.press("Tab");
-    const target = page.getByRole("button", { name: /begin/i });
+    const target = page.getByRole("button", { name: /^Key/ });
     await expect(target).toBeFocused();
 
     // A single switch tap: keydown then keyup.

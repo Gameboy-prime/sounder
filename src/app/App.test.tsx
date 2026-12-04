@@ -176,14 +176,16 @@ describe("App", () => {
     act(() => key("keyup"));
     expect(screen.getByTestId("compose")).toBeTruthy();
     // The press that woke the app left no mark on the tape and no sequence.
-    expect(screen.getByTestId("tape").textContent).toContain("Tap the key. Your dots print here.");
+    expect(screen.getByTestId("tape").textContent).toContain(
+      "Press the space bar. Your dots print here.",
+    );
     expect(screen.getByTestId("message-prompt")).toBeTruthy();
     expect(screen.getByTestId("pause-ring").getAttribute("data-waiting")).toBe("false");
   });
 
   it("moves on the first pointer press too, and shows only one screen", () => {
     render(<App />);
-    const target = screen.getByRole("button", { name: /begin/i });
+    const target = screen.getByRole("button", { name: /^Key/ });
     const down = new Event("pointerdown", { bubbles: true, cancelable: true });
     Object.assign(down, { pointerId: 7, pointerType: "touch", button: 0 });
     act(() => {
@@ -449,7 +451,7 @@ describe("App shell: offline and update", () => {
     expect(screen.queryByTestId("ready-note")).toBeNull();
     // The press was still keyed: a dot is on the tape, so the note did not take the switch.
     expect(screen.getByTestId("tape").textContent).not.toContain(
-      "Tap the key. Your dots print here.",
+      "Press the space bar. Your dots print here.",
     );
     expect(liveTexts().filter((text) => text === "Ready offline")).toHaveLength(1);
   });

@@ -1,11 +1,11 @@
-import { useMemo } from "react";
 import { switchTargetProps } from "../../input";
-import type { SettingsStore } from "../../state";
 import { BrassKey } from "./BrassKey";
 import { SceneView } from "./SceneView";
-import { hasPhysicalKeyboard, welcomePrompt } from "./keyboard-detection";
+import { welcomePrompt } from "./keyboard-detection";
 import { BAR_WIDTH, DOT_RADIUS, MARK_HEIGHT, layoutMorseWord } from "./morse-word-layout";
+import { StrayKeyLiveRegion } from "./StrayKeyLiveRegion";
 import { useReducedMotion } from "./useReducedMotion";
+import { usePressControl, useStrayKeyNotice } from "./usePressControl";
 import { useWelcomeController } from "./useWelcomeController";
 import type { WelcomeControllerDeps } from "./welcome-controller";
 import "../compose/compose.css";
@@ -17,12 +17,10 @@ const WORDMARK = "SOUNDER";
 const WORD_LAYOUT = layoutMorseWord(WORDMARK);
 
 const DEMONSTRATION_LABEL = "Demonstration: four taps and two taps write HI, and Sounder says it";
-const KEY_HINT = "Any press begins";
 const DEMONSTRATION_PARTS = ["tape", "message", "spoken", "key"] as const;
 
-export interface WelcomeScreenDeps extends WelcomeControllerDeps {
-  readonly settings: Pick<SettingsStore, "getSettings">;
-}
+/** The Welcome screen needs nothing beyond its controller: what to press comes from the page. */
+export type WelcomeScreenDeps = WelcomeControllerDeps;
 
 interface WelcomeScreenProps {
   /** Must be stable between renders. The App shell builds it once. */
@@ -51,10 +49,10 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ deps, onWake }: WelcomeScreenProps) {
   const snapshot = useWelcomeController(deps, onWake);
   const reducedMotion = useReducedMotion();
-  const prompt = useMemo(
-    () => welcomePrompt(hasPhysicalKeyboard(), deps.settings.getSettings().keyboardKeys.primary),
-    [deps],
-  );
+  // The words follow the device, not the source of the first press: that press ends this
+  // screen, and the prompt must not change length under the operator's finger.
+  const prompt = welcomePrompt(usePressControl(null));
+  const stray = useStrayKeyNotice();
   const { marks, width } = WORD_LAYOUT;
   const height = MARK_HEIGHT;
 
@@ -113,8 +111,6 @@ export function WelcomeScreen({ deps, onWake }: WelcomeScreenProps) {
           </svg>
           <p className="welcome-story welcome-reveal welcome-reveal--late">
             The key fell silent in 1999.
-            <br />
-            Press anything to wake it.
           </p>
         </div>
         <div className="screen__col screen__col--right welcome-right">
@@ -132,17 +128,20 @@ export function WelcomeScreen({ deps, onWake }: WelcomeScreenProps) {
             <p
               className="welcome-prompt welcome-reveal welcome-reveal--late"
               data-testid="welcome-prompt"
+              aria-hidden={stray ? "true" : undefined}
             >
-              {prompt}
+              {stray?.text ?? prompt}
             </p>
             <BrassKey
               pressed={snapshot.pressStartedAt !== null}
               activeSource={snapshot.activeSource}
-              hint={KEY_HINT}
+              hint={prompt}
+              pressLine={null}
             />
           </div>
         </div>
       </div>
+      <StrayKeyLiveRegion />
     </main>
   );
 }

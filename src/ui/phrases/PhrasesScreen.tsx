@@ -3,7 +3,9 @@ import { Header } from "../shared/Header";
 import { HoldMeter } from "../shared/HoldMeter";
 import { LiveRegion } from "../shared/LiveRegion";
 import { ScanList } from "../shared/ScanList";
+import { StrayKeyLiveRegion } from "../shared/StrayKeyLiveRegion";
 import { useReducedMotion } from "../shared/useReducedMotion";
+import { useStrayKeyNotice } from "../shared/usePressControl";
 import type { PhrasesControllerDeps } from "./phrases-controller";
 import {
   EMPTY_LIST_TEXT,
@@ -50,6 +52,7 @@ interface PhrasesScreenProps {
 export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
   const { snapshot } = usePhrasesController(deps, onLeave);
   const reducedMotion = useReducedMotion();
+  const stray = useStrayKeyNotice();
   const { timing, now, pressStartedAt, activeSource } = snapshot;
 
   return (
@@ -109,7 +112,7 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
           <div className="screen__controls">
             {/* The visible twin of the live region, so every cue (chosen, rejected) has text on screen. */}
             <p className="switch-screen__status" aria-hidden="true" data-testid="phrases-status">
-              {snapshot.announcement.text}
+              {stray?.text ?? snapshot.announcement.text}
             </p>
             <div className="meter-row">
               <HoldMeter
@@ -131,6 +134,7 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
         </div>
       </div>
       <LiveRegion announcement={snapshot.announcement} />
+      <StrayKeyLiveRegion />
     </main>
   );
 }

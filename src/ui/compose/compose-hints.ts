@@ -26,9 +26,13 @@ export interface ComposeHints {
   announcement(): LiveAnnouncement;
 }
 
-/** `store` is absent in tests that do not teach: then every hint is done. */
+/**
+ * `store` is absent in tests that do not teach: then every hint is done. `target` names the
+ * control the operator holds ("the space bar", "the key"), read each time a hint is made.
+ */
 export function createComposeHints(
   store: Pick<HintStore, "get" | "markDone"> | undefined,
+  target?: () => string,
 ): ComposeHints {
   let state = hintStart(store?.get() ?? ALL_DONE);
   const announcer = createAnnouncer();
@@ -36,12 +40,12 @@ export function createComposeHints(
   return {
     feed(event) {
       if (!hintsPending(state.record)) return;
-      const step = hintReduce(state, event);
+      const step = hintReduce(state, event, target?.());
       state = step.state;
       if (step.done.length > 0) store?.markDone(...step.done);
       if (step.announce !== null) announcer.announce(step.announce);
     },
-    hint: () => (state.shown === null ? null : hintText(state.shown)),
+    hint: () => (state.shown === null ? null : hintText(state.shown, target?.())),
     pending: () => hintsPending(state.record),
     announcement: announcer.current,
   };

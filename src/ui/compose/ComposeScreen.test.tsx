@@ -69,7 +69,7 @@ describe("ComposeScreen", () => {
 
   it("teaches the first letter while the message is empty", () => {
     mount(createRig());
-    expect(screen.getByTestId("message-prompt").textContent).toBe("Tap the key for E");
+    expect(screen.getByTestId("message-prompt").textContent).toBe("Press the space bar once for E");
     expect(screen.getByText("Choose Speak to add a message here.")).toBeTruthy();
   });
 

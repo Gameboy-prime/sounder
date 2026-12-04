@@ -2,6 +2,7 @@ import type { EffectiveTiming } from "../../engine";
 import type { SwitchSource } from "../../input";
 import { sourceLabel } from "./source-label";
 import { wordsPerMinute } from "./speed";
+import { usePressControl } from "./usePressControl";
 
 interface HeaderProps {
   readonly activeSource: SwitchSource | null;
@@ -21,6 +22,7 @@ interface HeaderProps {
  */
 export function Header({ activeSource, timing, title = "Compose" }: HeaderProps) {
   const wpm = wordsPerMinute(timing.unitMs);
+  const control = usePressControl(activeSource);
   return (
     <header className="header">
       <div>
@@ -32,7 +34,7 @@ export function Header({ activeSource, timing, title = "Compose" }: HeaderProps)
       <ul className="header__chips" aria-label="Status">
         <li className="chip" data-testid="chip-source">
           <span className="sr-only">Input: </span>
-          {sourceLabel(activeSource)}
+          {sourceLabel(activeSource, control)}
         </li>
         <li className="chip" data-testid="chip-speed">
           <span className="sr-only">Speed: </span>

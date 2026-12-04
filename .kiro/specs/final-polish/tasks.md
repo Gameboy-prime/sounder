@@ -250,6 +250,29 @@ Rules that apply to every task:
     - Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 14.7, 16.10_
 
+- [x] 12. Item 7: Say exactly what to press
+  - [x] 12.1 Welcome names the real controls
+    - Replace "Press anything to wake it." and the key's "Any press begins" with one line, built by `welcomePrompt` in `keyboard-detection.ts`, shown above the key and as the key's own label in the same words: "Press the space bar, or click the brass key" with a keyboard (the configured key's name, not always "space bar"), "Touch the brass key" on a touch device without one; keep "The key fell silent in 1999."
+    - `WelcomeScreenDeps` no longer carries `settings`: the words come from the page's press control
+  - [x] 12.2 The brass key says how to press it
+    - `BrassKey` shows one short line above the gesture line, from `keyLine`: "Space bar or click" with a keyboard, "Touch" on a touch device, nothing for a game controller or a switch; Welcome passes `pressLine={null}` since its one label says it all
+    - The gesture line is plain: "Tap: dot · Hold: dash · Hold longer: menu" (`key-hint.ts`), on one line at 360 px (nowrap, `--text-xs`, `--text-2xs` up to 400 px)
+    - The source chip names the control ("Space bar" for the keyboard) through `sourceLabel(source, control)`, in the Header as well, so the two chips agree
+    - The alarm has no brass key: its instruction names the control instead ("long hold the space bar", "long hold the screen"), through `alarm-text.ts`
+  - [x] 12.3 A key that is not the switch
+    - `isStrayKey` (`src/input/stray-key.ts`) and `createStrayKeyNotice` (`ui/shared/stray-key-notice.ts`): a printable key, Enter or Backspace that Sounder does not listen to shows "Sounder listens to the space bar only. Press it, or click the brass key." once in each screen's status line (on Welcome, in the prompt line) and in a polite live region, and clears at the next real press (a down of any switch). Tab, Shift-Tab, modifier keys, function keys, Escape, arrows and anything held with Ctrl, Alt or Meta never trigger it
+    - It only reads keydown on the window: it never prevents the key, pushes no switch event, sets no timer, and does no work on the press path. It is held back while Settings reads keys on purpose (key capture and the switch check) and while the keyboard source is off
+  - [x] 12.4 Wording that assumed a touch screen
+    - Compose's empty message ("Press the space bar once for E" / "Touch the key once for E" / "Press your switch once for E"), the tape's empty line ("Press the space bar. Your dots print here."), the "hold" hint and the second tour card name the real control through `pressWords`; the empty message and tape use a smaller size on a phone so the longer sentence fits (and the tape's sentence sits under the guide line)
+    - Decision: the microcopy lint banned "click" for the switch (final-polish 3.5). "Click" is now allowed only in "or click" and "click the brass key", where it names the mouse on the key; every other use of the word is still banned, and "Press " and "Touch " count as next steps
+  - [x] 12.5 Tests
+    - Unit: wording by device (keyboard, own key, touch only, controller, two-switch), `isStrayKey` (which keys trigger), the notice (once, clears on the next press, never prevents, off with the keyboard, held back by Settings), App-level (Welcome and Compose, keys nothing, never delays), the press line, the hint and the tour card by device
+    - End to end `stray-key.spec.ts`: Enter and a letter on Welcome and Compose show the line, Space clears it and keys as usual; axe in three themes with the line shown; `phone-layout.spec.ts`: no overlap at 390 by 844 and 360 by 640, and each of the two lines on the key stays on one line
+  - [x] 12.6 Screenshots and presentation images
+    - `npm run screenshots`, `npm run media`; looked at Welcome and Compose at 1280 by 800 and 390 by 844
+  - [x] 12.7 Final gate
+    - `npm run format`, then `npm run check` (including knip) and `npm run test:e2e`
+
 ## Notes
 
 - Group 9 (the steering edits) is the only task in this plan that touches a file under `.kiro/steering/`. It is placed last and kept to exactly the three lines the user already confirmed in `requirements.md`'s Decisions section, so it can be skipped or delayed without blocking any other group.
@@ -303,7 +326,11 @@ Rules that apply to every task:
     { "id": 36, "tasks": ["10.1", "10.2"] },
     { "id": 37, "tasks": ["10.3"] },
     { "id": 38, "tasks": ["11.1"] },
-    { "id": 39, "tasks": ["11.2"] }
+    { "id": 39, "tasks": ["11.2"] },
+    { "id": 40, "tasks": ["12.1", "12.2", "12.3", "12.4"] },
+    { "id": 41, "tasks": ["12.5"] },
+    { "id": 42, "tasks": ["12.6"] },
+    { "id": 43, "tasks": ["12.7"] }
   ]
 }
 ```

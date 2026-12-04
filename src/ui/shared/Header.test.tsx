@@ -11,7 +11,7 @@ const timing = effectiveTiming(defaultTimingConfig("keyboard"), null);
 describe("Header", () => {
   it("shows the wordmark, the source and the speed in words per minute", () => {
     render(<Header activeSource="keyboard" timing={timing} />);
-    expect(screen.getByTestId("chip-source").textContent).toBe("Input: Keyboard");
+    expect(screen.getByTestId("chip-source").textContent).toBe("Input: Space bar");
     expect(screen.getByTestId("chip-speed").textContent).toBe(
       `Speed: ${wordsPerMinute(timing.unitMs)}\u00a0wpm words per minute`,
     );

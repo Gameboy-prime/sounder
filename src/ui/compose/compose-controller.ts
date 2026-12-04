@@ -16,6 +16,7 @@ import type { KeyerEvent, KeyerOutput } from "../../engine";
 import type { SwitchSource } from "../../input";
 import type { Settings } from "../../state";
 import { createAnnouncer, createEmitter } from "../shared/emitter";
+import { DEFAULT_PRESS_CONTROL, pressWords } from "../shared/keyboard-detection";
 import { scanGesture } from "../shared/scan-gesture";
 import { createSwitchPresses } from "../shared/switch-presses";
 import type { FinishedPress } from "../shared/switch-presses";
@@ -52,7 +53,10 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   let snapshot: ComposeSnapshot;
 
   const message = () => session.getComposer().message;
-  const hints = createComposeHints(deps.hints);
+  const hints = createComposeHints(
+    deps.hints,
+    () => pressWords(deps.pressControl?.(presses.activeSource()) ?? DEFAULT_PRESS_CONTROL).target,
+  );
   const applyToComposer = createComposerLink({
     ...deps,
     announcer,

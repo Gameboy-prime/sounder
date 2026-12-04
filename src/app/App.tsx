@@ -11,6 +11,7 @@ import { resolveReducedMotion, resolveTheme } from "../ui/shared/display-prefere
 import { LiveRegion } from "../ui/shared/LiveRegion";
 import { ReadyNote } from "../ui/shared/ReadyNote";
 import { ReducedMotionContext } from "../ui/shared/useReducedMotion";
+import { PressControlContext, StrayKeyContext } from "../ui/shared/usePressControl";
 import { useSystemPreferences } from "../ui/shared/useSystemPreferences";
 import { WelcomeChoices } from "../ui/shared/WelcomeChoices";
 import type { WelcomeOutcome } from "../ui/shared/WelcomeChoices";
@@ -98,7 +99,9 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
     alarm.start();
     services.hub.start();
     services.pwa.start();
+    services.strayKeys.start();
     return () => {
+      services.strayKeys.stop();
       services.pwa.stop();
       alarm.stop();
       services.hub.stop();
@@ -197,19 +200,25 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
 
   return (
     <ReducedMotionContext.Provider value={reducedMotion}>
-      <div
-        className="app__screen"
-        data-testid="app-screen"
-        data-screen={screen}
-        data-offline-ready={pwaSnapshot.offlineReady ? "true" : "false"}
-        inert={alarmSnapshot.active}
-      >
-        {renderScreen()}
-      </div>
-      <ReadyNote visible={pwaSnapshot.readyNote === "shown"} />
-      {alarmSnapshot.active ? <AlarmOverlay controller={alarm} snapshot={alarmSnapshot} /> : null}
-      <LiveRegion announcement={alarmSnapshot.stoppedAnnouncement} />
-      <LiveRegion announcement={pwaSnapshot.announcement} />
+      <PressControlContext.Provider value={services.pressControl}>
+        <StrayKeyContext.Provider value={services.strayKeys}>
+          <div
+            className="app__screen"
+            data-testid="app-screen"
+            data-screen={screen}
+            data-offline-ready={pwaSnapshot.offlineReady ? "true" : "false"}
+            inert={alarmSnapshot.active}
+          >
+            {renderScreen()}
+          </div>
+          <ReadyNote visible={pwaSnapshot.readyNote === "shown"} />
+          {alarmSnapshot.active ? (
+            <AlarmOverlay controller={alarm} snapshot={alarmSnapshot} />
+          ) : null}
+          <LiveRegion announcement={alarmSnapshot.stoppedAnnouncement} />
+          <LiveRegion announcement={pwaSnapshot.announcement} />
+        </StrayKeyContext.Provider>
+      </PressControlContext.Provider>
     </ReducedMotionContext.Provider>
   );
 }

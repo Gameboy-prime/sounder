@@ -12,3 +12,21 @@ export const UI_WORDS = {
   cancel: "Cancel",
   close: "Close",
 } as const;
+
+/**
+ * The fixed words for what the operator presses, so the same control is never called two
+ * things. Every line that says what to press builds on these (see `keyboard-detection.ts`).
+ *
+ * - the brass key: the plate on the screen. A keyboard user clicks it, a touch user touches it.
+ * - the key: the same plate, once a line has already said "brass".
+ * - your switch: a game controller button, a blink or an accessibility switch, where Sounder
+ *   cannot name the control.
+ */
+export const CONTROL_WORDS = {
+  press: "Press",
+  touch: "Touch",
+  click: "click",
+  brassKey: "the brass key",
+  key: "the key",
+  yourSwitch: "your switch",
+} as const;

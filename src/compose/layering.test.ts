@@ -284,6 +284,7 @@ describe("layering", () => {
         "createSwitchHub",
         "defaultGamepadConfig",
         "defaultKeyboardConfig",
+        "isStrayKey",
         "switchTargetProps",
       ].sort(),
     );

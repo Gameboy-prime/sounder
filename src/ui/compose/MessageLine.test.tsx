@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MessageLine } from "./MessageLine";
+import { PressControlContext } from "../shared/usePressControl";
 
 afterEach(cleanup);
 
@@ -17,8 +18,17 @@ describe("MessageLine", () => {
 
   it("teaches the first letter, with the caret, when empty", () => {
     const { container } = render(<MessageLine message="" />);
-    expect(screen.getByTestId("message-prompt").textContent).toBe("Tap the key for E");
+    expect(screen.getByTestId("message-prompt").textContent).toBe("Press the space bar once for E");
     expect(container.querySelector(".message__caret")).not.toBeNull();
+  });
+
+  it("says the same on a touch device, in its own words", () => {
+    render(
+      <PressControlContext.Provider value={() => ({ kind: "touch" })}>
+        <MessageLine message="" />
+      </PressControlContext.Provider>,
+    );
+    expect(screen.getByTestId("message-prompt").textContent).toBe("Touch the key once for E");
   });
 
   it("is a labelled region in a box that clips what does not fit", () => {

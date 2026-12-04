@@ -12,6 +12,15 @@
 import { createBrowserEnvironment, createHaptics, createSwitchHub } from "../input";
 import type { BrowserEnvironment, Clock, Haptics, Scheduler, SwitchHub } from "../input";
 import type { WallClock } from "../ui/shared/wall-clock";
+import {
+  hasPhysicalKeyboard,
+  listenedKeys,
+  resolvePressControl,
+  strayKeyNotice,
+} from "../ui/shared/keyboard-detection";
+import type { PressControlSource } from "../ui/shared/keyboard-detection";
+import { createStrayKeyNotice } from "../ui/shared/stray-key-notice";
+import type { StrayKeyNotice } from "../ui/shared/stray-key-notice";
 import { createSuggestionService } from "../ui/compose/suggestion-service";
 import type { SuggestionService } from "../ui/compose/suggestion-service";
 import { createAlarmController } from "../ui/alarm";
@@ -74,6 +83,10 @@ export interface AppServices {
   /** Which first-session hints in Compose are done. */
   readonly hints: HintStore;
   readonly learnProgress: LearnProgressStore;
+  /** Names what the operator presses, from the device and the stored settings. */
+  readonly pressControl: PressControlSource;
+  /** The line for a key Sounder does not listen to. Started and stopped by the App shell. */
+  readonly strayKeys: StrayKeyNotice;
 }
 
 /** How many targets each lesson has, so stored progress can be checked against it. */
@@ -133,6 +146,21 @@ export function createServices(options?: ServicesOptions): AppServices {
     if (event.type === "down") haptics.pressPulse(event.timestamp);
   });
   alarm.subscribe(() => haptics.setAlarmActive(alarm.getSnapshot().active));
+  // The device is read once: a keyboard does not come and go while the page is open.
+  const hasKeyboard = hasPhysicalKeyboard();
+  const pressControl: PressControlSource = (activeSource) => {
+    const { keyboardKeys, keyingMode } = settings.getSettings();
+    return resolvePressControl({ hasKeyboard, activeSource, keys: keyboardKeys, keyingMode });
+  };
+  const strayKeys = createStrayKeyNotice({
+    target: env.windowTarget,
+    hub,
+    listensTo: () => {
+      const { keyboardKeys, keyingMode } = settings.getSettings();
+      return listenedKeys(keyboardKeys, keyingMode);
+    },
+    message: strayKeyNotice,
+  });
   return {
     hub,
     clock: env.clock,
@@ -159,6 +187,8 @@ export function createServices(options?: ServicesOptions): AppServices {
     welcomeChoice: createWelcomeChoiceStore(),
     hints: createHintStore(),
     learnProgress: createLearnProgressStore(LESSON_LENGTHS),
+    pressControl,
+    strayKeys,
   };
 }
 

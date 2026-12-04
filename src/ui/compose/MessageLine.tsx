@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
+import { firstLetterPrompt } from "../shared/keyboard-detection";
+import { usePressControl } from "../shared/usePressControl";
 
 interface MessageLineProps {
   readonly message: string;
-  /** What an empty message says. Default: how to key the first letter. */
+  /** What an empty message says. Default: how to key the first letter, for the device in use. */
   readonly emptyText?: string;
 }
 
@@ -14,8 +16,10 @@ interface MessageLineProps {
  *
  * Switch path: none. The message is information only and has no scan target.
  */
-export function MessageLine({ message, emptyText = "Tap the key for E" }: MessageLineProps) {
+export function MessageLine({ message, emptyText }: MessageLineProps) {
   const boxRef = useRef<HTMLElement>(null);
+  const control = usePressControl(null);
+  const emptyLine = emptyText ?? firstLetterPrompt(control);
 
   // Keep the newest lines (and the caret) in view when the text outgrows the box.
   useLayoutEffect(() => {
@@ -27,7 +31,7 @@ export function MessageLine({ message, emptyText = "Tap the key for E" }: Messag
     <section aria-label="Message" className="message" data-testid="message" ref={boxRef}>
       {message === "" ? (
         <p className="message__prompt" data-testid="message-prompt">
-          {emptyText}
+          {emptyLine}
           <span className="message__caret" aria-hidden="true" />
         </p>
       ) : (

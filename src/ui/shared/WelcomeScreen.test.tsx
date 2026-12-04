@@ -1,15 +1,16 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encode } from "../../engine";
-import { createSettingsStore } from "../../state";
-import { memoryStorage } from "../../state/test-helpers";
+import { defaultKeyboardConfig } from "../../input";
+import { resolvePressControl } from "./keyboard-detection";
+import type { PressControlSource } from "./keyboard-detection";
 import { createPressRig } from "./test-helpers";
 import type { PressRig } from "./test-helpers";
+import { PressControlContext } from "./usePressControl";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
 });
 
 interface Mounted {
@@ -18,15 +19,18 @@ interface Mounted {
   container: HTMLElement;
 }
 
-function mount(options: { reducedMotion?: boolean; touchOnly?: boolean } = {}): Mounted {
-  if (options.touchOnly) {
-    vi.stubGlobal("navigator", { maxTouchPoints: 5 });
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(pointer: coarse)",
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-  }
+/** The control as the App resolves it, for a device with or without a keyboard. */
+function controlFor(hasKeyboard: boolean, primary = "Space"): PressControlSource {
+  return (activeSource) =>
+    resolvePressControl({
+      hasKeyboard,
+      activeSource,
+      keys: { primary, dot: defaultKeyboardConfig.dotKey, dash: defaultKeyboardConfig.dashKey },
+      keyingMode: "one-switch",
+    });
+}
+
+function mount(options: { reducedMotion?: boolean; control?: PressControlSource } = {}): Mounted {
   const rig = createPressRig();
   const onWake = vi.fn();
   const deps = {
@@ -34,19 +38,22 @@ function mount(options: { reducedMotion?: boolean; touchOnly?: boolean } = {}): 
     clock: rig.clock,
     scheduler: rig.scheduler,
     sound: rig.sound,
-    settings: createSettingsStore(memoryStorage()),
     reducedMotion: () => options.reducedMotion ?? false,
   };
-  const { container } = render(<WelcomeScreen deps={deps} onWake={onWake} />);
+  const { container } = render(
+    <PressControlContext.Provider value={options.control ?? controlFor(true)}>
+      <WelcomeScreen deps={deps} onWake={onWake} />
+    </PressControlContext.Provider>,
+  );
   return { rig, onWake, container };
 }
 
 describe("WelcomeScreen", () => {
-  it("keeps the words, the heading and the accessible name", () => {
+  it("keeps the story line, the heading and the accessible name", () => {
     const { container } = mount();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sounder");
     expect(container.textContent).toContain("The key fell silent in 1999.");
-    expect(container.textContent).toContain("Press anything to wake it.");
+    expect(container.textContent).not.toContain("Press anything");
     expect(screen.getByRole("main").getAttribute("aria-label")).toBe("Welcome to Sounder");
   });
 
@@ -102,16 +109,28 @@ describe("WelcomeScreen", () => {
     expect(screen.getByRole("img", { name: "Sounder in Morse code" })).toBeTruthy();
   });
 
-  it("names the space bar and the brass key on a device with a keyboard", () => {
+  it("names the space bar and the brass key on a device with a keyboard, on the prompt and the key", () => {
     mount();
+    const words = "Press the space bar, or click the brass key";
+    expect(screen.getByTestId("welcome-prompt").textContent).toBe(words);
+    expect(document.querySelector(".brass-key__hint")?.textContent).toBe(words);
+    expect(screen.queryByTestId("key-press-line")).toBeNull();
+  });
+
+  it("names the operator's own key in both places", () => {
+    mount({ control: controlFor(true, "KeyF") });
     expect(screen.getByTestId("welcome-prompt").textContent).toBe(
-      "Press the space bar, or press the brass key",
+      "Press the F key, or click the brass key",
+    );
+    expect(document.querySelector(".brass-key__hint")?.textContent).toBe(
+      "Press the F key, or click the brass key",
     );
   });
 
   it("names only the brass key on a touch device", () => {
-    mount({ touchOnly: true });
-    expect(screen.getByTestId("welcome-prompt").textContent).toBe("Press the brass key");
+    mount({ control: controlFor(false) });
+    expect(screen.getByTestId("welcome-prompt").textContent).toBe("Touch the brass key");
+    expect(document.querySelector(".brass-key__hint")?.textContent).toBe("Touch the brass key");
   });
 
   it("shows the whole demonstration as one still frame under reduced motion", () => {

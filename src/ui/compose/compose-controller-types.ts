@@ -9,6 +9,7 @@ import type { Clock, Haptics, Scheduler, SwitchSource } from "../../input";
 import type { HintStore, Settings, SettingsStore } from "../../state";
 import type { SoundService, Speaker } from "../../speech";
 import type { LiveAnnouncement } from "../shared/announce";
+import type { PressControlSource } from "../shared/keyboard-detection";
 import type { ComposeHub, ScreenHub } from "../shared/screen-hub";
 import type { WallClock } from "../shared/wall-clock";
 import type { MenuItem, NavigationTarget } from "./menu-registry";
@@ -83,6 +84,8 @@ export interface ComposeControllerDeps {
   haptics?: Pick<Haptics, "letterPulse">;
   /** Which first-session hints are done. Absent means no hints are taught. */
   hints?: Pick<HintStore, "get" | "markDone">;
+  /** Names what the operator presses, for the hints. Absent means the space bar. */
+  pressControl?: PressControlSource;
 }
 
 export interface ComposeController {

@@ -6,14 +6,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ALARM_SPEECH } from "./alarm-controller";
 import type { AlarmController } from "./alarm-controller";
 import {
-  ALARM_INSTRUCTION,
   ALARM_LET_GO_TEXT,
-  ALARM_SOUND_BLOCKED_TEXT,
   ALARM_SOUND_UNAVAILABLE_TEXT,
   ALARM_SPEECH_UNAVAILABLE_TEXT,
   STOP_METER_TEXT,
+  alarmInstruction,
+  alarmSoundBlockedText,
 } from "./alarm-text";
 import { AlarmOverlay } from "./AlarmOverlay";
+import { DEFAULT_PRESS_CONTROL } from "../shared/keyboard-detection";
 import { createAlarmRig } from "./test-helpers";
 import type { AlarmRig } from "./test-helpers";
 
@@ -62,7 +63,9 @@ describe("AlarmOverlay", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByRole("heading", { name: "Help needed" })).toBeTruthy();
     expect(dialog.getAttribute("aria-describedby")).toBe("alarm-instruction");
-    expect(document.getElementById("alarm-instruction")?.textContent).toBe(ALARM_INSTRUCTION);
+    expect(document.getElementById("alarm-instruction")?.textContent).toBe(
+      alarmInstruction(DEFAULT_PRESS_CONTROL),
+    );
   });
 
   it("announces the raise once through role=alert", () => {
@@ -147,10 +150,12 @@ describe("AlarmOverlay", () => {
     act(() => rig.sound.setAlarmStatus("unavailable"));
     expect(screen.getByTestId("alarm-sound-status").textContent).toBe(ALARM_SOUND_UNAVAILABLE_TEXT);
     act(() => rig.sound.setAlarmStatus("blocked"));
-    expect(screen.getByTestId("alarm-sound-status").textContent).toBe(ALARM_SOUND_BLOCKED_TEXT);
+    expect(screen.getByTestId("alarm-sound-status").textContent).toBe(
+      alarmSoundBlockedText(DEFAULT_PRESS_CONTROL),
+    );
     // The heading, instruction and button stay whatever the status.
     expect(screen.getByRole("heading", { name: "Help needed" })).toBeTruthy();
-    expect(screen.getByText(ALARM_INSTRUCTION)).toBeTruthy();
+    expect(screen.getByText(alarmInstruction(DEFAULT_PRESS_CONTROL))).toBeTruthy();
     expect(stopButton()).toBeTruthy();
     act(() => rig.sound.setAlarmStatus("playing"));
     expect(screen.queryByTestId("alarm-sound-status")).toBeNull();

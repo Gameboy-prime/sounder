@@ -26,7 +26,8 @@ interface ElementLike {
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
-function isEditable(target: unknown): boolean {
+/** Whether a key event came from a text field, where keys belong to the field. */
+export function isEditable(target: unknown): boolean {
   if (typeof target !== "object" || target === null) return false;
   const element = target as ElementLike;
   if (typeof element.tagName === "string" && EDITABLE_TAGS.has(element.tagName.toUpperCase())) {

@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { Screen } from "./App";
 import { createServices } from "./services";
-import { ALARM_LET_GO_TEXT, ALARM_SOUND_BLOCKED_TEXT } from "../ui/alarm/alarm-text";
+import { ALARM_LET_GO_TEXT, alarmSoundBlockedText } from "../ui/alarm/alarm-text";
+import { DEFAULT_PRESS_CONTROL } from "../ui/shared/keyboard-detection";
 import {
   ALARM_SOUND_UNAVAILABLE_TEXT,
   ALARM_SPEECH_UNAVAILABLE_TEXT,
@@ -208,6 +209,15 @@ const PROPER_NAMES = [
 
 const TITLE_CASE = /\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g;
 const BANNED = /\b(users?|patients?|sufferers?|clicks?|clicked|clicking|buttons?)\b/i;
+/**
+ * The one place "click" is right: a laptop's mouse on the brass key ("Space bar or click",
+ * "click the brass key"). It is never the word for the switch, so no other use passes.
+ */
+const MOUSE_ON_THE_KEY = /\bor click\b|\bclick the brass key\b/gi;
+
+function hasBannedWord(text: string): boolean {
+  return BANNED.test(text.replace(MOUSE_ON_THE_KEY, " "));
+}
 
 function titleCaseIn(text: string): string[] {
   let cleaned = text;
@@ -227,7 +237,7 @@ describe("microcopy: one voice on every screen", () => {
       });
 
       it("never calls the operator a user or the switch a button", () => {
-        expect(read().filter((text) => BANNED.test(text))).toEqual([]);
+        expect(read().filter(hasBannedWord)).toEqual([]);
       });
     });
   }
@@ -236,6 +246,8 @@ describe("microcopy: one voice on every screen", () => {
 /** The first words of a sentence that tells a person what to do. */
 const ACTION_PHRASES = [
   "Tap ",
+  "Press ",
+  "Touch ",
   "Key ",
   "Choose ",
   "Hold ",
@@ -272,7 +284,7 @@ describe("microcopy: every empty or failed place says what to do next", () => {
     "phrases that cannot be saved": () => [MEMORY_ONLY_TEXT],
     "phrases that cannot be spoken": () => [SPEECH_UNAVAILABLE_TEXT],
     "an alarm sound that cannot play": () => [ALARM_SOUND_UNAVAILABLE_TEXT],
-    "an alarm sound that is blocked": () => [ALARM_SOUND_BLOCKED_TEXT],
+    "an alarm sound that is blocked": () => [alarmSoundBlockedText(DEFAULT_PRESS_CONTROL)],
     "an alarm that cannot speak": () => [ALARM_SPEECH_UNAVAILABLE_TEXT],
     "a press that began before the alarm": () => [ALARM_LET_GO_TEXT],
   };
@@ -283,7 +295,7 @@ describe("microcopy: every empty or failed place says what to do next", () => {
       expect(texts.length).toBeGreaterThan(0);
       for (const text of texts) {
         expect(hasNextStep(text), text).toBe(true);
-        expect(BANNED.test(text), text).toBe(false);
+        expect(hasBannedWord(text), text).toBe(false);
       }
     });
   }

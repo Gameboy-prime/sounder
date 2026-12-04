@@ -2,16 +2,17 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { switchTargetProps } from "../../input";
 import { useReducedMotion } from "../shared/useReducedMotion";
+import { usePressControl } from "../shared/usePressControl";
 import type { AlarmController, AlarmSnapshot } from "./alarm-controller";
 import {
   ALARM_ALERT_TEXT,
   ALARM_HEADING,
-  ALARM_INSTRUCTION,
   ALARM_LET_GO_TEXT,
-  ALARM_SOUND_BLOCKED_TEXT,
-  ALARM_SOUND_UNAVAILABLE_TEXT,
   ALARM_SPEECH_UNAVAILABLE_TEXT,
+  ALARM_SOUND_UNAVAILABLE_TEXT,
   ALARM_STOP_LABEL,
+  alarmInstruction,
+  alarmSoundBlockedText,
 } from "./alarm-text";
 import { StopMeter } from "./StopMeter";
 import "./alarm.css";
@@ -54,6 +55,7 @@ export function AlarmOverlay({
   reducedMotion: reducedSetting = false,
 }: AlarmOverlayProps) {
   const systemReduced = useReducedMotion();
+  const control = usePressControl(null);
   const reducedMotion = reducedSetting || systemReduced;
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -95,7 +97,7 @@ export function AlarmOverlay({
     snapshot.soundStatus === "unavailable"
       ? ALARM_SOUND_UNAVAILABLE_TEXT
       : snapshot.soundStatus === "blocked"
-        ? ALARM_SOUND_BLOCKED_TEXT
+        ? alarmSoundBlockedText(control)
         : null;
 
   return (
@@ -129,7 +131,7 @@ export function AlarmOverlay({
           {ALARM_HEADING}
         </h2>
         <p id="alarm-instruction" className="alarm-overlay__instruction">
-          {ALARM_INSTRUCTION}
+          {alarmInstruction(control)}
         </p>
         <p key={raiseId} role="alert" className="alarm-overlay__sr">
           {ALARM_ALERT_TEXT}

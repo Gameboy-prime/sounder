@@ -38,6 +38,8 @@ export { createBrowserEnvironment } from "./browser-environment";
 export type { KeyboardSource } from "./keyboard-source";
 export { createKeyboardSource } from "./keyboard-source";
 
+export { isStrayKey } from "./stray-key";
+
 export type { PointerSource } from "./pointer-source";
 export { createPointerSource, switchTargetProps } from "./pointer-source";
 

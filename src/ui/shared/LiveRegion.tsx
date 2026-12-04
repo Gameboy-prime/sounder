@@ -3,6 +3,8 @@ import type { LiveAnnouncement } from "./announce";
 
 interface LiveRegionProps {
   readonly announcement: LiveAnnouncement | null;
+  /** Names a screen's second region apart from its main one. Default: the main region's. */
+  readonly testId?: string;
 }
 
 /**
@@ -12,9 +14,9 @@ interface LiveRegionProps {
  *
  * Switch path: none. It is information only and has no scan position.
  */
-export function LiveRegion({ announcement }: LiveRegionProps) {
+export function LiveRegion({ announcement, testId = "live-region" }: LiveRegionProps) {
   return (
-    <p className="sr-only live-region" aria-live="polite" data-testid="live-region">
+    <p className="sr-only live-region" aria-live="polite" data-testid={testId}>
       {announcement && announcement.text !== "" ? (
         <span key={announcement.id}>{announcement.text}</span>
       ) : null}

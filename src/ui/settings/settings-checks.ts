@@ -14,6 +14,7 @@ import { classifyPress } from "../../engine";
 import type { Clock, EventTarget_, SwitchHub } from "../../input";
 import type { SettingsStore } from "../../state";
 import type { FinishedRawPress, RawKeySource } from "../shared/switch-presses";
+import type { StrayKeyNotice } from "../shared/stray-key-notice";
 import { createRawKeyReader } from "./raw-keys";
 import type { SettingsContext } from "./settings-model";
 import { captureKey, completeCheck } from "./settings-nav";
@@ -27,6 +28,8 @@ export interface SettingsChecksDeps {
   readonly switches: Pick<SwitchHub, "setEnabledSources">;
   readonly settings: Pick<SettingsStore, "getSettings">;
   readonly session: Pick<Session, "effective">;
+  /** Held back while raw keys are read, so a key being chosen is not called a stray key. */
+  readonly strayKeys?: Pick<StrayKeyNotice, "suspend">;
 }
 
 /** What a raw press asks of the controller: a new view, and whether a check just passed. */
@@ -63,6 +66,18 @@ export function createSettingsChecks(deps: SettingsChecksDeps): SettingsChecks {
   const rawKeys = createRawKeyReader(deps.keys, deps.clock);
   /** Proof presses made so far in the current switch check. */
   let proofProgress = 0;
+  let liftStrayKeyHold: (() => void) | null = null;
+
+  function startReading(): void {
+    rawKeys.start();
+    liftStrayKeyHold ??= deps.strayKeys?.suspend() ?? null;
+  }
+
+  function stopReading(): void {
+    rawKeys.stop();
+    liftStrayKeyHold?.();
+    liftStrayKeyHold = null;
+  }
 
   function restoreSources(): void {
     deps.switches.setEnabledSources(new Set(deps.settings.getSettings().enabledSources));
@@ -71,8 +86,8 @@ export function createSettingsChecks(deps: SettingsChecksDeps): SettingsChecks {
   return {
     rawKeys,
     follow(before, after) {
-      if (readsRawKeys(after)) rawKeys.start();
-      else rawKeys.stop();
+      if (readsRawKeys(after)) startReading();
+      else stopReading();
       if (after.kind === "switch-check" && before.kind !== "switch-check") {
         proofProgress = 0;
         if (after.proposal.kind === "sources") {
@@ -83,7 +98,7 @@ export function createSettingsChecks(deps: SettingsChecksDeps): SettingsChecks {
       if (before.kind === "switch-check" && after.kind !== "switch-check") restoreSources();
     },
     leave(view) {
-      rawKeys.stop();
+      stopReading();
       if (view.kind === "switch-check") restoreSources();
     },
     accepts(view, code) {

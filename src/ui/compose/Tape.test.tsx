@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TapeEntry } from "../../compose";
+import { PressControlContext } from "../shared/usePressControl";
 import { Tape } from "./Tape";
 
 afterEach(cleanup);
@@ -148,7 +149,16 @@ describe("Tape", () => {
 
   it("says what it is for when empty", () => {
     render(<Tape entries={[]} now={0} reducedMotion={false} />);
-    expect(screen.getByText("Tap the key. Your dots print here.")).toBeTruthy();
+    expect(screen.getByText("Press the space bar. Your dots print here.")).toBeTruthy();
+  });
+
+  it("names a switch, not the space bar, for a game controller", () => {
+    render(
+      <PressControlContext.Provider value={() => ({ kind: "switch" })}>
+        <Tape entries={[]} now={0} reducedMotion={false} />
+      </PressControlContext.Provider>,
+    );
+    expect(screen.getByText("Press your switch. Your dots print here.")).toBeTruthy();
   });
 
   it("has a fixed print head, and fades older marks at the left edge", () => {

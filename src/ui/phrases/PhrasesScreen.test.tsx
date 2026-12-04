@@ -98,7 +98,7 @@ describe("PhrasesScreen", () => {
     const zones = [...container.querySelectorAll("[data-zone-name]")].map((el) => el.textContent);
     expect(zones).toEqual(["Next", "Choose", "Back"]);
     expect(container.querySelector(".brass-key__hint")?.textContent).toBe(
-      "Tap next · Hold choose · Long hold back",
+      "Tap: next · Hold: choose · Hold longer: back",
     );
   });
 

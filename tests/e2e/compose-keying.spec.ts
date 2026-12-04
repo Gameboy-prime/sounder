@@ -12,7 +12,7 @@ test.describe("Compose: keying", () => {
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();
     await wake(page);
     await expect(page.getByTestId("compose")).toBeVisible();
-    await expect(page.getByTestId("message-prompt")).toHaveText("Tap the key for E");
+    await expect(page.getByTestId("message-prompt")).toHaveText("Press the space bar once for E");
     await expect(page.getByTestId("tape-group")).toHaveCount(0);
   });
 

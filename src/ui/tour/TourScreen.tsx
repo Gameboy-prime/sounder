@@ -1,9 +1,11 @@
 import { keyHint } from "../shared/key-hint";
+import { pressWords } from "../shared/keyboard-detection";
 import { SceneView } from "../shared/SceneView";
 import { SwitchScreenFrame } from "../shared/SwitchScreenFrame";
 import { useReducedMotion } from "../shared/useReducedMotion";
+import { usePressControl } from "../shared/usePressControl";
 import { ILLUSTRATIONS } from "./illustrations";
-import { TOUR_CARDS } from "./tour-cards";
+import { TOUR_CARD_COUNT, tourCard } from "./tour-cards";
 import { TOUR_TITLE } from "./tour-controller";
 import type { TourControllerDeps } from "./tour-controller";
 import type { TourExit, TourMode } from "./tour-nav";
@@ -41,7 +43,8 @@ interface TourScreenProps {
 export function TourScreen({ deps, mode, card, onExit }: TourScreenProps) {
   const snapshot = useTourController(deps, mode, card, onExit);
   const reducedMotion = useReducedMotion();
-  const content = TOUR_CARDS[snapshot.card];
+  const press = pressWords(usePressControl(snapshot.activeSource));
+  const content = tourCard(snapshot.card, press);
   const illustration = ILLUSTRATIONS[snapshot.card];
   if (!content || !illustration) return null;
 
@@ -59,7 +62,7 @@ export function TourScreen({ deps, mode, card, onExit }: TourScreenProps) {
       zoneNames={ZONES}
       keyHint={KEY_HINT}
       announcement={snapshot.announcement}
-      statusText={`Card ${snapshot.card + 1} of ${TOUR_CARDS.length}`}
+      statusText={`Card ${snapshot.card + 1} of ${TOUR_CARD_COUNT}`}
       headingAside={<TourProgress card={snapshot.card} />}
       dataView={`card-${snapshot.card + 1}`}
     >

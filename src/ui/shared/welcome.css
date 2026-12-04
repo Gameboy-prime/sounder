@@ -90,6 +90,8 @@
 .welcome-prompt {
   margin: 0;
   text-align: center;
+  /* Two lines of the same length, not a lone word on the second. */
+  text-wrap: balance;
   font-size: clamp(var(--text-base), 3.6vw, var(--text-lg));
   font-weight: 700;
   line-height: 1.3;

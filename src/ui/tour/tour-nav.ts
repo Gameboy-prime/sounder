@@ -13,6 +13,7 @@
  */
 
 import { TOUR_CARD_COUNT, cardAnnouncement } from "./tour-cards";
+import type { PressWords } from "../shared/keyboard-detection";
 
 export type TourMode = "first-run" | "replay";
 
@@ -53,8 +54,8 @@ function leave(state: TourState, exit: TourExit): TourResult {
   return { state, exit, announce: null };
 }
 
-function showCard(state: TourState, card: number): TourResult {
-  return { state: { ...state, card }, exit: null, announce: cardAnnouncement(card) };
+function showCard(state: TourState, card: number, press?: PressWords): TourResult {
+  return { state: { ...state, card }, exit: null, announce: cardAnnouncement(card, press) };
 }
 
 const forwardExit = (mode: TourMode): TourExit =>
@@ -63,17 +64,18 @@ const forwardExit = (mode: TourMode): TourExit =>
 const backwardExit = (mode: TourMode): TourExit =>
   mode === "first-run" ? { type: "welcome" } : { type: "compose" };
 
-export function tourReduce(state: TourState, gesture: TourGesture): TourResult {
+/** `press` names the control in the announcement of the card that shows (the space bar by default). */
+export function tourReduce(state: TourState, gesture: TourGesture, press?: PressWords): TourResult {
   switch (gesture) {
     case "next":
       return state.card < LAST_CARD
-        ? showCard(state, state.card + 1)
+        ? showCard(state, state.card + 1, press)
         : leave(state, forwardExit(state.mode));
     case "skip":
       return leave(state, forwardExit(state.mode));
     case "back":
       return state.card > FIRST_CARD
-        ? showCard(state, state.card - 1)
+        ? showCard(state, state.card - 1, press)
         : leave(state, backwardExit(state.mode));
   }
 }

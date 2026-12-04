@@ -54,15 +54,21 @@ export interface HintStep {
 
 const PRIORITY: readonly HintId[] = ["letter", "word", "suggestions", "phrases"];
 
-const HINT_TEXT: Readonly<Record<HintId, string>> = {
-  letter: "Pause a little longer to end the word, or keep keying",
-  word: "Hold until the meter reaches Menu to open the menu, then choose Speak",
-  suggestions: "Suggestions are first in the menu",
-  phrases: "Phrases in the menu has ready-made sentences",
-};
+/** What the operator presses, in a sentence: "the space bar", "the key", "your switch". */
+const DEFAULT_TARGET = "the space bar";
 
-export function hintText(id: HintId): string {
-  return HINT_TEXT[id];
+function hintTexts(target: string): Readonly<Record<HintId, string>> {
+  return {
+    letter: "Pause a little longer to end the word, or keep keying",
+    word: `Hold ${target} until the meter reaches Menu to open the menu, then choose Speak`,
+    suggestions: "Suggestions are first in the menu",
+    phrases: "Phrases in the menu has ready-made sentences",
+  };
+}
+
+/** `target` names the control the operator holds; the hints name no other. */
+export function hintText(id: HintId, target: string = DEFAULT_TARGET): string {
+  return hintTexts(target)[id];
 }
 
 export function hintStart(record: HintRecord): HintState {
@@ -74,7 +80,11 @@ export function hintsPending(record: HintRecord): boolean {
   return PRIORITY.some((id) => !record[id]);
 }
 
-export function hintReduce(state: HintState, event: ComposeHintEvent): HintStep {
+export function hintReduce(
+  state: HintState,
+  event: ComposeHintEvent,
+  target: string = DEFAULT_TARGET,
+): HintStep {
   let record = state.record;
   let due = state.due;
   const done: HintId[] = [];
@@ -134,7 +144,7 @@ export function hintReduce(state: HintState, event: ComposeHintEvent): HintStep 
       shown: next,
       announced: starts && next !== null ? [...state.announced, next] : state.announced,
     },
-    announce: starts && next !== null ? HINT_TEXT[next] : null,
+    announce: starts && next !== null ? hintText(next, target) : null,
     done,
   };
 }

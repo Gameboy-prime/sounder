@@ -8,6 +8,8 @@ import type { HoldZone } from "./hold-meter";
 import { LiveRegion } from "./LiveRegion";
 import type { LiveAnnouncement } from "./announce";
 import { screenLabel } from "./screen-label";
+import { StrayKeyLiveRegion } from "./StrayKeyLiveRegion";
+import { useStrayKeyNotice } from "./usePressControl";
 import "../compose/compose.css";
 import "./desktop-layout.css";
 import "./switch-screen.css";
@@ -81,6 +83,7 @@ export function SwitchScreenFrame({
   children,
 }: SwitchScreenFrameProps) {
   const label = screenLabel(title, context);
+  const stray = useStrayKeyNotice();
   return (
     <main
       className={`screen switch-screen${reducedMotion ? " reduced-motion" : ""}`}
@@ -112,7 +115,7 @@ export function SwitchScreenFrame({
           <div className="screen__controls">
             {/* The visible twin of the live region, so every cue has text on screen. */}
             <p className="switch-screen__status" aria-hidden="true" data-testid="screen-status">
-              {statusText ?? announcement.text}
+              {stray?.text ?? statusText ?? announcement.text}
             </p>
             <div className="meter-row">
               <HoldMeter
@@ -134,6 +137,7 @@ export function SwitchScreenFrame({
         </div>
       </div>
       <LiveRegion announcement={announcement} />
+      <StrayKeyLiveRegion />
     </main>
   );
 }

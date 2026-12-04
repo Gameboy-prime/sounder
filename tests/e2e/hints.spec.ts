@@ -8,7 +8,7 @@ import { PRESS, hold, keyLetters, longHold, openApp, scanTo, wait, wake } from "
  * spoken message.
  */
 const LETTER = "Pause a little longer to end the word, or keep keying";
-const WORD = "Hold until the meter reaches Menu to open the menu, then choose Speak";
+const WORD = "Hold the space bar until the meter reaches Menu to open the menu, then choose Speak";
 const SUGGESTIONS = "Suggestions are first in the menu";
 const PHRASES = "Phrases in the menu has ready-made sentences";
 

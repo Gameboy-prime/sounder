@@ -20,6 +20,7 @@ import type { SoundService, Speaker } from "../../speech";
 import { createAnnouncer, createEmitter } from "../shared/emitter";
 import { scanGesture } from "../shared/scan-gesture";
 import type { ComposeHub, ScreenHub } from "../shared/screen-hub";
+import type { StrayKeyNotice } from "../shared/stray-key-notice";
 import { createSwitchPresses } from "../shared/switch-presses";
 import type { FinishedPress, FinishedRawPress } from "../shared/switch-presses";
 import { createSettingsChecks } from "./settings-checks";
@@ -39,6 +40,8 @@ export interface SettingsControllerDeps {
   switches: Pick<SwitchHub, "setEnabledSources">;
   /** Where raw keys are read during key capture and the switch check (the window). */
   keys: EventTarget_;
+  /** Held back while raw keys are read, so a key the operator is choosing is not "stray". */
+  strayKeys?: Pick<StrayKeyNotice, "suspend">;
   clock: Clock;
   scheduler: Scheduler;
   speaker: Speaker;

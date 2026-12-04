@@ -30,6 +30,51 @@ const PHONES = [
 const SCENE_SETTLED_MS = 13_000;
 
 for (const { width, height } of PHONES) {
+  test(`the press line and the gesture line on the key stay on one line each at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const oneLine = async (screen: string) => {
+      await animationsSettled(page);
+      const lines = await page.locator(".brass-key__press, .brass-key__hint").evaluateAll((els) =>
+        els.map((el) => {
+          const style = getComputedStyle(el);
+          return {
+            text: el.textContent ?? "",
+            lines: Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)),
+            clipped: el.scrollWidth > el.clientWidth + 1,
+          };
+        }),
+      );
+      expect(lines.length, `${screen}: the key shows both lines`).toBe(2);
+      for (const line of lines) {
+        expect(line, `${screen}: "${line.text}"`).toMatchObject({ lines: 1, clipped: false });
+      }
+    };
+
+    await page.setViewportSize({ width, height });
+    await installFakeSpeech(page);
+    await openApp(page);
+    await tap(page);
+    await wait(page, 200);
+    await oneLine("the tour");
+    await hold(page);
+    await wait(page, 200);
+    await scanListTo(page, "Start talking", 6);
+    await hold(page);
+    await wait(page, 200);
+    await oneLine("Compose");
+    await openFromMore(page, "Settings");
+    await oneLine("Settings");
+    await scanListTo(page, "Display");
+    await hold(page);
+    await scanListTo(page, "Text size");
+    await hold(page);
+    await oneLine("the number editor");
+  });
+}
+
+for (const { width, height } of PHONES) {
   test(`no screen overlaps its controls or cuts off text at ${width} by ${height}`, async ({
     page,
   }) => {

@@ -2,6 +2,8 @@ import { useRef } from "react";
 import type { CSSProperties } from "react";
 import type { TapeEntry } from "../../compose";
 import { MorseMarks } from "../shared/MorseMarks";
+import { emptyTapeText } from "../shared/keyboard-detection";
+import { usePressControl } from "../shared/usePressControl";
 import { COMMAND_NAME } from "./command-names";
 import { layoutTape } from "./tape-layout";
 import { stampedGroupKey, visibleTapeGroups } from "./tape-window";
@@ -12,6 +14,8 @@ interface TapeProps {
   readonly entries: readonly TapeEntry[];
   readonly now: number;
   readonly reducedMotion: boolean;
+  /** What an empty tape says. Default: what to press, for the device in use. */
+  readonly emptyText?: string;
 }
 
 /** A letter prints as itself, a command as its lower-case name, and a rejection as "?". */
@@ -35,8 +39,10 @@ function labelText(group: TapeGroup): string {
  * The same information is in the polite status line, so the tape is never the only place
  * a result appears.
  */
-export function Tape({ entries, now, reducedMotion }: TapeProps) {
+export function Tape({ entries, now, reducedMotion, emptyText }: TapeProps) {
   const strip = useRef<HTMLOListElement>(null);
+  const control = usePressControl(null);
+  const emptyLine = emptyText ?? emptyTapeText(control);
   const groups = visibleTapeGroups(entries, now);
   // The stamp is a moment, so it is absent under reduced motion rather than shortened.
   const stamped = reducedMotion ? null : stampedGroupKey(groups);
@@ -57,9 +63,7 @@ export function Tape({ entries, now, reducedMotion }: TapeProps) {
       className={`tape${reducedMotion ? " tape--steps" : ""}`}
       data-testid="tape"
     >
-      {groups.length === 0 ? (
-        <p className="tape__empty">Tap the key. Your dots print here.</p>
-      ) : null}
+      {groups.length === 0 ? <p className="tape__empty">{emptyLine}</p> : null}
       <span className="tape__head" aria-hidden="true" data-testid="tape-head" />
       <ol className="tape__strip" ref={strip}>
         {groups.map((group, i) => {

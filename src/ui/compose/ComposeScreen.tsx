@@ -4,7 +4,9 @@ import { Header } from "../shared/Header";
 import { HoldMeter } from "../shared/HoldMeter";
 import { LiveRegion } from "../shared/LiveRegion";
 import { holdMeterZone } from "../shared/hold-meter";
+import { emptyTapeText, firstLetterPrompt } from "../shared/keyboard-detection";
 import { useElementHeight } from "../shared/useElementHeight";
+import { usePressControl, useStrayKeyNotice } from "../shared/usePressControl";
 import { useReducedMotion } from "../shared/useReducedMotion";
 import { useWideScreen } from "../shared/useWideScreen";
 import { ActionMenu } from "./ActionMenu";
@@ -76,6 +78,8 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
   }, [controller, onAlarmRequested]);
 
   const { composer, timing, now, menu } = snapshot;
+  const control = usePressControl(snapshot.activeSource);
+  const stray = useStrayKeyNotice();
   const holdZone =
     snapshot.pressStartedAt === null
       ? null
@@ -106,7 +110,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
             />
           </div>
           <div className="compose__message">
-            <MessageLine message={composer.message} />
+            <MessageLine message={composer.message} emptyText={firstLetterPrompt(control)} />
             {snapshot.lastSpoken && !reducedMotion ? (
               <PaperSlip
                 key={snapshot.lastSpoken.id}
@@ -125,7 +129,12 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
             <MorseTree sequence={snapshot.sequence} />
           </div>
           <div className="compose__tape">
-            <Tape entries={composer.tape} now={now} reducedMotion={reducedMotion} />
+            <Tape
+              entries={composer.tape}
+              now={now}
+              reducedMotion={reducedMotion}
+              emptyText={emptyTapeText(control)}
+            />
           </div>
           <div className="compose__controls screen__controls" ref={controlsRef}>
             <div className="meter-row">
@@ -149,7 +158,10 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
               <StatusLine
                 announcement={snapshot.announcement}
                 holdZone={holdZone}
-                notice={snapshot.notice === "learned-cleared" ? "Learned words cleared" : null}
+                notice={
+                  stray?.text ??
+                  (snapshot.notice === "learned-cleared" ? "Learned words cleared" : null)
+                }
                 hint={snapshot.hint}
               />
               {snapshot.nothingToSay ? (
