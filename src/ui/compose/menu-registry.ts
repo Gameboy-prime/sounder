@@ -39,7 +39,7 @@ export interface ComposeControllerActions {
 }
 
 /** The screens a menu item may ask the App to show. */
-export type NavigationTarget = "phrases" | "settings" | "learn" | "about";
+export type NavigationTarget = "phrases" | "tour" | "settings" | "learn" | "about";
 
 export interface MenuItem {
   readonly id: string;
@@ -129,8 +129,8 @@ export const alarmMenuItems: readonly MenuItem[] = [
 ];
 
 /**
- * The More item: after Clear learned words, before Alarm (900). Choosing it shows Settings,
- * Learn and About, then Back. The App appends it.
+ * The More item: after Clear learned words, before Alarm (900). Choosing it shows How it
+ * works, Settings, Learn and About, then Back. The App appends it.
  */
 export const moreMenuItems: readonly MenuItem[] = [
   {
@@ -138,9 +138,10 @@ export const moreMenuItems: readonly MenuItem[] = [
     label: "More",
     order: 850,
     submenu: [
-      { id: "settings", label: "Settings", order: 1, action: (c) => c.navigate("settings") },
-      { id: "learn", label: "Learn", order: 2, action: (c) => c.navigate("learn") },
-      { id: "about", label: "About", order: 3, action: (c) => c.navigate("about") },
+      { id: "how-it-works", label: "How it works", order: 1, action: (c) => c.navigate("tour") },
+      { id: "settings", label: "Settings", order: 2, action: (c) => c.navigate("settings") },
+      { id: "learn", label: "Learn", order: 3, action: (c) => c.navigate("learn") },
+      { id: "about", label: "About", order: 4, action: (c) => c.navigate("about") },
     ],
     action: () => undefined,
   },

@@ -136,16 +136,44 @@ export async function keyLetters(
 }
 
 /**
- * The first press wakes the app from Welcome and is not keyed. On a new device it ends on
- * welcome choices, where Start talking is highlighted first, so a hold opens Compose.
+ * The first press wakes the app from Welcome and is not keyed. On a new device it then shows the
+ * tour, whose hold skips to the welcome choices; there "Start talking" is found by its label and
+ * a hold chooses it, which opens Compose. A returning device goes straight to Compose.
  */
 export async function wake(page: Page): Promise<void> {
   await press(page, PRESS.dot);
   await wait(page, 200);
+  if (await page.getByTestId("tour").isVisible()) await skipTour(page);
   if (await page.getByTestId("welcome-choices").isVisible()) {
+    await scanListTo(page, "Start talking", 6);
     await press(page, PRESS.dash);
     await wait(page, 200);
   }
+}
+
+/** Waits for every finite CSS animation to end, so an axe scan never sees a half-faded screen. */
+export async function animationsSettled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/** With the tour showing, a hold skips it: on a new device the welcome choices come next. */
+async function skipTour(page: Page): Promise<void> {
+  await press(page, PRESS.dash);
+  await wait(page, 200);
+}
+
+/** From Welcome on a new device: the first press shows the tour and a hold skips to the welcome choices. */
+export async function reachWelcomeChoices(page: Page): Promise<void> {
+  await press(page, PRESS.dot);
+  await wait(page, 200);
+  await skipTour(page);
 }
 
 /** The visible label of the highlighted menu item. */
@@ -205,7 +233,7 @@ export async function setTheme(page: Page, theme: TestTheme): Promise<void> {
  */
 export async function openFromMore(
   page: Page,
-  label: "Settings" | "Learn" | "About",
+  label: "How it works" | "Settings" | "Learn" | "About",
 ): Promise<void> {
   await longHold(page);
   await scanTo(page, "More");

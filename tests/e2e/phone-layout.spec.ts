@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import { installFakeSpeech } from "./helpers/fake-speech";
+import { layoutProblems } from "./helpers/layout";
+import {
+  animationsSettled,
+  hold,
+  keyLetters,
+  longHold,
+  openApp,
+  openFromMore,
+  scanListTo,
+  tap,
+  wait,
+} from "./helpers/switch";
+
+/**
+ * On a phone the content column never overlaps, or slides under, the controls (status line,
+ * hold meter, key) or the header, and no text is cut off. Checked on the browser's own
+ * measurements at 390 by 844 and at the small 360 by 640, on every first-minute screen and on
+ * Settings, a lesson and About. Every screen is reached with Space keydown and keyup only, on
+ * the fake clock. The check itself is in helpers/layout.ts.
+ */
+
+const PHONES = [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+] as const;
+
+/** Longer than the longest picture's play time, so each rests on its complete frame. */
+const SCENE_SETTLED_MS = 13_000;
+
+for (const { width, height } of PHONES) {
+  test(`no screen overlaps its controls or cuts off text at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const found: string[] = [];
+    const labelSizes = new Map<string, string>();
+    const noteLabelSize = async (screen: string) => {
+      const size = await page
+        .locator(
+          '[data-testid="scan-item"][data-highlighted="true"] [data-testid="scan-item-label"]',
+        )
+        .evaluate((label) => getComputedStyle(label).fontSize);
+      labelSizes.set(screen, size);
+    };
+    const check = async (screen: string, options: { wholeList?: boolean } = {}) => {
+      await animationsSettled(page);
+      for (const problem of await layoutProblems(page, options))
+        found.push(`${screen}: ${problem}`);
+    };
+
+    await page.setViewportSize({ width, height });
+    await installFakeSpeech(page);
+    await openApp(page);
+
+    await wait(page, SCENE_SETTLED_MS - 4_000);
+    await check("Welcome");
+
+    await tap(page);
+    for (const card of [1, 2, 3, 4]) {
+      await wait(page, SCENE_SETTLED_MS);
+      await check(`Tour card ${card}`);
+      if (card < 4) await tap(page);
+    }
+
+    await tap(page);
+    await wait(page, 200);
+    // Four short rows: the operator sees all of them at once, Back included.
+    await check("Welcome choices", { wholeList: true });
+    await noteLabelSize("Welcome choices");
+    await scanListTo(page, "Start talking", 6);
+    await hold(page);
+    await wait(page, 200);
+
+    await check("Compose, first session");
+    await keyLetters(page, "H");
+    await check("Compose, with a hint");
+
+    await openFromMore(page, "Settings");
+    await check("Settings");
+    await noteLabelSize("Settings");
+    await longHold(page);
+    await wait(page, 200);
+
+    await openFromMore(page, "Learn");
+    await check("Learn, lesson list");
+    await noteLabelSize("Learn, lesson list");
+    await scanListTo(page, "Lesson 1");
+    await hold(page);
+    await check("Learn, a lesson");
+    await longHold(page);
+    await longHold(page);
+    await wait(page, 200);
+
+    await openFromMore(page, "About");
+    await check("About");
+
+    expect(found).toEqual([]);
+    // Rows of every scan list share one type scale, so the choices match Settings and lessons.
+    expect(new Set(labelSizes.values()).size, JSON.stringify([...labelSizes])).toBe(1);
+  });
+}

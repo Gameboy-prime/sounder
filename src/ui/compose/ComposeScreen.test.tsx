@@ -48,7 +48,7 @@ describe("ComposeScreen", () => {
     expect(classes(".compose__col--right > div")).toEqual([
       "compose__tree",
       "compose__tape",
-      "compose__controls",
+      "compose__controls screen__controls",
     ]);
     expect(classes(".compose__controls > div")).toEqual([
       "meter-row",

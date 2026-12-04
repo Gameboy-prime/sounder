@@ -7,10 +7,9 @@ import {
   hold,
   openApp,
   openFromMore,
+  reachWelcomeChoices,
   scanListTo,
   setTheme,
-  tap,
-  wait,
   wake,
 } from "./helpers/switch";
 
@@ -34,8 +33,7 @@ const STATES: readonly { name: string; testId: string; reach: (page: Page) => Pr
     name: "welcome choices",
     testId: "welcome-choices",
     reach: async (page) => {
-      await tap(page);
-      await wait(page, 200);
+      await reachWelcomeChoices(page);
     },
   },
   {

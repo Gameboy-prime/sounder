@@ -3,11 +3,32 @@ import {
   alarmMenuItems,
   buildMenuItems,
   coreMenuItems,
+  moreMenuItems,
   phrasesMenuItems,
   vocabularyMenuItems,
 } from "./menu-registry";
 import type { ComposeControllerActions, MenuItem } from "./menu-registry";
 import { commandSequence } from "./tree-paths";
+
+describe("the More list", () => {
+  const submenu = moreMenuItems[0]?.submenu ?? [];
+
+  it("starts with How it works, before Learn, and lists Settings, Learn and About after it", () => {
+    expect(buildMenuItems(submenu).map((i) => i.label)).toEqual([
+      "How it works",
+      "Settings",
+      "Learn",
+      "About",
+    ]);
+  });
+
+  it("How it works asks the App for the tour", () => {
+    const navigate = vi.fn();
+    const actions = { navigate } as unknown as ComposeControllerActions;
+    submenu.find((item) => item.id === "how-it-works")?.action(actions);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith("tour");
+  });
+});
 
 describe("core menu items", () => {
   it("are Space, Delete, Speak, Clear message, Close in that order", () => {

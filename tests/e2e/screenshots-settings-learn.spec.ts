@@ -10,6 +10,7 @@ import {
   openApp,
   openFromMore,
   press,
+  reachWelcomeChoices,
   scanListTo,
   setTheme,
   tap,
@@ -112,9 +113,9 @@ for (const { width, height } of SIZES) {
       await openApp(page);
       await setTheme(page, theme);
 
-      await tap(page);
-      await wait(page, 200);
+      await reachWelcomeChoices(page);
       await shot("welcome-choices");
+      await scanListTo(page, "Start talking", 6);
       await hold(page);
       await wait(page, 200);
 

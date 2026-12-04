@@ -30,7 +30,6 @@ for (const { width, height } of SIZES) {
     await page.setViewportSize({ width, height });
     await installFakeSpeech(page);
     await openApp(page);
-    await shot("welcome");
 
     await wake(page);
     await shot("compose-empty");

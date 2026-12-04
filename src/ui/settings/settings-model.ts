@@ -13,7 +13,8 @@ import type { SoundMode } from "../../speech";
 import { THEME_LABEL } from "../shared/display-preferences";
 import { NUMBER_ROWS } from "./number-rows";
 import type { NumberRowId } from "./number-rows";
-import { KEYBOARD_OFF, NO_VOICES, USING_THIS_SWITCH, keyName } from "./settings-text";
+import { keyName } from "../shared/key-name";
+import { KEYBOARD_OFF, NO_VOICES, USING_THIS_SWITCH } from "./settings-text";
 
 export type GroupId = "input" | "timing" | "voice" | "sound" | "display" | "data";
 export type ChoiceRowId = "keying" | "voice" | "sound" | "theme" | "reduced-motion";

@@ -1,209 +1,148 @@
+import { useMemo } from "react";
 import { switchTargetProps } from "../../input";
+import type { SettingsStore } from "../../state";
+import { BrassKey } from "./BrassKey";
+import { SceneView } from "./SceneView";
+import { hasPhysicalKeyboard, welcomePrompt } from "./keyboard-detection";
 import { BAR_WIDTH, DOT_RADIUS, MARK_HEIGHT, layoutMorseWord } from "./morse-word-layout";
+import { useReducedMotion } from "./useReducedMotion";
+import { useWelcomeController } from "./useWelcomeController";
+import type { WelcomeControllerDeps } from "./welcome-controller";
+import "../compose/compose.css";
+import "./desktop-layout.css";
+import "./welcome.css";
 
 /** The word written in Morse on the Welcome screen. */
 const WORDMARK = "SOUNDER";
 const WORD_LAYOUT = layoutMorseWord(WORDMARK);
 
+const DEMONSTRATION_LABEL = "Demonstration: four taps and two taps write HI, and Sounder says it";
+const KEY_HINT = "Any press begins";
+const DEMONSTRATION_PARTS = ["tape", "message", "spoken", "key"] as const;
+
+export interface WelcomeScreenDeps extends WelcomeControllerDeps {
+  readonly settings: Pick<SettingsStore, "getSettings">;
+}
+
+interface WelcomeScreenProps {
+  /** Must be stable between renders. The App shell builds it once. */
+  readonly deps: WelcomeScreenDeps;
+  /** The first press ended: the App shell decides where it leads. */
+  readonly onWake: () => void;
+}
+
 /**
  * WelcomeScreen
  *
- * Switch path: any tap, hold or long hold on the key (or the whole surface)
- * advances to the Compose screen. This screen has no scan list; every press
- * is equivalent to "begin".
+ * Switch path: any press of any switch, of any length, on the brass key or anywhere on the
+ * screen, wakes the app, and so does the operator's switch key. The press ends the
+ * demonstration and is never keyed; its release shows the tour (a new device) or Compose (a
+ * returning one). There is no scan list: every press means "begin".
  *
- * Scan order: single focus target: the "begin" surface that fills the viewport.
+ * Scan order: none. The brass key is the one switch target and the only focusable control; the
+ * surface behind the page forwards pointer presses to the same switch for anyone who does not
+ * aim.
  *
- * The brass rule, the word in Morse and the knob are still pictures. Nothing here moves.
+ * Top to bottom: the wordmark, the story, the demonstration (a loop of the real tape, message
+ * line and a picture of the key, still under reduced motion), the prompt and the key. From
+ * 1024 px the wordmark and story are on the left, and the demonstration, prompt and key on the
+ * right, the key where it is on Compose.
  */
-export function WelcomeScreen() {
+export function WelcomeScreen({ deps, onWake }: WelcomeScreenProps) {
+  const snapshot = useWelcomeController(deps, onWake);
+  const reducedMotion = useReducedMotion();
+  const prompt = useMemo(
+    () => welcomePrompt(hasPhysicalKeyboard(), deps.settings.getSettings().keyboardKeys.primary),
+    [deps],
+  );
   const { marks, width } = WORD_LAYOUT;
   const height = MARK_HEIGHT;
+
   return (
-    <main className="welcome-screen" role="main" aria-label="Welcome to Sounder">
-      {/* Live region: announces state changes to screen-reader users */}
-      <div aria-live="polite" aria-atomic="true" className="sr-only" />
-
-      <div className="welcome-content">
-        <h1 className="welcome-title">Sounder</h1>
-
-        <div className="welcome-rule" aria-hidden="true" data-testid="welcome-rule" />
-        <svg
-          className="welcome-morse"
-          viewBox={`0 0 ${width} ${height}`}
-          width={width}
-          height={height}
-          role="img"
-          aria-label="SOUNDER in Morse code"
-          data-testid="welcome-morse"
-        >
-          {marks.map((mark, i) =>
-            mark.element === "dot" ? (
-              <circle
-                key={i}
-                cx={mark.x + DOT_RADIUS}
-                cy={height / 2}
-                r={DOT_RADIUS}
-                data-mark="dot"
-              />
-            ) : (
-              <rect
-                key={i}
-                x={mark.x}
-                y={0}
-                width={BAR_WIDTH}
-                height={height}
-                rx={height / 2}
-                data-mark="dash"
-              />
-            ),
-          )}
-        </svg>
-
-        <p className="welcome-tagline">Press any key, tap or click to begin</p>
-        <span className="welcome-knob" aria-hidden="true" data-testid="welcome-knob" />
-
-        <p className="welcome-story">
-          The key fell silent in 1999.
-          <br />
-          Press anything to wake it.
-        </p>
-      </div>
-
-      {/*
-        The entire viewport is a single switch target so the operator does not
-        need to aim. Visual feedback is applied to this element on pointerdown /
-        keydown; interaction is wired up once the input layer exists.
-      */}
+    <main
+      className={`screen welcome-screen${reducedMotion ? " reduced-motion" : ""}`}
+      aria-label="Welcome to Sounder"
+      data-testid="welcome-screen"
+    >
+      <div className="welcome-lamp" aria-hidden="true" data-testid="welcome-lamp" />
+      {/* Behind the page: pointer presses anywhere are the switch, so nobody has to aim. */}
       <div
         {...switchTargetProps()}
         className="welcome-key-target"
-        role="button"
-        tabIndex={0}
-        aria-label="Begin — press the switch, tap or click"
+        aria-hidden="true"
+        data-testid="welcome-key-target"
       />
-
-      <style>{`
-        .welcome-screen {
-          position: relative;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 100dvh;
-          min-height: 100vh;
-          background-color: var(--color-ink);
-          color: var(--color-paper);
-          font-family: var(--font-sans);
-          overflow: hidden;
-        }
-
-        .welcome-content {
-          position: relative;
-          z-index: 1;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          padding: var(--space-4) var(--space-3);
-          pointer-events: none;
-        }
-
-        .welcome-title {
-          font-family: var(--font-display);
-          font-size: clamp(3rem, 12vw, 6rem);
-          font-weight: 600;
-          color: var(--color-paper);
-          letter-spacing: -0.02em;
-          margin: 0 0 var(--space-2);
-          line-height: 1;
-        }
-
-        /* A fine brass rule under the wordmark, then the word in Morse. */
-        .welcome-rule {
-          width: min(100%, 15rem);
-          height: 1px;
-          background-color: var(--color-brass);
-          margin: 0 0 var(--space-2);
-        }
-
-        .welcome-morse {
-          display: block;
-          max-width: 100%;
-          fill: var(--color-brass);
-          margin: 0 0 var(--space-4);
-        }
-
-        .welcome-tagline {
-          font-family: var(--font-sans);
-          font-size: clamp(1.125rem, 4vw, 1.5rem);
-          color: var(--color-paper);
-          margin: 0 0 var(--space-2);
-          line-height: 1.4;
-        }
-
-        /* A quiet hint of the key's knob, near the prompt. */
-        .welcome-knob {
-          display: block;
-          width: 32px;
-          height: 32px;
-          margin: 0 0 var(--space-3);
-          border-radius: 50%;
-          background-image: radial-gradient(
-            circle at 35% 28%,
-            color-mix(in srgb, var(--color-ink) 70%, var(--color-paper)) 0%,
-            var(--color-ink) 65%
-          );
-          box-shadow:
-            0 0 0 2px var(--color-brass),
-            inset 0 2px 0 color-mix(in srgb, var(--color-paper) 22%, transparent);
-        }
-
-        .welcome-story {
-          font-family: var(--font-sans);
-          font-size: clamp(1rem, 3vw, 1.125rem);
-          color: var(--color-muted);
-          margin: 0;
-          line-height: 1.6;
-        }
-
-        /*
-         * Invisible full-viewport press target.
-         * Visible outline on focus for keyboard users.
-         */
-        .welcome-key-target {
-          position: absolute;
-          inset: 0;
-          cursor: pointer;
-          outline: none;
-        }
-
-        .welcome-key-target:focus-visible {
-          outline: 4px solid var(--color-brass);
-          outline-offset: -4px;
-        }
-
-        /* Press feedback: slight background brightening */
-        .welcome-key-target:active {
-          background-color: color-mix(
-            in srgb,
-            var(--color-signal) 6%,
-            transparent
-          );
-        }
-
-        /* Utility: visually hidden but announced by screen readers */
-        .sr-only {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          padding: 0;
-          margin: -1px;
-          overflow: hidden;
-          clip: rect(0, 0, 0, 0);
-          white-space: nowrap;
-          border: 0;
-        }
-      `}</style>
+      <div className="screen__page">
+        <div className="screen__col screen__col--left welcome-content">
+          <h1 className="welcome-title welcome-reveal">Sounder</h1>
+          <div
+            className="welcome-rule welcome-reveal"
+            aria-hidden="true"
+            data-testid="welcome-rule"
+          />
+          <svg
+            className="welcome-morse welcome-reveal"
+            viewBox={`0 0 ${width} ${height}`}
+            width={width}
+            height={height}
+            role="img"
+            aria-label="SOUNDER in Morse code"
+            data-testid="welcome-morse"
+          >
+            {marks.map((mark, i) =>
+              mark.element === "dot" ? (
+                <circle
+                  key={i}
+                  cx={mark.x + DOT_RADIUS}
+                  cy={height / 2}
+                  r={DOT_RADIUS}
+                  data-mark="dot"
+                />
+              ) : (
+                <rect
+                  key={i}
+                  x={mark.x}
+                  y={0}
+                  width={BAR_WIDTH}
+                  height={height}
+                  rx={height / 2}
+                  data-mark="dash"
+                />
+              ),
+            )}
+          </svg>
+          <p className="welcome-story welcome-reveal welcome-reveal--late">
+            The key fell silent in 1999.
+            <br />
+            Press anything to wake it.
+          </p>
+        </div>
+        <div className="screen__col screen__col--right welcome-right">
+          <div className="welcome-demo welcome-reveal welcome-reveal--late">
+            <SceneView
+              frame={snapshot.frame}
+              parts={DEMONSTRATION_PARTS}
+              label={DEMONSTRATION_LABEL}
+              reducedMotion={reducedMotion}
+              layout="row"
+              emptyMessageText="Your message"
+            />
+          </div>
+          <div className="screen__controls">
+            <p
+              className="welcome-prompt welcome-reveal welcome-reveal--late"
+              data-testid="welcome-prompt"
+            >
+              {prompt}
+            </p>
+            <BrassKey
+              pressed={snapshot.pressStartedAt !== null}
+              activeSource={snapshot.activeSource}
+              hint={KEY_HINT}
+            />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }

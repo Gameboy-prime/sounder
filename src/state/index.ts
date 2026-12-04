@@ -53,3 +53,5 @@ export type { WelcomeChoice, WelcomeChoiceStore } from "./welcome-choice-store";
 export type { LearnProgress, LessonLengths } from "./learn-progress";
 export { createLearnProgressStore } from "./learn-progress-store";
 export type { LearnProgressStore } from "./learn-progress-store";
+export { ALL_DONE, NONE_DONE, createHintStore } from "./hint-store";
+export type { HintId, HintRecord, HintStore } from "./hint-store";

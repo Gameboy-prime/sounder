@@ -1,5 +1,6 @@
-import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { test, expect } from "@playwright/test";
+import { animationsSettled } from "./helpers/switch";
 
 /**
  * Welcome screen — end-to-end tests.
@@ -22,11 +23,31 @@ test.describe("Welcome screen", () => {
     await expect(page.getByRole("heading", { name: "Sounder" })).toBeVisible();
   });
 
-  test("shows the begin prompt", async ({ page }) => {
-    await expect(page.getByText("Press any key, tap or click to begin")).toBeVisible();
+  test("shows the prompt that fits the device: the space bar on a laptop, the brass key on a phone", async ({
+    page,
+  }, testInfo) => {
+    const prompt = page.getByTestId("welcome-prompt");
+    await expect(prompt).toBeVisible();
+    await expect(prompt).toHaveText(
+      testInfo.project.name === "mobile-chrome"
+        ? "Press the brass key"
+        : "Press the space bar, or press the brass key",
+    );
+  });
+
+  test("shows the demonstration, labelled for screen readers, and the brass key", async ({
+    page,
+  }) => {
+    await expect(
+      page.getByRole("img", {
+        name: "Demonstration: four taps and two taps write HI, and Sounder says it",
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Key/ })).toBeVisible();
   });
 
   test("passes automated accessibility checks", async ({ page }) => {
+    await animationsSettled(page);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

@@ -27,6 +27,7 @@ import {
   createOfflineNoteStore,
   createPhrasesStore,
   createSettingsStore,
+  createHintStore,
   createWelcomeChoiceStore,
 } from "../state";
 import type {
@@ -35,6 +36,7 @@ import type {
   PhrasesStore,
   SettingsStore,
   VocabularyStore,
+  HintStore,
   WelcomeChoiceStore,
 } from "../state";
 import { createSettingsApplier } from "./apply-settings";
@@ -69,6 +71,8 @@ export interface AppServices {
   /** True where the device can vibrate; the Sound group shows Vibration only then. */
   readonly vibrationSupported: boolean;
   readonly welcomeChoice: WelcomeChoiceStore;
+  /** Which first-session hints in Compose are done. */
+  readonly hints: HintStore;
   readonly learnProgress: LearnProgressStore;
 }
 
@@ -153,6 +157,7 @@ export function createServices(options?: ServicesOptions): AppServices {
     haptics,
     vibrationSupported: env.vibration !== null,
     welcomeChoice: createWelcomeChoiceStore(),
+    hints: createHintStore(),
     learnProgress: createLearnProgressStore(LESSON_LENGTHS),
   };
 }

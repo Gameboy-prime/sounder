@@ -32,6 +32,7 @@ import {
   keyingScreen,
   lessonCards,
   lessonView,
+  statusText,
   withGuidance,
 } from "./learn-views";
 import type { GuideOpener, KeyingView, LearnView } from "./learn-views";
@@ -76,9 +77,7 @@ export function createLearnController(
   function announceTarget(current: KeyingView): void {
     const lesson = lessons.find((candidate) => candidate.number === current.state.lesson);
     const screen = keyingScreen(current, lesson);
-    announcer.announce(
-      screen.target ? `${screen.instruction} ${screen.target.words}` : screen.instruction,
-    );
+    announcer.announce(statusText(screen));
   }
 
   function openLesson(lesson: LessonDefinition): void {

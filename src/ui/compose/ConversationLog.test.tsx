@@ -75,6 +75,40 @@ describe("ConversationLog", () => {
     expect(screen.getByRole("region", { name: "Conversation log" })).toBeTruthy();
   });
 
+  describe("on a laptop, where the log fills the column", () => {
+    const log = Array.from({ length: 8 }, (_, i) => entry(`message ${i + 1}`, at(9, i)));
+
+    it("shows more than three messages, the newest last, and steps older ones down", () => {
+      render(<ConversationLog log={log} speechUnavailable={false} maxEntries={12} />);
+      const entries = screen.getAllByTestId("log-entry");
+      expect(entries.map((item) => item.textContent)).toEqual(log.map((item) => item.text));
+      expect(entries[7]?.className).toContain("log__entry--latest");
+      expect(entries[6]?.className).toContain("log__entry--older");
+      for (const older of entries.slice(0, 6))
+        expect(older.className).toContain("log__entry--oldest");
+    });
+
+    it("keeps the newest message in view by scrolling its own box to the bottom when one is added", () => {
+      const { rerender } = render(
+        <ConversationLog log={log.slice(0, 7)} speechUnavailable={false} maxEntries={12} />,
+      );
+      const box = screen.getByTestId("log");
+      Object.defineProperty(box, "scrollHeight", { configurable: true, value: 640 });
+      box.scrollTop = 0;
+      rerender(<ConversationLog log={log} speechUnavailable={false} maxEntries={12} />);
+      expect(box.scrollTop).toBe(640);
+    });
+
+    it("is one tab stop, so a helper with a keyboard can scroll it; the phone log is not", () => {
+      const { rerender } = render(
+        <ConversationLog log={log} speechUnavailable={false} maxEntries={12} />,
+      );
+      expect(screen.getByTestId("log").getAttribute("tabindex")).toBe("0");
+      rerender(<ConversationLog log={log} speechUnavailable={false} />);
+      expect(screen.getByTestId("log").hasAttribute("tabindex")).toBe(false);
+    });
+  });
+
   it("says plainly when word suggestions are not available, and not otherwise", () => {
     const { rerender } = render(<ConversationLog log={[]} speechUnavailable={false} />);
     expect(screen.queryByTestId("word-list-unavailable")).toBeNull();

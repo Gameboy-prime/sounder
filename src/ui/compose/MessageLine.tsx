@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 
 interface MessageLineProps {
   readonly message: string;
+  /** What an empty message says. Default: how to key the first letter. */
+  readonly emptyText?: string;
 }
 
 /**
@@ -12,7 +14,7 @@ interface MessageLineProps {
  *
  * Switch path: none. The message is information only and has no scan target.
  */
-export function MessageLine({ message }: MessageLineProps) {
+export function MessageLine({ message, emptyText = "Tap the key for E" }: MessageLineProps) {
   const boxRef = useRef<HTMLElement>(null);
 
   // Keep the newest lines (and the caret) in view when the text outgrows the box.
@@ -25,7 +27,7 @@ export function MessageLine({ message }: MessageLineProps) {
     <section aria-label="Message" className="message" data-testid="message" ref={boxRef}>
       {message === "" ? (
         <p className="message__prompt" data-testid="message-prompt">
-          Tap the key for E
+          {emptyText}
           <span className="message__caret" aria-hidden="true" />
         </p>
       ) : (

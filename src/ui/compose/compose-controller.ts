@@ -12,7 +12,7 @@
  * when nothing is.
  */
 
-import type { KeyerEvent } from "../../engine";
+import type { KeyerEvent, KeyerOutput } from "../../engine";
 import type { SwitchSource } from "../../input";
 import type { Settings } from "../../state";
 import { createAnnouncer, createEmitter } from "../shared/emitter";
@@ -26,6 +26,7 @@ import type {
   ComposeSnapshot,
 } from "./compose-controller-types";
 import { createComposeKeyer } from "./compose-keyer";
+import { createComposeHints } from "./compose-hints";
 import { createComposerLink } from "./composer-link";
 import { giveKeyerFeedback } from "./keyer-feedback";
 import type { NavigationTarget } from "./menu-registry";
@@ -49,11 +50,13 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   let snapshot: ComposeSnapshot;
 
   const message = () => session.getComposer().message;
+  const hints = createComposeHints(deps.hints);
   const applyToComposer = createComposerLink({
     ...deps,
     announcer,
     onNothingToSay: () => void (nothingToSay = true),
     onAlarm: () => alarms.emit(),
+    onSpoken: () => hints.feed({ type: "message-spoken" }),
   });
   const menu = createMenuRunner({
     ...deps,
@@ -67,8 +70,12 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       raiseAlarm: () => alarms.emit(),
     }),
     announcer,
-    onClosed: () => keyer.reset(),
+    onClosed: () => {
+      keyer.reset();
+      hints.feed({ type: "menu-closed" });
+    },
     onNavigate(target) {
+      if (target === "phrases") hints.feed({ type: "phrases-opened" });
       // Publish the closed menu first, so a listener reading the snapshot sees it closed.
       emit();
       navigations.emit(target);
@@ -120,6 +127,9 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       suggestions: tracker.views(message()),
       wordListStatus: suggestions ? suggestions.status() : "off",
       notice,
+      hint: hints.hint(),
+      hintAnnouncement: hints.announcement(),
+      hintsPending: hints.pending(),
     };
   }
 
@@ -130,6 +140,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
 
   function runKeyer(event: KeyerEvent, source: SwitchSource): void {
     const outputs = keyer.step(event, source);
+    const messageBefore = message();
     // Sound cues play before any suggestion is computed, so the operator hears the letter
     // without waiting on the word list.
     withSuggestionAnnouncement(announcing, () => {
@@ -145,6 +156,19 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
         return;
       }
     });
+    feedHints(outputs, messageBefore);
+  }
+
+  /** Tells the hint sequence what this step did, after the step's own announcement. */
+  function feedHints(outputs: readonly KeyerOutput[], messageBefore: string): void {
+    for (const output of outputs) {
+      if (output.type === "character") hints.feed({ type: "letter-committed" });
+      else if (output.type === "space") hints.feed({ type: "word-ended" });
+      else if (output.type === "long-hold") hints.feed({ type: "menu-opened" });
+    }
+    if (message() !== messageBefore && !menu.isOpen() && tracker.views(message()).length > 0) {
+      hints.feed({ type: "suggestions-shown" });
+    }
   }
 
   function onPress({ source, switchId, downAt, upAt }: FinishedPress): void {

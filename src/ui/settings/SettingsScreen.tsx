@@ -63,7 +63,7 @@ export function SettingsScreen({ deps, onLeave }: SettingsScreenProps) {
       screenName="Settings"
       title={snapshot.title}
       titleId="settings-title"
-      eyebrow={snapshot.subtitle ?? "Settings"}
+      context={snapshot.subtitle}
       activeSource={snapshot.activeSource}
       timing={snapshot.timing}
       now={snapshot.now}

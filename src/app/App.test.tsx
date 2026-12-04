@@ -20,16 +20,153 @@ function key(type: "keydown" | "keyup", code = "Space"): void {
 }
 
 describe("App", () => {
-  it("shows Welcome first; the first press ends on welcome choices and is not keyed", () => {
+  it("shows Welcome first; the first press shows the tour and is not keyed", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Sounder" })).toBeTruthy();
     expect(screen.queryByTestId("compose")).toBeNull();
 
     act(() => key("keydown"));
     act(() => key("keyup"));
-    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
-    expect(screen.getByText("Start talking")).toBeTruthy();
-    expect(screen.getByText("Learn Morse first")).toBeTruthy();
+    expectScreen("tour");
+    expect(screen.getByRole("heading", { name: "One button. A whole voice." })).toBeTruthy();
+    expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe("1 of 4");
+  });
+
+  it("a hold on the tour skips to the choices: Try it, Start talking, Show the tour again, Back", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      expectScreen("tour");
+      time.hold();
+      expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+      expect(screen.getAllByTestId("scan-item-label").map((label) => label.textContent)).toEqual([
+        "Try it: a one-minute guide",
+        "Start talking",
+        "Show the tour again",
+        "Back",
+      ]);
+      expect(
+        screen.getByTestId("scan-list").querySelector('[data-highlighted="true"]')?.textContent,
+      ).toContain("Try it: a one-minute guide");
+    } finally {
+      time.restore();
+    }
+  });
+
+  it("taps through four cards and then shows the choices", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      for (let card = 1; card <= 4; card++) {
+        expectScreen("tour");
+        expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe(`${card} of 4`);
+        time.tap();
+      }
+      expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+    } finally {
+      time.restore();
+    }
+  });
+
+  it("a long hold on the first card goes back to Welcome", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      time.longHold();
+      expectScreen("welcome");
+      expect(screen.getByRole("heading", { name: "Sounder" })).toBeTruthy();
+    } finally {
+      time.restore();
+    }
+  });
+
+  it("Back on the choices returns to the last card, and Show the tour again to the first", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      time.hold();
+      time.longHold();
+      expectScreen("tour");
+      expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe("4 of 4");
+      time.hold();
+      // Try it, then Start talking, then Show the tour again.
+      time.tap();
+      time.tap();
+      time.hold();
+      expectScreen("tour");
+      expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe("1 of 4");
+      expect(localStorage.getItem(WELCOME_CHOICE_KEY)).toBeNull();
+    } finally {
+      time.restore();
+    }
+  });
+
+  it("Start talking stores the choice and opens Compose; the next first press goes straight there", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      time.hold();
+      time.tap();
+      time.hold();
+      expectScreen("compose");
+      expect(JSON.parse(localStorage.getItem(WELCOME_CHOICE_KEY) ?? "null")).toEqual({
+        version: 1,
+        chosen: "start",
+      });
+    } finally {
+      time.restore();
+    }
+    cleanup();
+    render(<App />);
+    act(() => key("keydown"));
+    act(() => key("keyup"));
+    expectScreen("compose");
+  });
+
+  it("Try it stores the choice and opens the guide at its first step", () => {
+    const time = virtualTime();
+    try {
+      render(<App services={createServices()} />);
+      time.tap();
+      time.hold();
+      time.hold();
+      expectScreen("learn");
+      expect(screen.getByTestId("learn").getAttribute("data-view")).toBe("guide");
+      expect(JSON.parse(localStorage.getItem(WELCOME_CHOICE_KEY) ?? "null")).toEqual({
+        version: 1,
+        chosen: "learn",
+      });
+    } finally {
+      time.restore();
+    }
+  });
+
+  it("How it works in More replays the tour and returns to Compose with the message unchanged", () => {
+    const services = createServices();
+    services.session.setComposer({ message: "HI", log: [], tape: [] });
+    render(<App services={services} initialScreen="compose" />);
+    const time = virtualTime();
+    try {
+      time.longHold();
+      for (let i = 0; i < 6; i++) time.tap();
+      time.hold();
+      time.hold();
+      expectScreen("tour");
+      time.tap();
+      expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe("2 of 4");
+      time.hold();
+      expectScreen("compose");
+      expect(screen.getByTestId("message-text").textContent).toContain("HI");
+      // A replay stores nothing.
+      expect(localStorage.getItem(WELCOME_CHOICE_KEY)).toBeNull();
+    } finally {
+      time.restore();
+    }
   });
 
   it("goes straight to Compose on the first press once a choice is stored, with nothing keyed", () => {
@@ -57,7 +194,7 @@ describe("App", () => {
     act(() => {
       window.dispatchEvent(up);
     });
-    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+    expectScreen("tour");
     expect(screen.queryByRole("heading", { name: "Sounder" })).toBeNull();
   });
 
@@ -104,6 +241,9 @@ function expectScreen(name: Screen): void {
   switch (name) {
     case "welcome":
       expect(screen.getByRole("heading", { name: "Sounder" })).toBeTruthy();
+      break;
+    case "tour":
+      expect(screen.getByTestId("tour")).toBeTruthy();
       break;
     case "compose":
       expect(screen.getByTestId("compose")).toBeTruthy();
@@ -162,6 +302,7 @@ function virtualTime() {
 describe("App shell: alarm and navigation", () => {
   const SCREENS: readonly Screen[] = [
     "welcome",
+    "tour",
     "compose",
     "learn",
     "phrases",
@@ -218,11 +359,11 @@ describe("App shell: alarm and navigation", () => {
     act(() => key("keydown"));
     act(() => key("keyup"));
     expectScreen("welcome");
-    expect(screen.queryByTestId("welcome-choices")).toBeNull();
+    expect(screen.queryByTestId("tour")).toBeNull();
     act(() => services.alarm.stopFromButton());
     act(() => key("keydown"));
     act(() => key("keyup"));
-    expect(screen.getByTestId("welcome-choices")).toBeTruthy();
+    expectScreen("tour");
   });
 
   it("Compose to Phrases and back keeps the Message and the log", () => {

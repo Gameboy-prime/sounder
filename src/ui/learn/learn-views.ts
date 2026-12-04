@@ -132,8 +132,53 @@ interface KeyingTarget {
   readonly letter: string | null;
   /** The code drawn as shapes under the letter. */
   readonly code: readonly Element[];
-  /** For a spoken text equivalent, for example "E: dot". */
+  /** The text equivalent of the shapes, one natural sentence: "E is one dot. Tap once." */
   readonly words: string;
+}
+
+const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+
+const countWord = (count: number): string => COUNT_WORDS[count] ?? String(count);
+
+/** The elements grouped into runs of the same kind: dot dot dash is two dots, then one dash. */
+function runsOf(code: readonly Element[]): { element: Element; count: number }[] {
+  const runs: { element: Element; count: number }[] = [];
+  for (const element of code) {
+    const last = runs[runs.length - 1];
+    if (last?.element === element) last.count += 1;
+    else runs.push({ element, count: 1 });
+  }
+  return runs;
+}
+
+/** "a dot", "three dashes". Alone in a code, a single element is "one dot". */
+function runShapes(
+  { element, count }: { element: Element; count: number },
+  alone: boolean,
+): string {
+  const noun = count === 1 ? element : `${element}${element === "dash" ? "es" : "s"}`;
+  return count === 1 ? `${alone ? "one" : "a"} ${noun}` : `${countWord(count)} ${noun}`;
+}
+
+/** "tap once", "hold twice", "tap three times". */
+function runPresses({ element, count }: { element: Element; count: number }): string {
+  const verb = element === "dot" ? "tap" : "hold";
+  return `${verb} ${count === 1 ? "once" : count === 2 ? "twice" : `${countWord(count)} times`}`;
+}
+
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * What a letter's code is and what to do, as one natural sentence that never says the letter
+ * twice: "E is one dot. Tap once." and "B is a dash, then three dots. Hold once, then tap three
+ * times."
+ */
+export function learnStatusSentence(letter: string, code: readonly Element[]): string {
+  const runs = runsOf(code);
+  const alone = runs.length === 1;
+  const shapes = runs.map((run) => runShapes(run, alone)).join(", then ");
+  const presses = runs.map(runPresses).join(", then ");
+  return `${letter} is ${shapes}. ${capitalise(presses)}.`;
 }
 
 export interface KeyingScreen {
@@ -145,12 +190,23 @@ export interface KeyingScreen {
   readonly guidance: string | null;
 }
 
+/**
+ * The one line the status and the live region say for a keying screen: the sentence for the
+ * letter ("E is one dot. Tap once."), after the instruction only when the instruction is about
+ * the practice word. A dot or dash step has no letter, so its instruction says it all.
+ */
+export function statusText(screen: KeyingScreen): string {
+  const { target, word, instruction } = screen;
+  if (target === null || target.letter === null) return instruction;
+  return word === null ? target.words : `${instruction} ${target.words}`;
+}
+
 function targetView(target: LessonTarget): KeyingTarget {
   if (target.kind === "element") {
     return { letter: null, code: [target.element], words: target.element };
   }
   const code = encode(target.letter)[0] ?? [];
-  return { letter: target.letter, code, words: `${target.letter}: ${code.join(" ")}` };
+  return { letter: target.letter, code, words: learnStatusSentence(target.letter, code) };
 }
 
 function practiceWord(

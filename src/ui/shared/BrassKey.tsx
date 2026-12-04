@@ -10,6 +10,11 @@ interface BrassKeyProps {
   readonly activeSource: SwitchSource | null;
   /** What each gesture does on this screen. Default: the Compose gestures. */
   readonly hint?: string;
+  /**
+   * A picture of the key inside a scene: no switch target, no role, no text. The real key is
+   * always on the screen as well, so a picture of it must never be a second switch.
+   */
+  readonly decorative?: boolean;
 }
 
 /**
@@ -23,7 +28,23 @@ interface BrassKeyProps {
  * Switch path: scan position none (it is the switch itself). Tap, hold and long hold on
  * it are the three gestures. The visible text is the same as the accessible text.
  */
-export function BrassKey({ pressed, activeSource, hint = COMPOSE_KEY_HINT }: BrassKeyProps) {
+export function BrassKey({
+  pressed,
+  activeSource,
+  hint = COMPOSE_KEY_HINT,
+  decorative = false,
+}: BrassKeyProps) {
+  if (decorative) {
+    return (
+      <div
+        className={`brass-key brass-key--picture${pressed ? " brass-key--down" : ""}`}
+        aria-hidden="true"
+        data-pressed={pressed ? "true" : "false"}
+      >
+        <span className="brass-key__knob" />
+      </div>
+    );
+  }
   return (
     <div
       {...switchTargetProps()}

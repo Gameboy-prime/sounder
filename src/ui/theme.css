@@ -32,6 +32,12 @@
   /* Alarm only — never decorative */
   --color-alarm: #d1432f;
 
+  /* The scan highlight's raised background: a step lighter than --color-ink-raised. */
+  --color-ink-lift: #2a2520;
+
+  /* The warm pool of one lamp behind the Welcome screen. None in High contrast. */
+  --color-lamp: color-mix(in srgb, var(--color-brass) 24%, transparent);
+
   /* ── High-contrast theme overrides ────────────────────────── */
   /* Applied via .theme-high-contrast on <html> or <body> */
 
@@ -53,7 +59,12 @@
   --gutter: 16px;
   --column-phone-max: 640px;
   --column-desktop-max: 1200px;
+  /* 56 px on a laptop and tall phones; 48 px on a phone under 900 px tall (see compose.css). */
   --header-height: 56px;
+  /* The brass key on a laptop or desktop: the same on every screen, so it never moves. */
+  --key-height: clamp(280px, 36dvh, 340px);
+  /* The longest a line of reading text runs in the left column of a desktop screen. */
+  --content-max: 36rem;
 }
 
 /*
@@ -100,6 +111,8 @@ body {
   --color-brass: #b8923a;
   --color-signal: #ffc247;
   --color-alarm: #d1432f;
+  --color-ink-lift: #2a2520;
+  --color-lamp: color-mix(in srgb, var(--color-brass) 24%, transparent);
 }
 
 /* ── High-contrast theme ─────────────────────────────────────── */
@@ -107,6 +120,8 @@ body {
 .theme-high-contrast {
   --color-ink: #000000;
   --color-ink-raised: #111111;
+  --color-ink-lift: #262626;
+  --color-lamp: transparent;
   --color-rule: #444444;
   --color-paper: #ffffff;
   --color-paper-ink: #000000;
@@ -122,6 +137,8 @@ body {
   color-scheme: light;
   --color-ink: #f2e8d5;
   --color-ink-raised: #e8dcc5;
+  --color-ink-lift: #faf4e8;
+  --color-lamp: color-mix(in srgb, white 60%, transparent);
   --color-rule: #c8bba5;
   --color-paper: #2a2118;
   --color-paper-ink: #f2e8d5;

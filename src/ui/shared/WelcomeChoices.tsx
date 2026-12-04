@@ -11,7 +11,16 @@ import "./welcome-choices.css";
 
 const WELCOME_CHOICES_TITLE = "Choose how to begin";
 
+/** What a hold on a card asks the App to do: the two stored choices, or the tour again. */
+export type WelcomeOutcome = WelcomeChoice | "tour";
+
 const ITEMS: readonly ScanItemView[] = [
+  {
+    id: "learn",
+    label: "Try it: a one-minute guide",
+    kind: "card",
+    description: "Key your first letters, with help.",
+  },
   {
     id: "start",
     label: "Start talking",
@@ -19,10 +28,10 @@ const ITEMS: readonly ScanItemView[] = [
     description: "Go to Compose and start writing.",
   },
   {
-    id: "learn",
-    label: "Learn Morse first",
+    id: "tour",
+    label: "Show the tour again",
     kind: "card",
-    description: "A one-minute guide to your first letters.",
+    description: "Read the four cards once more.",
   },
   { id: "back", label: "Back", kind: "back" },
 ];
@@ -33,25 +42,28 @@ const KEY_HINT = "Tap next · Hold choose · Long hold back";
 interface WelcomeChoicesProps {
   /** Must be stable between renders. The App shell builds it once. */
   readonly deps: ScanScreenDeps;
-  readonly onChoose: (choice: WelcomeChoice) => void;
-  /** Back, or a long hold: the Welcome screen again. */
+  /** Must be stable between renders. */
+  readonly onChoose: (outcome: WelcomeOutcome) => void;
+  /** Back, or a long hold: the last card of the tour. Must be stable between renders. */
   readonly onBack: () => void;
 }
 
 /**
- * Welcome choices: after the first press on the Welcome screen, two large cards, Start talking
- * and Learn Morse first, each with one line saying what happens next, then Back.
+ * Welcome choices: after the tour, three large cards (Try it, Start talking, Show the tour
+ * again), each with one line saying what happens next, then Back.
  *
  * Switch path (one-switch.md): tap moves between the cards and Back and wraps; hold chooses;
- * long hold, or Back, returns to the Welcome screen.
+ * long hold, or Back, returns to the last card of the tour.
  *
- * Scan order: Start talking (highlighted first), Learn Morse first, Back. It is the only focus
- * order; the brass key has no scan position. Nothing here moves on a timer.
+ * Scan order: Try it: a one-minute guide (highlighted first, because trying is the fastest way
+ * to understand), Start talking, Show the tour again, Back. It is the only focus order; the
+ * brass key has no scan position. Nothing here moves on a timer.
  */
 export function WelcomeChoices({ deps, onChoose, onBack }: WelcomeChoicesProps) {
   const options = useMemo(() => ({ title: WELCOME_CHOICES_TITLE, items: ITEMS }), []);
   const choose = useCallback(
-    (item: ScanItemView) => onChoose(item.id === "learn" ? "learn" : "start"),
+    (item: ScanItemView) =>
+      onChoose(item.id === "learn" ? "learn" : item.id === "tour" ? "tour" : "start"),
     [onChoose],
   );
   const snapshot = useScanScreen(deps, options, { onChoose: choose, onBack });
@@ -63,7 +75,7 @@ export function WelcomeChoices({ deps, onChoose, onBack }: WelcomeChoicesProps) 
       screenName="Welcome"
       title={WELCOME_CHOICES_TITLE}
       titleId="welcome-choices-title"
-      eyebrow={`Using: ${sourceLabel(snapshot.activeSource)}`}
+      context={`Using: ${sourceLabel(snapshot.activeSource)}`}
       activeSource={snapshot.activeSource}
       timing={snapshot.timing}
       now={snapshot.now}
@@ -72,6 +84,7 @@ export function WelcomeChoices({ deps, onChoose, onBack }: WelcomeChoicesProps) 
       zoneNames={ZONES}
       keyHint={KEY_HINT}
       announcement={snapshot.announcement}
+      statusText={snapshot.items[snapshot.index]?.label}
     >
       <div className="welcome-choices">
         <ScanList

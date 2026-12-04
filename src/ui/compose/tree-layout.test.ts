@@ -57,18 +57,21 @@ describe("layoutTree", () => {
     expect(radiusAt(layout, 4)).toBeLessThanOrEqual(11);
   });
 
-  it("keeps letters at 10 px or more on the base levels at 360 px", () => {
+  it("reads at 11 px or more on the base levels at 360 px", () => {
     const base = layoutTree(360, []).nodes.filter((n) => n.level >= 1);
-    for (const node of base) expect(node.fontSize).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
+    for (const node of base) expect(node.fontSize).toBeGreaterThanOrEqual(11);
+    expect(MIN_FONT_SIZE).toBe(11);
   });
 
-  it("keeps one height at one width whatever the sequence", () => {
-    const heights = new Set(
-      [[], ["dot"], ["dot", "dot", "dot", "dot", "dash"], SOS].map(
+  it("keeps one height at one width while the base levels are drawn, and reserves nothing for the deep level", () => {
+    const base = new Set(
+      [[], ["dot"], ["dot", "dash"], ["dash", "dash", "dot"]].map(
         (s) => layoutTree(360, s as Element[]).height,
       ),
     );
-    expect(heights.size).toBe(1);
+    expect(base.size).toBe(1);
+    const deep = layoutTree(360, SOS);
+    expect(deep.height).toBeGreaterThan([...base][0] ?? 0);
   });
 
   it("draws the deep level below the lit node and inside the bounds", () => {

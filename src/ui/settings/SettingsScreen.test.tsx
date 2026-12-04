@@ -50,6 +50,28 @@ function deps() {
 }
 
 describe("Settings screen", () => {
+  it("shows no label on the top list, 'Settings' over a group and the group over a row's list", () => {
+    const { value, press } = deps();
+    const { container } = render(<SettingsScreen deps={value} />);
+    const label = () => container.querySelector(".switch-screen__eyebrow")?.textContent ?? null;
+    const title = () => screen.getByTestId("screen-title").textContent ?? "";
+    // The top list: "Settings" with no label above it.
+    expect(title()).toBe("Settings");
+    expect(label()).toBeNull();
+    // Every group: its own title, under "Settings".
+    const groups = screen.getAllByTestId("scan-item").length - 1;
+    for (let group = 0; group < groups; group++) {
+      for (let i = 0; i < group; i++) press(TAP_MS);
+      press(HOLD_MS);
+      expect(label()).toBe("Settings");
+      expect(label()?.toLowerCase()).not.toBe(title().toLowerCase());
+      press(2500); // long hold: back to the top list
+      expect(label()).toBeNull();
+      // Back on the top list the highlight is on the group just left; return to the first.
+      for (let i = group; i < groups; i++) press(TAP_MS);
+    }
+  });
+
   it("is all scan list and brass key: no input, select, textarea or range control", () => {
     const { value, press } = deps();
     const { container } = render(<SettingsScreen deps={value} />);

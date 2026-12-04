@@ -91,10 +91,14 @@ function editorView(view: SettingsView, context: SettingsContext): NumberEditorV
 export function buildSettingsSnapshot(input: SnapshotInput): SettingsSnapshot {
   const { view, context } = input;
   const group = navGroup(view);
+  const title = navTitle(view, context);
+  // A group's own list is titled by the group, so it sits under "Settings"; a row inside a group
+  // (the Theme list) sits under the group's name. The top list has no label.
+  const groupName = group === null ? null : groupLabel(group);
   return {
     view,
-    title: navTitle(view, context),
-    subtitle: group === null ? null : groupLabel(group),
+    title,
+    subtitle: groupName === null ? null : groupName === title ? "Settings" : groupName,
     items: navItems(view, context),
     index: view.kind === "number" ? 0 : view.index,
     editor: editorView(view, context),

@@ -7,6 +7,7 @@ import {
   keyPattern,
   openApp,
   press,
+  reachWelcomeChoices,
   tap,
   wait,
 } from "./helpers/switch";
@@ -20,13 +21,11 @@ test.describe("Learn: the guided first minute", () => {
     await installFakeSpeech(page);
     await openApp(page);
 
-    // The first press wakes Welcome and offers the two choices.
-    await tap(page);
-    await wait(page, 200);
+    // The first press wakes Welcome and shows the tour; a hold skips it to the choices, where
+    // "Try it: a one-minute guide" is highlighted first.
+    await reachWelcomeChoices(page);
     await expect(page.getByTestId("welcome-choices")).toBeVisible();
-    await expect(highlightedScanLabel(page)).toHaveText("Start talking");
-    await tap(page);
-    await expect(highlightedScanLabel(page)).toHaveText("Learn Morse first");
+    await expect(highlightedScanLabel(page)).toHaveText("Try it: a one-minute guide");
     await hold(page);
 
     const instruction = page.getByTestId("instruction");
@@ -53,9 +52,7 @@ test.describe("Learn: the guided first minute", () => {
 
   test("a wrong letter shows the right path again, with no failure", async ({ page }) => {
     await openApp(page);
-    await tap(page);
-    await wait(page, 200);
-    await tap(page);
+    await reachWelcomeChoices(page);
     await hold(page);
     await tap(page);
     await wait(page, PRESS.gap);

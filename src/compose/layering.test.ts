@@ -201,6 +201,46 @@ describe("layering", () => {
     }
   });
 
+  it("the pure first-impressions modules import no React, DOM, speech, state or app code and read no clock", () => {
+    const pure = [
+      "src/ui/tour/tour-nav.ts",
+      "src/ui/tour/tour-cards.ts",
+      "src/ui/tour/illustrations.ts",
+      "src/ui/shared/demo-timeline.ts",
+    ];
+    for (const file of pure) {
+      const source = read(file);
+      for (const spec of imports(source)) {
+        expect(spec, `${file} imports ${spec}`).not.toMatch(
+          /^react|\/speech(\/|$)|\/state(\/|$)|(^|\/)app(\/|$)|^\.\.\/\.\.\/input/,
+        );
+      }
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(code, file).not.toMatch(
+        /\bwindow\b|\bdocument\b|\bnavigator\b|\blocalStorage\b|\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b/,
+      );
+    }
+  });
+
+  it("the hint sequence imports only types from src/state, no React, no DOM and no clock", () => {
+    const file = "src/ui/compose/hint-sequence.ts";
+    const source = read(file);
+    for (const spec of imports(source)) {
+      expect(spec, `${file} imports ${spec}`).toMatch(/^\.\.\/\.\.\/state$/);
+    }
+    expect(source).toMatch(/import type \{[^}]*\} from "\.\.\/\.\.\/state"/);
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    expect(code, file).not.toMatch(
+      /\bwindow\b|\bdocument\b|\bnavigator\b|\blocalStorage\b|\bDate\.now\b|\bperformance\.now\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b/,
+    );
+  });
+
+  it("the Welcome and tour controllers are connectors: they are scanned with the other controllers", () => {
+    const controllers = production("src/ui", /-controller\.ts$/).map((f) => f.replace(/\\/g, "/"));
+    expect(controllers).toContain("src/ui/tour/tour-controller.ts");
+    expect(controllers).toContain("src/ui/shared/welcome-controller.ts");
+  });
+
   it("the action menu component never special-cases suggestions", () => {
     expect(read("src/ui/compose/ActionMenu.tsx")).not.toMatch(/suggestion/i);
   });

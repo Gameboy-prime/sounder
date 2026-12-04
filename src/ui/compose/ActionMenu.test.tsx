@@ -126,18 +126,24 @@ describe("ActionMenu", () => {
     expect(readFileSync(join(process.cwd(), "src/ui/theme.css"), "utf8")).toMatch(
       /--color-shade: color-mix\(in srgb, var\(--color-ink\) 70%/,
     );
-    const z = (selector: string) =>
-      Number(new RegExp(`${selector} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
-    expect(z("\\.compose__controls")).toBeGreaterThan(z("\\.action-menu"));
-    expect(z("\\.action-menu")).toBeGreaterThan(z("\\.action-menu-scrim"));
+    const shared = readFileSync(join(process.cwd(), "src/ui/shared/desktop-layout.css"), "utf8");
+    const z = (source: string, selector: string) =>
+      Number(new RegExp(`${selector} \\{[^}]*z-index: (\\d+)`).exec(source)?.[1]);
+    // The controls are the shared `.screen__controls`, declared once for every screen.
+    expect(z(shared, "\\.screen__controls")).toBeGreaterThan(z(css, "\\.action-menu"));
+    expect(z(css, "\\.action-menu")).toBeGreaterThan(z(css, "\\.action-menu-scrim"));
     expect(/\n\.action-menu \{([^}]*)\}/.exec(css)?.[1]).toContain("var(--controls-height");
   });
 
-  it("does not scale the highlighted item under reduced motion", () => {
+  // Changed in first-impressions: the highlight is an inset ring, so it never scales or changes
+  // the item's box, with or without reduced motion.
+  it("draws the highlighted item as an inset ring and never scales it", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
-    expect(css).toMatch(
-      /\.reduced-motion \.action-menu__item\.is-highlighted \{\s*transform: none/,
-    );
+    const highlighted = /\.action-menu__item\.is-highlighted \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(highlighted).toContain("inset 0 0 0 4px var(--color-brass)");
+    expect(highlighted).not.toMatch(/transform|border|margin|padding/);
+    const item = /\n\.action-menu__item \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(item).toContain("border: 0");
   });
 
   it("has text help for the three gestures", () => {

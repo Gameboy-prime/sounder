@@ -1,0 +1,167 @@
+/*
+ * The Welcome screen: the first thing anyone sees. One lamp's warm pool on the ink, the
+ * wordmark in Fraunces, two lines of story, the demonstration and the brass key. Tokens only.
+ * The page grid is src/ui/shared/desktop-layout.css.
+ */
+
+.welcome-screen {
+  isolation: isolate;
+}
+
+/* The warm pool of one lamp: a soft radial light behind the content. None in High contrast. */
+.welcome-lamp {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    ellipse 70% 55% at 50% 34%,
+    var(--color-lamp) 0%,
+    color-mix(in srgb, var(--color-lamp) 35%, transparent) 48%,
+    transparent 78%
+  );
+}
+.theme-high-contrast .welcome-lamp {
+  display: none;
+}
+
+/* Behind everything: a press anywhere on the screen wakes it, with no aiming. */
+.welcome-key-target {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: pointer;
+}
+
+.welcome-screen .screen__page {
+  position: relative;
+  z-index: 1;
+  /* Clicks fall through the page to the target behind it; the key keeps its own. */
+  pointer-events: none;
+}
+.welcome-screen .brass-key {
+  pointer-events: auto;
+}
+
+.welcome-content {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.welcome-right {
+  align-items: stretch;
+}
+
+.welcome-title {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-paper);
+}
+
+/* A fine brass rule under the wordmark, then the word in Morse. */
+.welcome-rule {
+  width: min(100%, 15rem);
+  height: 1px;
+  margin: 0 auto;
+  background-color: var(--color-brass);
+}
+.welcome-morse {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  fill: var(--color-brass);
+}
+
+.welcome-story {
+  margin: 0;
+  font-size: clamp(1.0625rem, 3.4vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--color-paper);
+}
+
+.welcome-demo {
+  margin-top: var(--space-1);
+}
+
+.welcome-prompt {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.0625rem, 3.6vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-paper);
+}
+
+/* One slow, quiet reveal on load. It never blocks the first press, and it is absent under reduced motion. */
+@keyframes welcome-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.welcome-screen:not(.reduced-motion) .welcome-reveal {
+  animation: welcome-reveal 700ms ease-out both;
+}
+.welcome-screen:not(.reduced-motion) .welcome-reveal--late {
+  animation-delay: 250ms;
+}
+
+@media (min-width: 1024px) {
+  .welcome-content {
+    gap: var(--space-3);
+  }
+  .welcome-title {
+    font-size: 5.5rem;
+  }
+  .welcome-story {
+    font-size: 1.5rem;
+  }
+  .welcome-right {
+    justify-content: flex-end;
+  }
+  /* The demonstration sits just above the prompt and the key: what to watch, then what to press. */
+  .welcome-right > .screen__controls {
+    margin-top: 0;
+  }
+  .welcome-demo {
+    margin-bottom: var(--space-4);
+  }
+  /* The demonstration sits just above the prompt and the key, at a size a laptop can read. */
+  .welcome-screen .scene .tape {
+    height: 72px;
+  }
+  .welcome-screen .scene .tape::before {
+    top: 25px;
+  }
+  .welcome-screen .scene .tape__group {
+    padding-top: 14px;
+  }
+  .welcome-screen .scene .tape__letter {
+    font-size: 1.125rem;
+  }
+  .welcome-screen .scene .message {
+    height: 88px;
+  }
+  .welcome-screen .scene .message__text,
+  .welcome-screen .scene .message__prompt {
+    font-size: 2.75rem;
+  }
+  .welcome-screen .scene .brass-key--picture {
+    width: 144px;
+    height: 144px;
+  }
+  .welcome-screen .scene__spoken-line {
+    font-size: 2.25rem;
+  }
+  .welcome-screen .scene__spoken {
+    min-height: 3rem;
+  }
+}

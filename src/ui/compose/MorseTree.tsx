@@ -26,8 +26,10 @@ function describe(sequence: readonly Element[], next: readonly TreeNode[]): stri
 
 /**
  * The Morse tree. Root at the top; a dot goes left (a short dotted branch) and a dash goes
- * right (a dashed branch), and a small legend under the root says so. Positions come from
- * `layoutTree`, so no two nodes overlap at any width.
+ * right (a dashed branch), and a quiet caption in the top-left corner says so, where no edge
+ * crosses it. Positions come from `layoutTree`, so no two nodes overlap at any width. The tree
+ * spans the whole width of its column, and the deep level (digits and punctuation) is drawn
+ * below the base levels only while the path needs it.
  *
  * The current path is thicker and lit in the signal colour, the current node is filled, and
  * the two possible next letters get a signal outline. A slot that holds no letter is drawn
@@ -116,7 +118,7 @@ export function MorseTree({ sequence }: MorseTreeProps) {
           x={layout.legend.x}
           y={layout.legend.y}
           fontSize={layout.legend.fontSize}
-          textAnchor="middle"
+          textAnchor="start"
           dominantBaseline="central"
           data-testid="tree-legend"
         >

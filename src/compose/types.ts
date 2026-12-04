@@ -14,6 +14,7 @@ import type { CommandCode, Element, KeyerOutput } from "../engine";
  *   place of the element in its sequence, so a view can start a new group at 1.
  * - `letter`: the decoded character, printed beneath the elements of its group.
  * - `rejected`: a sequence that matched nothing, shown struck through.
+ * - `space`: a word space was added to the message, so the tape leaves a wider gap here.
  */
 export type TapeEntry =
   | {
@@ -23,6 +24,7 @@ export type TapeEntry =
       readonly timestamp: number;
     }
   | { readonly kind: "letter"; readonly letter: string; readonly timestamp: number }
+  | { readonly kind: "space"; readonly timestamp: number }
   | {
       readonly kind: "rejected";
       readonly sequence: readonly Element[];

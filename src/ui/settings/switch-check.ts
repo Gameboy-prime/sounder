@@ -15,7 +15,7 @@ import type { PressResult } from "../../engine";
 import { RESERVED_KEYS } from "../../state";
 import type { KeyingMode, SettableSource, Settings } from "../../state";
 import type { KeyRowId } from "./settings-model";
-import { keyName } from "./settings-text";
+import { keyName } from "../shared/key-name";
 
 export type InputProposal =
   | { readonly kind: "sources"; readonly sources: readonly SettableSource[] }

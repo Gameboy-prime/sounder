@@ -40,9 +40,10 @@ describe("MorseTree", () => {
     expect(t?.textContent).toBe("T");
   });
 
-  it("draws a legend under the root and dotted and dashed branches", () => {
+  it("draws a caption in the top-left corner and dotted and dashed branches", () => {
     const { container, getByTestId } = render(<MorseTree sequence={[]} />);
     expect(getByTestId("tree-legend").textContent).toMatch(/^dot ←\s+→ dash$/);
+    expect(getByTestId("tree-legend").getAttribute("text-anchor")).toBe("start");
     expect(container.querySelectorAll(".tree-edge--dot").length).toBeGreaterThan(0);
     expect(container.querySelectorAll(".tree-edge--dash").length).toBeGreaterThan(0);
   });

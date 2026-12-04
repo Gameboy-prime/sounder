@@ -29,7 +29,7 @@ Rules:
 
 - `--signal` means "this is happening now". Do not use it for static decoration.
 - Message and log text is `--paper` on `--ink` (contrast above 7:1).
-- Never rely on colour alone. The lit path is also thicker; the scan highlight is also a border and a size change.
+- Never rely on colour alone. The lit path is also thicker; the scan highlight is also a ring drawn inside the item and a raised background.
 
 ### Themes
 
@@ -65,7 +65,7 @@ The pause before a letter commits is shown as a small draining ring beside the c
 - Compose is a single screen with no scrolling: log at the top, message, tree, tape, suggestions, key.
 - Design for 360 by 640 first, then scale up. On wide screens the tree and the log sit side by side.
 - Generous spacing. One clear focal point at a time.
-- Scan highlight: a 4 px `--brass` border, a slight scale-up and a pointer mark. It must be obvious from two metres.
+- Scan highlight: a 4 px `--brass` ring drawn inside the item's own box, a raised background and a pointer mark. It never changes the item's size or position, so a list does not shift when the highlight moves. It must be obvious from two metres.
 
 ## Motion
 

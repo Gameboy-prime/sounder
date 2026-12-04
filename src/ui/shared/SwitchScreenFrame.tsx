@@ -7,7 +7,9 @@ import { HoldMeter } from "./HoldMeter";
 import type { HoldZone } from "./hold-meter";
 import { LiveRegion } from "./LiveRegion";
 import type { LiveAnnouncement } from "./announce";
+import { screenLabel } from "./screen-label";
 import "../compose/compose.css";
+import "./desktop-layout.css";
 import "./switch-screen.css";
 
 interface SwitchScreenFrameProps {
@@ -17,8 +19,11 @@ interface SwitchScreenFrameProps {
   /** The visible title in Fraunces. */
   readonly title: string;
   readonly titleId: string;
-  /** A quiet line above the title, such as the Settings group. */
-  readonly eyebrow?: string | null;
+  /**
+   * The context the screen sits in (the Settings group, "Learn", the switch in use), or null.
+   * The frame turns it into the small label above the title by one rule, `screenLabel`.
+   */
+  readonly context?: string | null;
   readonly activeSource: SwitchSource | null;
   readonly timing: EffectiveTiming;
   readonly now: number;
@@ -27,6 +32,14 @@ interface SwitchScreenFrameProps {
   readonly zoneNames: Readonly<Record<HoldZone, string>>;
   readonly keyHint: string;
   readonly announcement: LiveAnnouncement;
+  /**
+   * The short line shown on screen as the twin of the live region, when the announcement is
+   * longer than a status line can hold (the tour reads a whole card aloud). Default: the
+   * announcement itself.
+   */
+  readonly statusText?: string;
+  /** Small information beside the title, on its line (the tour's progress marks). */
+  readonly headingAside?: ReactNode;
   /** Persistent lines under the title (no voices, cannot save). */
   readonly notices?: readonly string[];
   readonly dataView?: string;
@@ -34,9 +47,11 @@ interface SwitchScreenFrameProps {
 }
 
 /**
- * The frame every scan-list screen (Settings, About, Welcome choices, Learn) shares with Compose and Phrases:
- * the Header, a title in Fraunces, the content, a status line repeating the latest
- * announcement, the hold meter and the brass key at the bottom, and a polite live region.
+ * The frame every scan-list screen (Settings, About, Welcome choices, Learn, the tour) shares
+ * with Compose and Phrases: the Header, a title in Fraunces, the content, a status line
+ * repeating the latest announcement, the hold meter and the brass key, and a polite live
+ * region. It sits on the shared page grid (desktop-layout.css), so the key is where it is on
+ * Compose: the content in the left column, the controls in the right.
  *
  * Switch path: none of its own. The brass key is the pointer switch target; the screen's
  * controller reads every press. Nothing here moves on a timer.
@@ -50,7 +65,7 @@ export function SwitchScreenFrame({
   screenName,
   title,
   titleId,
-  eyebrow,
+  context,
   activeSource,
   timing,
   now,
@@ -59,52 +74,62 @@ export function SwitchScreenFrame({
   zoneNames,
   keyHint,
   announcement,
+  statusText,
+  headingAside,
   notices = [],
   dataView,
   children,
 }: SwitchScreenFrameProps) {
+  const label = screenLabel(title, context);
   return (
     <main
-      className={`switch-screen${reducedMotion ? " reduced-motion" : ""}`}
+      className={`screen switch-screen${reducedMotion ? " reduced-motion" : ""}`}
       data-testid={testId}
       data-view={dataView}
     >
-      <div className="switch-screen__page">
-        <div className="switch-screen__header">
-          <Header activeSource={activeSource} timing={timing} title={screenName} />
-        </div>
-        <div className="switch-screen__heading">
-          {eyebrow ? <p className="switch-screen__eyebrow">{eyebrow}</p> : null}
-          <h2 id={titleId} className="switch-screen__title" data-testid="screen-title">
-            {title}
-          </h2>
-        </div>
-        {notices.map((notice) => (
-          <p key={notice} className="switch-screen__notice" data-testid="screen-notice">
-            {notice}
-          </p>
-        ))}
-        <div className="switch-screen__content">{children}</div>
-        <div className="switch-screen__controls">
-          {/* The visible twin of the live region, so every cue has text on screen. */}
-          <p className="switch-screen__status" aria-hidden="true" data-testid="screen-status">
-            {announcement.text}
-          </p>
-          <div className="meter-row">
-            <HoldMeter
-              timing={timing}
-              pressStartedAt={pressStartedAt}
-              now={now}
-              reducedMotion={reducedMotion}
-              zoneNames={zoneNames}
-            />
+      <div className="screen__page">
+        <div className="screen__col screen__col--left">
+          <div className="switch-screen__header">
+            <Header activeSource={activeSource} timing={timing} title={screenName} />
           </div>
-          <div className="switch-screen__key">
-            <BrassKey
-              pressed={pressStartedAt !== null}
-              activeSource={activeSource}
-              hint={keyHint}
-            />
+          <div className="switch-screen__heading">
+            <div className="switch-screen__titles">
+              {label ? <p className="switch-screen__eyebrow">{label}</p> : null}
+              <h2 id={titleId} className="switch-screen__title" data-testid="screen-title">
+                {title}
+              </h2>
+            </div>
+            {headingAside}
+          </div>
+          {notices.map((notice) => (
+            <p key={notice} className="switch-screen__notice" data-testid="screen-notice">
+              {notice}
+            </p>
+          ))}
+          <div className="switch-screen__content">{children}</div>
+        </div>
+        <div className="screen__col screen__col--right">
+          <div className="screen__controls">
+            {/* The visible twin of the live region, so every cue has text on screen. */}
+            <p className="switch-screen__status" aria-hidden="true" data-testid="screen-status">
+              {statusText ?? announcement.text}
+            </p>
+            <div className="meter-row">
+              <HoldMeter
+                timing={timing}
+                pressStartedAt={pressStartedAt}
+                now={now}
+                reducedMotion={reducedMotion}
+                zoneNames={zoneNames}
+              />
+            </div>
+            <div className="switch-screen__key">
+              <BrassKey
+                pressed={pressStartedAt !== null}
+                activeSource={activeSource}
+                hint={keyHint}
+              />
+            </div>
           </div>
         </div>
       </div>

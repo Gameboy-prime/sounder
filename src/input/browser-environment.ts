@@ -1,3 +1,4 @@
+import { createGamepadScheduler } from "./gamepad-scheduler";
 import type { VibrationApi } from "./haptics";
 import type {
   Clock,
@@ -11,6 +12,8 @@ import type {
 export interface BrowserEnvironment {
   clock: Clock;
   scheduler: Scheduler;
+  /** Frames for the gamepad poll: none while no gamepad is connected. */
+  gamepadScheduler: Scheduler;
   windowTarget: EventTarget_;
   documentTarget: DocumentTarget;
   gamepadEventTarget: EventTarget_;
@@ -65,6 +68,11 @@ export function createBrowserEnvironment(): BrowserEnvironment {
   return {
     clock,
     scheduler,
+    gamepadScheduler: createGamepadScheduler({
+      frames: scheduler,
+      target: windowTarget,
+      provider: gamepadProvider,
+    }),
     windowTarget,
     documentTarget,
     gamepadEventTarget: windowTarget,

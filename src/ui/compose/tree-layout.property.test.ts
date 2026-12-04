@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Element } from "../../engine";
-import { STROKE_ALLOWANCE, layoutTree } from "./tree-layout";
+import { MIN_FONT_SIZE, STROKE_ALLOWANCE, layoutTree } from "./tree-layout";
 import type { LayoutNode } from "./tree-layout";
 
 const widthArb = fc.integer({ min: 320, max: 1440 });
@@ -75,10 +75,57 @@ describe("layoutTree properties", () => {
     );
   });
 
-  it("keeps one height per width whatever the sequence", () => {
+  // Changed in first-impressions: the height is one value per width and depth class (the four
+  // base levels, or the base levels with the deep level below), because no height is reserved
+  // for digits and punctuation while they are not drawn.
+  it("keeps one height per width and depth class", () => {
     fc.assert(
       fc.property(widthArb, sequenceArb, sequenceArb, (width, a, b) => {
-        expect(layoutTree(width, a).height).toBe(layoutTree(width, b).height);
+        const first = layoutTree(width, a);
+        const second = layoutTree(width, b);
+        const deep = (layout: typeof first) => layout.nodes.some((node) => node.deep);
+        if (deep(first) === deep(second)) expect(first.height).toBe(second.height);
+        else
+          expect(deep(first) ? first.height : second.height).toBeGreaterThan(
+            deep(first) ? second.height : first.height,
+          );
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: first-impressions, Property 13: The tree keeps every letter at the minimum size
+  it("Property 13: every letter is at least the minimum size, at every width and sequence", () => {
+    fc.assert(
+      fc.property(widthArb, sequenceArb, (width, sequence) => {
+        const layout = layoutTree(width, sequence);
+        for (const node of layout.nodes) {
+          if (node.level >= 1) expect(node.fontSize).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
+        }
+        // The fourth row on a phone reads at 11 px or more, drawn inside the base area.
+        if (width >= 380 && width <= 480) {
+          const fourth = layout.nodes.filter((node) => node.level === 4 && !node.deep);
+          for (const node of fourth) expect(node.fontSize).toBeGreaterThanOrEqual(11);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  // Property 13: the caption in the corner is crossed by no node, edge or letter of the base tree.
+  it("Property 13: the legend sits in the top-left corner, clear of the root's edges and nodes", () => {
+    fc.assert(
+      fc.property(widthArb, sequenceArb, (width, sequence) => {
+        const layout = layoutTree(width, sequence);
+        const legendRight = layout.legend.x + 76;
+        const root = layout.nodes.find((node) => node.level === 0);
+        expect(root).toBeDefined();
+        // Left of the root, and above the first level so no node or edge is under it.
+        expect(legendRight).toBeLessThan((root as LayoutNode).cx - (root as LayoutNode).r);
+        for (const node of layout.nodes.filter((n) => n.level >= 1)) {
+          const legendBottom = layout.legend.y + layout.legend.fontSize / 2;
+          expect(node.cy - node.r).toBeGreaterThan(legendBottom);
+        }
       }),
       { numRuns: 100 },
     );

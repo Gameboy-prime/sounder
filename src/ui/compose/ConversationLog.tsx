@@ -1,4 +1,5 @@
 import type { LogEntry } from "../../compose";
+import { useLayoutEffect, useRef } from "react";
 import { formatClockTime } from "./clock-time";
 
 interface ConversationLogProps {
@@ -7,40 +8,63 @@ interface ConversationLogProps {
   readonly speechUnavailable: boolean;
   /** When the word list could not load, a persistent note says so. */
   readonly wordListUnavailable?: boolean;
+  /**
+   * How many of the newest messages to render: three on a phone, where there is room for
+   * about that many, and more on a laptop, where the log fills the column and scrolls inside
+   * its own box.
+   */
+  readonly maxEntries?: number;
 }
 
-const VISIBLE_ENTRIES = 3;
+const PHONE_ENTRIES = 3;
 
 /**
- * What has been said, as a short conversation: the three newest messages, oldest at the
- * top and the newest at the bottom, nearest the message line. Older entries are smaller
- * and in the muted colour (not faded by opacity, so they keep their contrast). Each has
- * the time it was spoken. Entries wrap and are never truncated.
+ * What has been said, as a short conversation: the newest messages, oldest at the top and the
+ * newest at the bottom, nearest the message line. Older entries are smaller and in the muted
+ * colour (not faded by opacity, so they keep their contrast). Each has the time it was spoken.
+ * Entries wrap and are never truncated. The program keeps the newest entry in view; when the
+ * log is longer than its box it scrolls inside the box and never moves the page.
  *
- * Switch path: none. The log is information only and has no scan target.
+ * Switch path: none. The log is information only and has no scan target. When it shows more
+ * than a phone's three entries it is one tab stop, so a helper with a keyboard can scroll it.
  */
 export function ConversationLog({
   log,
   speechUnavailable,
   wordListUnavailable = false,
+  maxEntries = PHONE_ENTRIES,
 }: ConversationLogProps) {
-  const recent = log.slice(-VISIBLE_ENTRIES);
+  const recent = log.slice(-maxEntries);
+  const boxRef = useRef<HTMLElement>(null);
+
+  // Keep the newest entry in view when a message is added or the box is resized by the layout.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [log.length]);
+
   return (
-    <section aria-label="Conversation log" className="log" data-testid="log">
+    <section
+      aria-label="Conversation log"
+      className="log"
+      data-testid="log"
+      ref={boxRef}
+      tabIndex={maxEntries > PHONE_ENTRIES ? 0 : undefined}
+    >
       {recent.length === 0 ? (
         <p className="log__empty">Messages you speak appear here.</p>
       ) : (
         <ol className="log__list">
           {recent.map((entry, i) => {
-            const isLatest = i === recent.length - 1;
+            const fromNewest = recent.length - 1 - i;
             const classes = [
               "log__entry",
-              isLatest
+              fromNewest === 0
                 ? "log__entry--latest"
-                : i === 0 && recent.length === VISIBLE_ENTRIES
-                  ? "log__entry--oldest"
-                  : "log__entry--older",
-              speechUnavailable && isLatest ? "log__entry--large" : "",
+                : fromNewest === 1
+                  ? "log__entry--older"
+                  : "log__entry--oldest",
+              speechUnavailable && fromNewest === 0 ? "log__entry--large" : "",
             ]
               .filter(Boolean)
               .join(" ");

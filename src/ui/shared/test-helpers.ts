@@ -5,6 +5,8 @@
 
 import type { Clock, Scheduler, SwitchEvent } from "../../input";
 import { createVocabularyRules } from "../../compose";
+import { createFakeSound } from "../../speech/test-helpers";
+import type { SoundCalls } from "../../speech/test-helpers";
 import { createVocabularyStore } from "../../state";
 import type { VocabularyStore } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
@@ -127,4 +129,49 @@ export function createFakeScheduler(): FakeScheduler {
       return requested;
     },
   };
+}
+
+/** The pieces every press-driven connector test needs, and ways to press the switch. */
+export interface PressRig {
+  readonly hub: FakeScreenHub;
+  readonly clock: FakeClock;
+  readonly scheduler: FakeScheduler;
+  readonly sound: SoundCalls;
+  down(): void;
+  /** The switch goes up after `holdMs` of fake time, then the clock moves a little on. */
+  up(holdMs: number): void;
+  press(holdMs: number): void;
+}
+
+export function createPressRig(startMs = 1000): PressRig {
+  const hub = createFakeScreenHub();
+  const clock = createFakeClock(startMs);
+  const scheduler = createFakeScheduler();
+  const sound = createFakeSound();
+  let downAt = startMs;
+  const rig: PressRig = {
+    hub,
+    clock,
+    scheduler,
+    sound,
+    down() {
+      downAt = clock.now();
+      hub.emit({ type: "down", switchId: "primary", source: "keyboard", timestamp: downAt });
+    },
+    up(holdMs) {
+      clock.set(downAt + holdMs);
+      hub.emit({
+        type: "up",
+        switchId: "primary",
+        source: "keyboard",
+        timestamp: downAt + holdMs,
+      });
+      clock.set(downAt + holdMs + 300);
+    },
+    press(holdMs) {
+      rig.down();
+      rig.up(holdMs);
+    },
+  };
+  return rig;
 }

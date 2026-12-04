@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
 import {
   PRESS,
+  animationsSettled,
   keyLetters,
   keyPattern,
   longHold,
@@ -27,13 +28,34 @@ const SIZES = [
 /** Runs axe over the whole page (colour contrast included) with real timers. */
 async function axe(page: Page) {
   await page.clock.resume(); // axe uses timers
-  return new AxeBuilder({ page }).analyze();
+  await animationsSettled(page);
+  const started = Date.now();
+  const results = await new AxeBuilder({ page }).analyze();
+  // The scan itself takes 0.7 s on an idle machine. It has its own budget, so a longer test
+  // timeout for slow set-up (below) can never hide a scan, or an app, that became slower.
+  expect(Date.now() - started, "the axe scan").toBeLessThan(AXE_BUDGET_MS);
+  return results;
 }
+
+const AXE_BUDGET_MS = 10_000;
+
+/** Time allowed to reach a state that needs many keyed letters (see `STATES`). */
+const KEYING_TEST_TIMEOUT_MS = 90_000;
 
 const AR = ".-.-."; // the Speak prosign
 
 /** Each Compose state is reached from a fresh page with Space keydown and keyup only. */
-const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] = [
+const STATES: readonly {
+  name: string;
+  /**
+   * True when reaching the state keys many letters. Each element is four round trips to the
+   * browser, so "message and log" (about 300 of them) takes 6 s on an idle machine and 22 s
+   * when eight workers share a loaded machine, against a 30 s default. Idle frames are pinned
+   * by idle-frames.spec.ts and the scan by `AXE_BUDGET_MS`, so a real slowdown still fails.
+   */
+  keysManyLetters?: true;
+  reach: (page: Page) => Promise<void>;
+}[] = [
   { name: "empty", reach: async () => {} },
   {
     name: "mid-letter",
@@ -47,6 +69,7 @@ const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] 
   },
   {
     name: "message and log",
+    keysManyLetters: true,
     reach: async (page) => {
       await keyLetters(page, "HI");
       await keyPattern(page, AR);
@@ -78,6 +101,7 @@ test.describe("Compose design: axe with colour contrast", () => {
 
     for (const state of STATES) {
       test(`Compose "${state.name}" is clean at ${width}x${height}`, async ({ page }) => {
+        if (state.keysManyLetters) test.setTimeout(KEYING_TEST_TIMEOUT_MS);
         await page.setViewportSize({ width, height });
         await installFakeSpeech(page);
         await openApp(page);
@@ -162,7 +186,7 @@ test.describe("Compose design: layout", () => {
     test(`a long message keeps the caret inside the message box at ${width}x${height}`, async ({
       page,
     }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(KEYING_TEST_TIMEOUT_MS);
       await page.setViewportSize({ width, height });
       await openApp(page);
       await wake(page);

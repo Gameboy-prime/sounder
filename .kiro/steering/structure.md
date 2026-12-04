@@ -22,6 +22,7 @@ src/
     phrases/           Quick phrases screen: navigator, controller and screen
     settings/          Settings screens
     shared/            Shared components and logic: welcome, header, key, hold meter, scan list, scan gesture, live region, screen hub
+    tour/              How Sounder works: the four-card tour, its navigator, connector and illustrations
     theme.css          Design tokens
   app/                 App shell, screen switching, PWA registration
 tests/
@@ -62,7 +63,7 @@ If a change needs an import that goes against the arrows, the design is wrong. S
 
 ## Screens
 
-There is no URL router. The app shell holds a single `screen` value: `welcome`, `compose`, `learn`, `phrases`, `settings`, `about`. The alarm is an overlay that can appear over any screen.
+There is no URL router. The app shell holds a single `screen` value: `welcome`, `tour`, `compose`, `learn`, `phrases`, `settings`, `about`. The alarm is an overlay that can appear over any screen.
 
 ## Documentation
 

@@ -14,6 +14,7 @@ import {
 } from "./phrases-text";
 import { usePhrasesController } from "./usePhrasesController";
 import "../compose/compose.css";
+import "../shared/desktop-layout.css";
 import "./phrases.css";
 
 interface PhrasesScreenProps {
@@ -52,67 +53,71 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
 
   return (
     <main
-      className={`phrases${reducedMotion ? " reduced-motion" : ""}`}
+      className={`screen phrases${reducedMotion ? " reduced-motion" : ""}`}
       style={{ "--text-scale": snapshot.settings.textScale } as React.CSSProperties}
       data-testid="phrases"
       data-view={snapshot.view.kind}
     >
-      <div className="phrases__page">
-        <div className="phrases__header">
-          <Header activeSource={activeSource} timing={timing} title="Phrases" />
-        </div>
-        <h2 id="phrases-list-title" className="phrases__title" data-testid="phrases-title">
-          {snapshot.title}
-        </h2>
-        {snapshot.empty && (snapshot.view.kind === "list" || snapshot.view.kind === "edit") ? (
-          <p className="phrases__empty" data-testid="phrases-empty">
-            {EMPTY_LIST_TEXT}
-          </p>
-        ) : null}
-        <div className="phrases__list">
-          <ScanList
-            titleId="phrases-list-title"
-            items={snapshot.items}
-            index={snapshot.view.index}
-            reducedMotion={reducedMotion}
-          />
-        </div>
-        {snapshot.lastSaid !== null ? (
-          <p className="phrases__last-said" data-testid="last-said">
-            <span className="phrases__last-said-label">Last said</span>
-            <span className="phrases__last-said-text">{snapshot.lastSaid}</span>
-          </p>
-        ) : null}
-        {snapshot.speechUnavailable ? (
-          <p className="phrases__notice" data-testid="speech-unavailable">
-            {SPEECH_UNAVAILABLE_TEXT}
-          </p>
-        ) : null}
-        {snapshot.persistence === "memory-only" ? (
-          <p className="phrases__notice" data-testid="memory-only">
-            {MEMORY_ONLY_TEXT}
-          </p>
-        ) : null}
-        <div className="phrases__controls">
-          {/* The visible twin of the live region, so every cue (chosen, rejected) has text on screen. */}
-          <p className="phrases__status" aria-hidden="true" data-testid="phrases-status">
-            {snapshot.announcement.text}
-          </p>
-          <div className="meter-row">
-            <HoldMeter
-              timing={timing}
-              pressStartedAt={pressStartedAt}
-              now={now}
+      <div className="phrases__page screen__page">
+        <div className="screen__col screen__col--left">
+          <div className="phrases__header">
+            <Header activeSource={activeSource} timing={timing} title="Phrases" />
+          </div>
+          <h2 id="phrases-list-title" className="phrases__title" data-testid="phrases-title">
+            {snapshot.title}
+          </h2>
+          {snapshot.empty && (snapshot.view.kind === "list" || snapshot.view.kind === "edit") ? (
+            <p className="phrases__empty" data-testid="phrases-empty">
+              {EMPTY_LIST_TEXT}
+            </p>
+          ) : null}
+          <div className="phrases__list">
+            <ScanList
+              titleId="phrases-list-title"
+              items={snapshot.items}
+              index={snapshot.view.index}
               reducedMotion={reducedMotion}
-              zoneNames={PHRASES_ZONE_NAMES}
             />
           </div>
-          <div className="phrases__key">
-            <BrassKey
-              pressed={pressStartedAt !== null}
-              activeSource={activeSource}
-              hint={PHRASES_KEY_HINT}
-            />
+          {snapshot.speechUnavailable ? (
+            <p className="phrases__notice" data-testid="speech-unavailable">
+              {SPEECH_UNAVAILABLE_TEXT}
+            </p>
+          ) : null}
+          {snapshot.persistence === "memory-only" ? (
+            <p className="phrases__notice" data-testid="memory-only">
+              {MEMORY_ONLY_TEXT}
+            </p>
+          ) : null}
+        </div>
+        <div className="screen__col screen__col--right">
+          {snapshot.lastSaid !== null ? (
+            <p className="phrases__last-said" data-testid="last-said">
+              <span className="phrases__last-said-label">Last said</span>
+              <span className="phrases__last-said-text">{snapshot.lastSaid}</span>
+            </p>
+          ) : null}
+          <div className="phrases__controls screen__controls">
+            {/* The visible twin of the live region, so every cue (chosen, rejected) has text on screen. */}
+            <p className="phrases__status" aria-hidden="true" data-testid="phrases-status">
+              {snapshot.announcement.text}
+            </p>
+            <div className="meter-row">
+              <HoldMeter
+                timing={timing}
+                pressStartedAt={pressStartedAt}
+                now={now}
+                reducedMotion={reducedMotion}
+                zoneNames={PHRASES_ZONE_NAMES}
+              />
+            </div>
+            <div className="phrases__key">
+              <BrassKey
+                pressed={pressStartedAt !== null}
+                activeSource={activeSource}
+                hint={PHRASES_KEY_HINT}
+              />
+            </div>
           </div>
         </div>
       </div>

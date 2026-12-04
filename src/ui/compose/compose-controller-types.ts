@@ -6,7 +6,7 @@
 import type { ComposerState, Session } from "../../compose";
 import type { EffectiveTiming, Element } from "../../engine";
 import type { Clock, Haptics, Scheduler, SwitchSource } from "../../input";
-import type { Settings, SettingsStore } from "../../state";
+import type { HintStore, Settings, SettingsStore } from "../../state";
 import type { SoundService, Speaker } from "../../speech";
 import type { LiveAnnouncement } from "../shared/announce";
 import type { ComposeHub, ScreenHub } from "../shared/screen-hub";
@@ -40,6 +40,12 @@ export interface ComposeSnapshot {
   readonly wordListStatus: WordListStatus | "off";
   /** "learned-cleared" until the next press. */
   readonly notice: "learned-cleared" | null;
+  /** The first-session hint for the status line, or null. */
+  readonly hint: string | null;
+  /** What a screen reader hears when a hint starts to show: once, in its own live region. */
+  readonly hintAnnouncement: LiveAnnouncement;
+  /** True while a first-session hint may still show, so the status line keeps room for it. */
+  readonly hintsPending: boolean;
 }
 
 export interface ComposeControllerDeps {
@@ -70,6 +76,8 @@ export interface ComposeControllerDeps {
   dynamicMenuItems?: () => readonly MenuItem[];
   /** A short vibration on each committed letter. */
   haptics?: Pick<Haptics, "letterPulse">;
+  /** Which first-session hints are done. Absent means no hints are taught. */
+  hints?: Pick<HintStore, "get" | "markDone">;
 }
 
 export interface ComposeController {

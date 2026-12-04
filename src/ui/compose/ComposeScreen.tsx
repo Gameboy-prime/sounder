@@ -2,9 +2,11 @@ import { useEffect, useRef } from "react";
 import { BrassKey } from "../shared/BrassKey";
 import { Header } from "../shared/Header";
 import { HoldMeter } from "../shared/HoldMeter";
+import { LiveRegion } from "../shared/LiveRegion";
 import { holdMeterZone } from "../shared/hold-meter";
 import { useElementHeight } from "../shared/useElementHeight";
 import { useReducedMotion } from "../shared/useReducedMotion";
+import { useWideScreen } from "../shared/useWideScreen";
 import { ActionMenu } from "./ActionMenu";
 import { ConversationLog } from "./ConversationLog";
 import { LetterPauseRing } from "./LetterPauseRing";
@@ -16,7 +18,11 @@ import { Tape } from "./Tape";
 import { useComposeController } from "./useComposeController";
 import type { ComposeControllerDeps } from "./compose-controller-types";
 import type { NavigationTarget } from "./menu-registry";
+import "../shared/desktop-layout.css";
 import "./compose.css";
+
+/** How many spoken messages the log shows on a laptop, where it fills the left column. */
+const WIDE_LOG_ENTRIES = 12;
 
 interface ComposeScreenProps {
   /** Must be stable between renders. The App shell builds it once. */
@@ -54,6 +60,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
     onNavigate ? { onNavigate } : undefined,
   );
   const reducedMotion = useReducedMotion();
+  const wide = useWideScreen();
   const controlsRef = useRef<HTMLDivElement>(null);
   const controlsHeight = useElementHeight(controlsRef);
 
@@ -69,7 +76,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
       : holdMeterZone(now - snapshot.pressStartedAt, timing).zone;
   return (
     <main
-      className={`compose${reducedMotion ? " reduced-motion" : ""}${menu.open ? " compose--menu" : ""}`}
+      className={`screen compose${reducedMotion ? " reduced-motion" : ""}${menu.open ? " compose--menu" : ""}`}
       style={
         {
           "--text-scale": snapshot.settings.textScale,
@@ -79,8 +86,8 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
       data-testid="compose"
       data-word-list={snapshot.wordListStatus}
     >
-      <div className="compose__page">
-        <div className="compose__col compose__col--left">
+      <div className="compose__page screen__page">
+        <div className="compose__col compose__col--left screen__col screen__col--left">
           <div className="compose__header">
             <Header activeSource={snapshot.activeSource} timing={timing} />
           </div>
@@ -89,6 +96,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
               log={composer.log}
               speechUnavailable={snapshot.speechUnavailable}
               wordListUnavailable={snapshot.wordListStatus === "failed"}
+              maxEntries={wide ? WIDE_LOG_ENTRIES : 3}
             />
           </div>
           <div className="compose__message">
@@ -98,14 +106,14 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
             <SuggestionStrip suggestions={snapshot.suggestions} />
           </div>
         </div>
-        <div className="compose__col compose__col--right">
+        <div className="compose__col compose__col--right screen__col screen__col--right">
           <div className="compose__tree">
             <MorseTree sequence={snapshot.sequence} />
           </div>
           <div className="compose__tape">
             <Tape entries={composer.tape} now={now} reducedMotion={reducedMotion} />
           </div>
-          <div className="compose__controls" ref={controlsRef}>
+          <div className="compose__controls screen__controls" ref={controlsRef}>
             <div className="meter-row">
               <HoldMeter
                 timing={timing}
@@ -121,11 +129,14 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
                 reducedMotion={reducedMotion}
               />
             </div>
-            <div className="compose__status">
+            <div
+              className={`compose__status${snapshot.hintsPending ? " compose__status--hints" : ""}`}
+            >
               <StatusLine
                 announcement={snapshot.announcement}
                 holdZone={holdZone}
                 notice={snapshot.notice === "learned-cleared" ? "Learned words cleared" : null}
+                hint={snapshot.hint}
               />
               {snapshot.nothingToSay ? (
                 <p className="compose__nothing" data-testid="nothing-to-say">
@@ -143,6 +154,8 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
         </div>
       </div>
       <ActionMenu menu={menu} />
+      {/* A hint is read once here; the status line shows it without reading it again. */}
+      <LiveRegion announcement={snapshot.hintAnnouncement} />
     </main>
   );
 }

@@ -17,13 +17,17 @@ import type { ComposeControllerDeps } from "../ui/compose/compose-controller-typ
 import type { LearnControllerDeps } from "../ui/learn/learn-controller-types";
 import type { PhrasesControllerDeps } from "../ui/phrases/phrases-controller";
 import type { SettingsControllerDeps } from "../ui/settings/settings-controller";
-import { resolveTheme } from "../ui/shared/display-preferences";
+import { resolveReducedMotion, resolveTheme } from "../ui/shared/display-preferences";
 import type { ScanScreenDeps } from "../ui/shared/scan-screen-controller";
 import { readSystemPreferences } from "../ui/shared/useSystemPreferences";
+import type { WelcomeScreenDeps } from "../ui/shared/WelcomeScreen";
+import type { TourControllerDeps } from "../ui/tour/tour-controller";
 import { LESSON_LENGTHS } from "./services";
 import type { AppServices } from "./services";
 
 export interface ScreenDeps {
+  readonly welcome: WelcomeScreenDeps;
+  readonly tour: TourControllerDeps;
   readonly compose: ComposeControllerDeps;
   readonly phrases: PhrasesControllerDeps;
   readonly settings: SettingsControllerDeps;
@@ -37,13 +41,14 @@ function clearLog(services: AppServices): void {
   services.session.setComposer({ ...composer, log: [] });
 }
 
-/** Reset everything: Voice, Sound and Display, learned words, phrases, lessons, the welcome choice and the log. Input and Timing stay. */
+/** Reset everything: Voice, Sound and Display, learned words, phrases, lessons, the welcome choice, the hints and the log. Input and Timing stay. */
 function resetEverything(services: AppServices): void {
   services.settings.resetVoiceSoundDisplay();
   services.suggestions.clearLearned();
   services.phrases.restoreDefaults();
   services.learnProgress.reset();
   services.welcomeChoice.clear();
+  services.hints.clear();
   clearLog(services);
 }
 
@@ -54,7 +59,11 @@ export function buildScreenDeps(services: AppServices): ScreenDeps {
     scheduler: services.scheduler,
     sound: services.sound,
   };
+  const reducedMotion = () =>
+    resolveReducedMotion(services.settings.getSettings().reducedMotion, readSystemPreferences());
   return {
+    welcome: { ...switches, settings: services.settings, reducedMotion },
+    tour: { ...switches, session: services.session, settings: services.settings, reducedMotion },
     compose: {
       ...switches,
       wallClock: services.wallClock,
@@ -74,6 +83,7 @@ export function buildScreenDeps(services: AppServices): ScreenDeps {
       suggestions: services.suggestions,
       session: services.session,
       haptics: services.haptics,
+      hints: services.hints,
     },
     phrases: {
       ...switches,

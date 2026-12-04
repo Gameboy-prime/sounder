@@ -19,6 +19,8 @@ export interface ComposerLinkDeps {
   readonly suggestions?: Pick<SuggestionService, "learn">;
   onNothingToSay(): void;
   onAlarm(): void;
+  /** A message was spoken. */
+  onSpoken?(): void;
 }
 
 export function createComposerLink(deps: ComposerLinkDeps): (input: ComposerInput) => void {
@@ -28,6 +30,7 @@ export function createComposerLink(deps: ComposerLinkDeps): (input: ComposerInpu
         deps.speaker.speak(event.text);
         deps.announcer.announce(`Spoken: ${event.text}`);
         deps.suggestions?.learn(event.text);
+        deps.onSpoken?.();
         break;
       case "nothing-to-say":
         deps.onNothingToSay();

@@ -13,15 +13,18 @@ import { ReadyNote } from "../ui/shared/ReadyNote";
 import { ReducedMotionContext } from "../ui/shared/useReducedMotion";
 import { useSystemPreferences } from "../ui/shared/useSystemPreferences";
 import { WelcomeChoices } from "../ui/shared/WelcomeChoices";
+import type { WelcomeOutcome } from "../ui/shared/WelcomeChoices";
 import { WelcomeScreen } from "../ui/shared/WelcomeScreen";
-import type { WelcomeChoice } from "../state";
+import { LAST_CARD } from "../ui/tour/tour-nav";
+import type { TourExit, TourMode } from "../ui/tour/tour-nav";
+import { TourScreen } from "../ui/tour/TourScreen";
 import { buildScreenDeps } from "./screen-deps";
 import { getServices } from "./services";
 import type { AppServices } from "./services";
 import { useDocumentDisplay } from "./useDocumentDisplay";
 
 /** Screen identifiers — no URL router; the app shell owns this value. */
-export type Screen = "welcome" | "compose" | "learn" | "phrases" | "settings" | "about";
+export type Screen = "welcome" | "tour" | "compose" | "learn" | "phrases" | "settings" | "about";
 
 const LESSON_LIST: LearnOpening = { kind: "list" };
 const GUIDE_FROM_WELCOME: LearnOpening = { kind: "guide", from: "welcome" };
@@ -52,30 +55,6 @@ function useDisplay(services: AppServices): boolean {
 }
 
 /**
- * The first press on Welcome: it lets audio start, and when it ends, welcome choices show, or
- * Compose when a choice is stored. The release is the cue, so the next screen
- * never sees a press it did not see begin.
- */
-function useWelcomePress(
-  services: AppServices,
-  active: boolean,
-  onEnd: (choice: WelcomeChoice | null) => void,
-): void {
-  useEffect(() => {
-    if (!active) return undefined;
-    let down = false;
-    return services.alarm.screenHub.subscribe((event) => {
-      if (event.type === "down") {
-        down = true;
-        services.sound.ensureRunning();
-        return;
-      }
-      if (down) onEnd(services.welcomeChoice.get());
-    });
-  }, [active, services, onEnd]);
-}
-
-/**
  * The app shell holds one `screen` value and the page's services.
  *
  * Switch routing: the alarm controller is the only subscriber to the real switch hub, started
@@ -84,10 +63,13 @@ function useWelcomePress(
  * container and the AlarmOverlay sits above it; when it stops, the same screen shows again.
  *
  * Switch paths:
- *   - Welcome: the first press of any switch ends on welcome choices (Start talking, Learn Morse
- *     first, Back), or on Compose once a choice is stored.
- *   - Compose: long hold opens the action menu; Phrases opens Phrases; More opens Settings, Learn
- *     and About; Alarm raises it.
+ *   - Welcome: the first press of any switch wakes the app. On a new device it shows the tour
+ *     (How Sounder works), which ends on the welcome choices (Try it, Start talking, Show the
+ *     tour again, Back); once a choice is stored, the first press opens Compose.
+ *   - Tour: tap next card, hold skip, long hold back (from the first card, to Welcome).
+ *   - Compose: long hold opens the action menu; Phrases opens Phrases; More opens How it works,
+ *     Settings, Learn and About; Alarm raises it. How it works replays the tour and returns to
+ *     Compose.
  *   - Phrases, Settings, Learn, About: long hold (or Back) at the top level returns to Compose.
  *   - Alarm: a long hold, or the Stop alarm button, stops it from any screen.
  *   - Ready note and Update item: the note hides on the next release; the Update item waits in
@@ -99,6 +81,8 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
   const deps = useMemo(() => buildScreenDeps(services), [services]);
   const [screen, setScreen] = useState<Screen>(initialScreen);
   const [choosing, setChoosing] = useState(false);
+  const [tourMode, setTourMode] = useState<TourMode>("first-run");
+  const [tourCard, setTourCard] = useState(0);
   const [learnOpening, setLearnOpening] = useState<LearnOpening>(LESSON_LIST);
   const alarmSnapshot = useSyncExternalStore(alarm.subscribe, alarm.getSnapshot, alarm.getSnapshot);
   const pwaSnapshot = useSyncExternalStore(
@@ -122,39 +106,73 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
   }, [alarm, services]);
 
   const toCompose = useCallback(() => setScreen("compose"), []);
-  const afterWelcomePress = useCallback((choice: WelcomeChoice | null) => {
-    if (choice === null) setChoosing(true);
+  const showTour = useCallback((mode: TourMode, card: number) => {
+    setTourMode(mode);
+    setTourCard(card);
+    setChoosing(false);
+    setScreen("tour");
+  }, []);
+  // The release of the first press is the cue, so the next screen never sees a press it did
+  // not see begin. A new device sees the tour; a returning one goes straight to Compose.
+  const afterWelcomePress = useCallback(() => {
+    if (services.welcomeChoice.get() === null) showTour("first-run", 0);
     else setScreen("compose");
+  }, [services, showTour]);
+  const afterTour = useCallback((exit: TourExit) => {
+    if (exit.type === "compose") {
+      setScreen("compose");
+      return;
+    }
+    setScreen("welcome");
+    setChoosing(exit.type === "choices");
   }, []);
-  useWelcomePress(services, screen === "welcome" && !choosing, afterWelcomePress);
 
-  const navigate = useCallback((target: NavigationTarget) => {
-    if (target === "learn") setLearnOpening(LESSON_LIST);
-    setScreen(target);
-  }, []);
+  const navigate = useCallback(
+    (target: NavigationTarget) => {
+      if (target === "tour") {
+        // Replaying the tour teaches the first-session hints again.
+        services.hints.startOver();
+        showTour("replay", 0);
+        return;
+      }
+      if (target === "learn") setLearnOpening(LESSON_LIST);
+      setScreen(target);
+    },
+    [services, showTour],
+  );
   const chooseWelcome = useCallback(
-    (choice: WelcomeChoice) => {
-      services.welcomeChoice.set(choice);
+    (outcome: WelcomeOutcome) => {
+      if (outcome === "tour") {
+        showTour("first-run", 0);
+        return;
+      }
+      // A new operator's first choice also starts the first-session hints. A device that chose
+      // before this feature has no hint record, which reads as every hint done.
+      if (services.welcomeChoice.get() === null) services.hints.startOver();
+      services.welcomeChoice.set(outcome);
       setChoosing(false);
-      if (choice === "learn") {
+      if (outcome === "learn") {
         setLearnOpening(GUIDE_FROM_WELCOME);
         setScreen("learn");
       } else {
         setScreen("compose");
       }
     },
-    [services],
+    [services, showTour],
   );
-  const backToWelcome = useCallback(() => setChoosing(false), []);
+  // Back from the choices returns to the last card of the tour.
+  const backToTour = useCallback(() => showTour("first-run", LAST_CARD), [showTour]);
 
   function renderScreen() {
     switch (screen) {
       case "welcome":
         return choosing ? (
-          <WelcomeChoices deps={deps.scanScreen} onChoose={chooseWelcome} onBack={backToWelcome} />
+          <WelcomeChoices deps={deps.scanScreen} onChoose={chooseWelcome} onBack={backToTour} />
         ) : (
-          <WelcomeScreen />
+          <WelcomeScreen deps={deps.welcome} onWake={afterWelcomePress} />
         );
+      case "tour":
+        return <TourScreen deps={deps.tour} mode={tourMode} card={tourCard} onExit={afterTour} />;
       case "compose":
         return (
           <ComposeScreen deps={deps.compose} onAlarmRequested={alarm.raise} onNavigate={navigate} />

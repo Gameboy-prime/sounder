@@ -51,6 +51,11 @@ describe("composer", () => {
     expect(state.message).toBe("A b");
   });
 
+  it("marks a word space on the tape only when the space was added", () => {
+    const { state } = apply(initialComposerState(), space, char("A"), space, space, char("B"));
+    expect(state.tape.map((entry) => entry.kind)).toEqual(["letter", "space", "letter"]);
+  });
+
   it("delete-word removes the last word and the spaces after it", () => {
     let s = apply(
       initialComposerState(),

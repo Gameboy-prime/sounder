@@ -9,7 +9,7 @@ import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import type { SoundCalls } from "../../speech/test-helpers";
 import { createSettingsStore } from "../../state";
-import type { VocabularyStore } from "../../state";
+import type { HintStore, VocabularyStore } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
 import { BLOCKLIST, BUILT_IN_SHORTHAND } from "../../data";
 import { defaultTimingConfig, encode } from "../../engine";
@@ -83,6 +83,8 @@ export function createRig(options?: {
   session?: Session;
   /** Passed to the controller as `dynamicMenuItems` (the Update item). */
   dynamicMenuItems?: () => readonly MenuItem[];
+  /** The first-session hint store. Absent means no hints are taught. */
+  hints?: HintStore;
 }): Rig {
   const hub = createFakeHub();
   const clock = createFakeClock(1000);
@@ -122,6 +124,7 @@ export function createRig(options?: {
     session,
     ...(suggestions ? { suggestions } : {}),
     ...(options?.dynamicMenuItems ? { dynamicMenuItems: options.dynamicMenuItems } : {}),
+    ...(options?.hints ? { hints: options.hints } : {}),
   };
   const controller = createComposeController(deps);
   controller.start();

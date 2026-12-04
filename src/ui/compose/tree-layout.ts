@@ -10,12 +10,15 @@
  *
  * The four base levels use a binary layout over the available width. Radii shrink by
  * level (17, 15, 13, 11 px at 390 px wide), and are capped so the 16 slots of the fourth
- * level never touch. Rows are spaced so a node never lands on a node of a nearer level.
+ * level never touch. Rows are spaced so a node never lands on a node of a nearer level. The
+ * letters are never smaller than `MIN_FONT_SIZE`.
  *
  * Past four elements the deep level is drawn in two rows below the base: row A holds the
  * path nodes (depth 5 onwards) in a strip, row B holds the two next options below the lit
  * node when the strip is not empty. The strip is shifted as a whole to stay in bounds. The
- * height is the same for every sequence, so the screen never jumps.
+ * deep rows take height only while they are drawn: the height is one value per width for the
+ * four base levels and one other value per width once the sequence goes past four elements,
+ * so no space is reserved while digits and punctuation are not in use.
  */
 
 import type { Element } from "../../engine";
@@ -31,7 +34,10 @@ const REFERENCE_RADII = [17, 15, 13, 11] as const;
 const NODE_GAP = 2;
 /** Allowance for the stroke drawn outside a circle's radius. */
 export const STROKE_ALLOWANCE = 2;
-export const MIN_FONT_SIZE = 10;
+/** The smallest letter drawn in the tree, in the layout's own pixels (one pixel on a phone). */
+export const MIN_FONT_SIZE = 11;
+/** The caption's size, and the width it needs at that size, kept clear of the root's two edges. */
+const LEGEND_FONT_SIZE = 10.5;
 
 export interface LayoutNode {
   readonly key: string;
@@ -55,6 +61,7 @@ export interface TreeLayout {
   readonly width: number;
   readonly height: number;
   readonly nodes: readonly LayoutNode[];
+  /** The "dot ← → dash" caption, in the top-left corner where no edge crosses it. */
   readonly legend: { readonly x: number; readonly y: number; readonly fontSize: number };
 }
 
@@ -71,7 +78,10 @@ interface Geometry {
   readonly deepRadius: number;
   readonly rowA: number;
   readonly rowB: number;
-  readonly height: number;
+  /** The height of the four base levels. */
+  readonly baseHeight: number;
+  /** The height when the deep level is drawn below them. */
+  readonly deepHeight: number;
 }
 
 function geometryFor(availableWidth: number): Geometry {
@@ -117,10 +127,11 @@ function geometryFor(availableWidth: number): Geometry {
 
   const deepRadius = radii[MAX_BASE_DEPTH] ?? 8;
   const pitch = 2 * deepRadius + NODE_GAP;
+  const baseHeight = Math.ceil((rows[MAX_BASE_DEPTH] ?? 0) + deepRadius + STROKE_ALLOWANCE + 2);
   const rowA = (rows[MAX_BASE_DEPTH] ?? 0) + 2 * deepRadius + NODE_GAP + 1;
   const rowB = rowA + pitch;
-  const height = Math.ceil(rowB + deepRadius + STROKE_ALLOWANCE + 2);
-  return { width, margin, usable, radii, rows, deepRadius, rowA, rowB, height };
+  const deepHeight = Math.ceil(rowB + deepRadius + STROKE_ALLOWANCE + 2);
+  return { width, margin, usable, radii, rows, deepRadius, rowA, rowB, baseHeight, deepHeight };
 }
 
 function baseX(geometry: Geometry, path: TreePath): number {
@@ -225,11 +236,11 @@ export function layoutTree(availableWidth: number, sequence: readonly Element[])
     }
   }
 
-  const legendY = root.cy + root.r + 11;
+  const legendY = root.cy;
   return {
     width: g.width,
-    height: g.height,
+    height: deepNodes.length > 0 ? g.deepHeight : g.baseHeight,
     nodes,
-    legend: { x: g.width / 2, y: legendY, fontSize: 10.5 },
+    legend: { x: g.margin, y: legendY, fontSize: LEGEND_FONT_SIZE },
   };
 }

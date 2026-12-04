@@ -205,8 +205,16 @@ export function composerReduce(
         }),
         events: NO_EVENTS,
       };
-    case "space":
-      return { state: appendSpace(state), events: NO_EVENTS };
+    case "space": {
+      const next = appendSpace(state);
+      // Only a space that was added shows on the tape; one refused (at the start, or twice in
+      // a row) leaves no gap.
+      return {
+        state:
+          next === state ? state : withTape(next, { kind: "space", timestamp: input.timestamp }),
+        events: NO_EVENTS,
+      };
+    }
     case "command":
       return applyCommand(state, input.value, input.timestamp, at(input.timestamp));
     case "long-hold":

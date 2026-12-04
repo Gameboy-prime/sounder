@@ -40,6 +40,28 @@ describe("Tape", () => {
     expect(container.textContent).toContain("not a letter");
   });
 
+  it("leaves a wider gap where a word space came, and none touching", () => {
+    const entries: TapeEntry[] = [
+      el("dot", 1, 100),
+      { kind: "letter", letter: "E", timestamp: 200 },
+      el("dot", 1, 300),
+      { kind: "letter", letter: "E", timestamp: 400 },
+      { kind: "space", timestamp: 500 },
+      el("dot", 1, 600),
+      { kind: "letter", letter: "E", timestamp: 700 },
+    ];
+    render(<Tape entries={entries} now={800} reducedMotion={false} />);
+    const boxes = screen.getAllByTestId("tape-group").map((group) => {
+      const left = Number(/\+ (-?[\d.]+)px/.exec(group.style.left)?.[1]);
+      return { left, right: left + Number.parseFloat(group.style.width) };
+    });
+    const [first, second, third] = boxes;
+    const letterGap = (second?.left ?? 0) - (first?.right ?? 0);
+    const wordGap = (third?.left ?? 0) - (second?.right ?? 0);
+    expect(letterGap).toBeGreaterThan(0);
+    expect(wordGap).toBeGreaterThan(letterGap);
+  });
+
   it("starts a new group at position 1", () => {
     const entries: TapeEntry[] = [
       el("dot", 1, 100),
@@ -80,7 +102,8 @@ describe("Tape", () => {
     expect(head.getAttribute("aria-hidden")).toBe("true");
     expect(container.querySelector(".tape")?.contains(head)).toBe(true);
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
-    expect(/\.tape__head \{([^}]*)\}/.exec(css)?.[1]).toContain("left: 70%");
+    expect(/\.tape \{([^}]*)\}/.exec(css)?.[1]).toContain("--tape-head: 70%");
+    expect(/\.tape__head \{([^}]*)\}/.exec(css)?.[1]).toContain("left: var(--tape-head)");
     expect(/\.tape__strip \{([^}]*)\}/.exec(css)?.[1]).toContain("mask-image");
   });
 

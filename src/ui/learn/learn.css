@@ -27,6 +27,14 @@
 }
 
 .keying__target {
+  /*
+   * The code shapes are drawn from the letter: a dot is a third of the letter's cap height
+   * (about 0.7 of its size in IBM Plex Mono), a dash is three dots long, and the gap between
+   * them is a little over half a dot, as on the paper tape.
+   */
+  --letter-size: max(96px, 6rem);
+  --cap-height: calc(var(--letter-size) * 0.7);
+  --dot: calc(var(--cap-height) / 3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,7 +44,7 @@
 /* One focal point: the letter. */
 .keying__letter {
   font-family: var(--font-mono);
-  font-size: max(96px, 6rem);
+  font-size: var(--letter-size);
   font-weight: 700;
   line-height: 1;
   color: var(--color-paper);
@@ -48,28 +56,43 @@
 .target-code__shapes {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(var(--dot) * 0.6);
 }
 .target-code__mark {
   display: inline-block;
-  height: 18px;
-  border: 3px solid var(--color-paper);
-  border-radius: 9px;
+  box-sizing: border-box;
+  height: var(--dot);
+  border: max(2px, calc(var(--dot) / 7)) solid var(--color-paper);
+  border-radius: calc(var(--dot) / 2);
   background-color: transparent;
 }
 .target-code__mark--dot {
-  width: 18px;
+  width: var(--dot);
 }
 .target-code__mark--dash {
-  width: 54px;
+  width: calc(var(--dot) * 3);
 }
 .target-code__mark.is-keyed {
   background-color: var(--color-paper);
 }
 /* The next element: the signal colour and a thicker outline, so colour is not the only cue. */
 .target-code__mark.is-current {
-  border-width: 4px;
+  border-width: max(3px, calc(var(--dot) / 5));
   border-color: var(--color-signal);
+}
+
+@media (max-width: 1023px) and (max-height: 720px) {
+  .keying__target {
+    --letter-size: 72px;
+  }
+}
+@media (min-width: 1024px) {
+  .keying__target {
+    --letter-size: 9rem;
+  }
+  .keying__instruction {
+    font-size: calc(2.25rem * var(--text-scale, 1));
+  }
 }
 
 .keying__word {

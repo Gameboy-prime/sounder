@@ -20,23 +20,34 @@ Dedicated communication devices are expensive and slow to obtain. Sounder runs i
 
 | | Phone 360 × 640 | Phone 390 × 844 | Desktop 1280 × 800 |
 |---|---|---|---|
-| Welcome | ![Welcome at 360 by 640](docs/screenshots/welcome-360x640.png) | ![Welcome at 390 by 844](docs/screenshots/welcome-390x844.png) | ![Welcome at 1280 by 800](docs/screenshots/welcome-1280x800.png) |
 | Compose, empty | ![Compose empty at 360 by 640](docs/screenshots/compose-empty-360x640.png) | ![Compose empty at 390 by 844](docs/screenshots/compose-empty-390x844.png) | ![Compose empty at 1280 by 800](docs/screenshots/compose-empty-1280x800.png) |
 | Mid-letter, switch held | ![Mid-letter at 360 by 640](docs/screenshots/compose-mid-letter-360x640.png) | ![Mid-letter at 390 by 844](docs/screenshots/compose-mid-letter-390x844.png) | ![Mid-letter at 1280 by 800](docs/screenshots/compose-mid-letter-1280x800.png) |
 | Message and log | ![Message and log at 360 by 640](docs/screenshots/compose-message-and-log-360x640.png) | ![Message and log at 390 by 844](docs/screenshots/compose-message-and-log-390x844.png) | ![Message and log at 1280 by 800](docs/screenshots/compose-message-and-log-1280x800.png) |
 | Menu open | ![Menu open at 360 by 640](docs/screenshots/compose-menu-open-360x640.png) | ![Menu open at 390 by 844](docs/screenshots/compose-menu-open-390x844.png) | ![Menu open at 1280 by 800](docs/screenshots/compose-menu-open-1280x800.png) |
 
-These images were taken before the suggestion strip was added, so Compose now also shows up to three suggestions under the message. Regenerate them with `npm run screenshots`, which drives the app with Space keydown and keyup only.
+Compose, with its suggestion strip, in the Telegraph theme. Regenerate every screenshot with `npm run screenshots`, which drives the app with Space keydown and keyup only.
 
-Settings, About, Welcome choices and Learn, in the Telegraph theme at 360 × 640. The same states in the High contrast and Paper themes, and at 390 × 844 and 1280 × 800, are in `docs/screenshots/` (`<state>-<theme>-<size>.png`).
+The first minute, in the Telegraph theme. The High contrast and Paper versions are in `docs/screenshots/` (`<state>-<theme>-<size>.png`).
 
-| Welcome choices | Settings | Timing | Number editor |
+| | Phone 360 × 640 | Phone 390 × 844 | Desktop 1280 × 800 |
 |---|---|---|---|
-| ![Welcome choices](docs/screenshots/welcome-choices-telegraph-360x640.png) | ![Settings groups](docs/screenshots/settings-groups-telegraph-360x640.png) | ![Timing group](docs/screenshots/settings-timing-telegraph-360x640.png) | ![Unit on its ruler](docs/screenshots/settings-unit-editor-telegraph-360x640.png) |
+| Welcome, with the demonstration | ![Welcome at 360 by 640](docs/screenshots/welcome-telegraph-360x640.png) | ![Welcome at 390 by 844](docs/screenshots/welcome-telegraph-390x844.png) | ![Welcome at 1280 by 800](docs/screenshots/welcome-telegraph-1280x800.png) |
+| Tour, card 1 | ![Tour card 1 at 360 by 640](docs/screenshots/tour-1-telegraph-360x640.png) | ![Tour card 1 at 390 by 844](docs/screenshots/tour-1-telegraph-390x844.png) | ![Tour card 1 at 1280 by 800](docs/screenshots/tour-1-telegraph-1280x800.png) |
+| Tour, card 2 | ![Tour card 2 at 360 by 640](docs/screenshots/tour-2-telegraph-360x640.png) | ![Tour card 2 at 390 by 844](docs/screenshots/tour-2-telegraph-390x844.png) | ![Tour card 2 at 1280 by 800](docs/screenshots/tour-2-telegraph-1280x800.png) |
+| Tour, card 3 | ![Tour card 3 at 360 by 640](docs/screenshots/tour-3-telegraph-360x640.png) | ![Tour card 3 at 390 by 844](docs/screenshots/tour-3-telegraph-390x844.png) | ![Tour card 3 at 1280 by 800](docs/screenshots/tour-3-telegraph-1280x800.png) |
+| Tour, card 4 | ![Tour card 4 at 360 by 640](docs/screenshots/tour-4-telegraph-360x640.png) | ![Tour card 4 at 390 by 844](docs/screenshots/tour-4-telegraph-390x844.png) | ![Tour card 4 at 1280 by 800](docs/screenshots/tour-4-telegraph-1280x800.png) |
+| Welcome choices | ![Welcome choices at 360 by 640](docs/screenshots/welcome-choices-telegraph-360x640.png) | ![Welcome choices at 390 by 844](docs/screenshots/welcome-choices-telegraph-390x844.png) | ![Welcome choices at 1280 by 800](docs/screenshots/welcome-choices-telegraph-1280x800.png) |
+| Compose with its first hint | ![Compose hint at 360 by 640](docs/screenshots/compose-hint-telegraph-360x640.png) | ![Compose hint at 390 by 844](docs/screenshots/compose-hint-telegraph-390x844.png) | ![Compose hint at 1280 by 800](docs/screenshots/compose-hint-telegraph-1280x800.png) |
 
-| Theme swatches | About | A lesson | Lessons, one stamped |
+Settings, About and Learn, in the Telegraph theme at 360 × 640. The same states in the High contrast and Paper themes, and at 390 × 844 and 1280 × 800, are in `docs/screenshots/` (`<state>-<theme>-<size>.png`).
+
+| Settings | Timing | Number editor | Theme swatches |
 |---|---|---|---|
-| ![Theme options with swatches](docs/screenshots/settings-theme-options-telegraph-360x640.png) | ![About Sounder](docs/screenshots/about-telegraph-360x640.png) | ![Lesson 1](docs/screenshots/learn-lesson-telegraph-360x640.png) | ![Lesson list with a stamp](docs/screenshots/learn-lessons-stamp-telegraph-360x640.png) |
+| ![Settings groups](docs/screenshots/settings-groups-telegraph-360x640.png) | ![Timing group](docs/screenshots/settings-timing-telegraph-360x640.png) | ![Unit on its ruler](docs/screenshots/settings-unit-editor-telegraph-360x640.png) | ![Theme options with swatches](docs/screenshots/settings-theme-options-telegraph-360x640.png) |
+
+| About | A lesson | Lessons, one stamped |
+|---|---|---|
+| ![About Sounder](docs/screenshots/about-telegraph-360x640.png) | ![Lesson 1](docs/screenshots/learn-lesson-telegraph-360x640.png) | ![Lesson list with a stamp](docs/screenshots/learn-lessons-stamp-telegraph-360x640.png) |
 
 Screenshots still to add:
 
@@ -47,11 +58,12 @@ Screenshots still to add:
 
 ## The first minute
 
-1. Open <https://gameboy-prime.github.io/sounder/>. The Welcome screen says: "The key fell silent in 1999. Press anything to wake it."
-2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). That first press is not keyed. When it ends, two cards offer **Start talking** (Compose) and **Learn Morse first** (a one-minute guide), with Back under them. Tap moves between them; hold chooses. Sounder remembers the choice, so the next time the first press opens Compose directly.
-3. In Compose, the empty message line says "Tap the key for E". Tap once (a short press) and wait: the letter pause ring drains and E appears in the message.
-4. Watch the Morse tree. A tap goes left (dot), a hold goes right (dash), and the next two letters are always lit, so you never need to memorise the code before saying something. The hold meter under the tape shows a press growing from dot to dash to menu while the switch is down.
-5. To speak, long hold to open the action menu, tap until "Speak" is highlighted, then hold. The message is spoken and moves to the conversation log.
+1. Open <https://gameboy-prime.github.io/sounder/>. The Welcome screen says: "The key fell silent in 1999. Press anything to wake it." Beside it, a small demonstration plays on a loop: the key is tapped four times and the tape inks four dots and H, a pause, two taps for I, and Sounder says "Hi". Below it, a line says what to press: the space bar or the brass key (the prompt names your own key if you changed it in Settings, and names only the brass key on a phone). Under reduced motion the demonstration is one still picture.
+2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). That first press is not keyed, and it stops the demonstration. When it ends, a new device sees **How Sounder works**, a tour of four cards: one button and a whole voice; tap for a dot and hold for a dash, with the hold meter and the Morse tree; pause and the letter appears, with a suggestion for the rest of the word; hold longer for the menu. Each card has a small picture of the real key, meter, tree, tape or menu. A tap moves to the next card, a hold skips to the choices and a long hold goes back.
+3. After the last card, or a hold, four cards offer **Try it: a one-minute guide** (the guided first minute), **Start talking** (Compose), **Show the tour again** and Back. Tap moves between them; hold chooses. Sounder remembers a guide or Start talking choice, so the next time the first press opens Compose directly. "How it works" in the menu's More list plays the tour again at any time and returns to the same message.
+4. In Compose, the empty message line says "Tap the key for E". Tap once (a short press) and wait: the letter pause ring drains and E appears in the message. During the first session a short hint under the status line names the next step (your first letter, a word, suggestions, Phrases, and speaking). A hint shows until you do what it teaches, is read aloud once, and never covers anything. Each hint is shown at most once; the first spoken message ends the first three.
+5. Watch the Morse tree. A tap goes left (dot), a hold goes right (dash), and the next two letters are always lit, so you never need to memorise the code before saying something. The hold meter under the tape shows a press growing from dot to dash to menu while the switch is down.
+6. To speak, hold until the meter reaches Menu to open the action menu, tap until "Speak" is highlighted, then hold. The message is spoken and moves to the conversation log.
 
 The first time the app has been cached for offline use, a small "Ready offline" note appears at the top. It does not take focus or the switch; your next press works as normal, and its release hides the note.
 
@@ -59,6 +71,7 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 
 ### Available
 
+- **First minute** (`src/ui/shared/WelcomeScreen.tsx`, `welcome-controller.ts`, `demo-timeline.ts`; `src/ui/tour/`; `src/ui/shared/WelcomeChoices.tsx`; `src/ui/compose/hint-sequence.ts`, `compose-hints.ts`; `src/state/hint-store.ts`). The Welcome demonstration, the four-card tour ("How it works", also in the More list), the Welcome choices and the first-session hints in Compose, described above. The tour and the demonstration are pure timelines drawn with the real tape, message line, tree, meter, key and menu; they ask for no frames once they rest on their last picture.
 - **Keying** (`src/engine/keyer.ts`, `classifier.ts`). One-switch mode: a short press is a dot, a longer press is a dash, a long hold opens the menu. Two-switch mode (one switch for dots, one for dashes) is chosen in Settings, Input.
 - **Switch sources** (`src/input/`). Keyboard (`keyboard-source.ts`), pointer, meaning mouse, touch and pen (`pointer-source.ts`), and gamepad (`gamepad-source.ts`), merged into one stream of down and up events by `hub.ts`. Key auto-repeat is ignored; window blur, tab hide and pointer cancel count as a release so a press cannot get stuck; presses shorter than the minimum press (30 ms) are ignored as bounce or tremor.
 - **Adaptive timing** (`src/engine/adaptive.ts`, `effective-timing.ts`). The dot/dash threshold follows the operator's recent presses, separately for each switch source. The long hold, letter pause and word pause may lengthen for a slower operator but are never shorter than configured (Farnsworth spacing).
@@ -83,7 +96,7 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 
   Numbers are changed in a number editor: tap steps the value up and wraps at the end of its range, hold confirms, long hold cancels. It shows the value in large type, its range in words, and a ruler with a brass marker; timing values also show where the hold meter's zones would fall.
 - **About** (`src/ui/about/`). From More, About. The story in three lines, a timeline (1844, 1999, today), the medical disclaimer, the privacy promise, the licence and credits from `NOTICE.md`, and the version. Each tap brings the next section into view; a hold or a long hold returns to Compose.
-- **Learn** (`src/ui/learn/`, `src/engine/lesson-engine.ts`, `src/data/lessons.ts`). From More, Learn, or "Learn Morse first" on the welcome choices.
+- **Learn** (`src/ui/learn/`, `src/engine/lesson-engine.ts`, `src/data/lessons.ts`). From More, Learn, or "Try it: a one-minute guide" on the welcome choices.
   - *First minute*: make a dot, make a dash (the hold meter shows when the press becomes a dash), key E, key T, then H and I, and Sounder says "Hi". Each step shows one instruction in large type, the letter very large with its code drawn as circles and bars, and the Morse tree with the path to it lit. A wrong letter just says which letter it was and lights the right path again. At the end: Start talking, Lessons or Close.
   - *Lessons*: six lessons introduce letters by frequency (E T; A O I N; S H R D; L U C M; W F G Y P B; V K J X Q Z). Each asks for its letters once, then two practice words (lesson 1's second item is the letter pair "et", because E and T make only one real word). Progress is saved: a long hold leaves and keeps your place, and a finished lesson gets a small "Done" stamp on its card. There are no timers and no scores, and keying SOS still raises the alarm.
 
@@ -101,7 +114,8 @@ There are no accounts, no analytics and no requests to any other website. Everyt
 | `sounder:v1:compose-settings` | localStorage | Every setting (version 2; a version 1 value is migrated) |
 | `sounder:v1:vocabulary` | localStorage | Learned words, word pairs and the operator's shorthand |
 | `sounder:v1:phrases` | localStorage | The quick phrases |
-| `sounder:v1:welcome` | localStorage | Whether Start talking or Learn Morse first was chosen |
+| `sounder:v1:welcome` | localStorage | Whether Start talking or the one-minute guide was chosen |
+| `sounder:v1:hints` | localStorage | Which first-session hints are done; nothing stored reads as all done |
 | `sounder:v1:learn` | localStorage | Finished lessons and the place in the lesson in progress |
 | `sounder:v1:offline-ready-seen` | localStorage | Whether the "Ready offline" note has been shown |
 | `sounder:v1:carry-over` | sessionStorage | The message and log, for the one reload that applies an update; deleted when read |
@@ -173,8 +187,8 @@ One-time setup: in the repository, Settings > Pages > Build and deployment > Sou
 
 End-to-end tests need the Playwright browsers: `npx playwright install --with-deps`.
 
-- **Property-based tests.** 59 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`, with the lesson engine's (it advances exactly on the target letter and always has a way back). Settings migration, value stepping and safe timing, the vibration rate limit, and lesson progress have their own.
-- **Switch-only end-to-end tests.** Every flow in `tests/e2e/` is driven with Space keydown and keyup only, with Playwright's fake clock and a fake `speechSynthesis`. `offline.spec.ts` loads the production build, goes offline, reloads and keys a letter; `update.spec.ts` serves a second build and applies it from the menu; `settings-theme.spec.ts` chooses High contrast and reloads; `learn-guide.spec.ts` completes the first minute and hears "Hi"; `about.spec.ts` opens About. The tests emulate a dark-preferring device, so the first-run theme is Telegraph.
+- **Property-based tests.** 67 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`, with the lesson engine's (it advances exactly on the target letter and always has a way back). Settings migration, value stepping and safe timing, the vibration rate limit, and lesson progress have their own.
+- **Switch-only end-to-end tests.** Every flow in `tests/e2e/` is driven with Space keydown and keyup only, with Playwright's fake clock and a fake `speechSynthesis`. `offline.spec.ts` loads the production build, goes offline, reloads and keys a letter; `update.spec.ts` serves a second build and applies it from the menu; `settings-theme.spec.ts` chooses High contrast and reloads; `learn-guide.spec.ts` completes the first minute and hears "Hi"; `about.spec.ts` opens About; `first-run.spec.ts` and `tour-navigation.spec.ts` take a new visitor through the tour; `phone-layout.spec.ts` checks at 390 by 844 and 360 by 640 that on every first-minute screen, Settings, a lesson and About the content never overlaps the controls or the header and no text is cut off. The tests emulate a dark-preferring device, so the first-run theme is Telegraph.
 - **Accessibility.** `@axe-core/playwright` checks Welcome, Compose, the menu, Phrases, a confirmation and the Alarm with colour contrast on; Compose, Phrases, the Edit list, a confirmation, the Alarm, Welcome choices, Settings, the Display group, About and a lesson are also checked in the High contrast and Paper themes.
 - **Timing test.** `src/compose/suggest/suggest.perf.test.ts` asserts the median and 99th percentile of about 3,000 suggestion lookups after a warm-up, running on its own, so it is stable on a shared two-core CI runner. The comment at the top of the file explains why. `.github/workflows/perf-soak.yml` runs `npm run check` 20 times on GitHub's runner to confirm it.
 
@@ -190,7 +204,7 @@ src/
   compose/          Message composer, session (message, log, timing and the keyer step across screens), vocabulary rules
     suggest/        Suggestion logic: tokens, word index, ranking, shorthand, learning
   speech/           Speech synthesis, sidetone and cues, alarm sound
-  state/            Persisted stores over one guarded storage: settings, vocabulary, phrases, welcome choice, lesson progress, the "Ready offline" flag
+  state/            Persisted stores over one guarded storage: settings, vocabulary, phrases, welcome choice, the first-session hints, lesson progress, the "Ready offline" flag
   data/             Word list (lazy chunk), blocklist, shorthand, default phrases, lessons
   ui/
     about/          About screen and timeline
@@ -199,8 +213,9 @@ src/
     learn/          Lesson list, the first minute and lessons: navigator, views, controller and screen
     phrases/        Quick phrases screen, navigator and controller
     settings/       Settings screen: groups and rows, number editor, switch and timing checks, navigator, checks, timing guard and controller
-    shared/         Welcome and its choices, header, brass key, hold meter, scan list, switch screen frame, live region, "Ready offline" note, screen hub, shared press handling, emitter and announcer, test fakes
+    shared/         Welcome and its choices, demonstration timeline, header, brass key, hold meter, scan list, switch screen frame, live region, "Ready offline" note, screen hub, shared press handling, emitter and announcer, test fakes
     theme.css       Design tokens
+    tour/           How Sounder works: the four-card tour, its navigator, connector and illustrations
   app/              App shell, screen switching, services, settings applied to them, PWA registration and status, carry-over
 tests/e2e/          Playwright tests, switch-only
 tools/
@@ -217,7 +232,7 @@ Dependencies point one way: `engine ← input ← compose ← ui ← app`, with 
 
 Sounder was built with the Kiro CLI (`kiro-cli chat`) in headless sessions. For each feature, the spec (requirements in EARS form, a design and a task list) was written in spec mode, then implemented in the same session in default mode. The record of every task, with what changed and what went wrong, is in [docs/build-log.md](docs/build-log.md).
 
-**Specs** (`.kiro/specs/`): `morse-engine`, `switch-input`, `compose-screen`, `compose-design-pass`, `suggestions-and-shorthand`, `phrases-and-alarm`, `offline-and-deploy` and `settings-and-learn`. Each has `requirements.md`, `design.md` and `tasks.md`.
+**Specs** (`.kiro/specs/`): `morse-engine`, `switch-input`, `compose-screen`, `compose-design-pass`, `suggestions-and-shorthand`, `phrases-and-alarm`, `offline-and-deploy`, `settings-and-learn` and `first-impressions`. Each has `requirements.md`, `design.md` and `tasks.md`.
 
 **Steering** (`.kiro/steering/`), included in every session: `product.md` (who it is for and the principles), `one-switch.md` (the three gestures and what a feature may never require), `morse-engine.md` (code table, timing and the invariants to prove), `design-language.md` (colour, type, the four signature elements), `tech.md` (stack, hard constraints, testing rules) and `structure.md` (folders, layering, naming).
 

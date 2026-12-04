@@ -53,7 +53,7 @@ export function LearnScreen({ deps, opening, onLeave, onAlarm }: LearnScreenProp
       screenName="Learn"
       title={snapshot.title}
       titleId="learn-title"
-      eyebrow={keying ? "Learn" : null}
+      context={keying ? "Learn" : null}
       activeSource={snapshot.activeSource}
       timing={snapshot.timing}
       now={snapshot.now}

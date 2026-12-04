@@ -55,6 +55,21 @@ describe("StatusLine", () => {
     expect(screen.getByTestId("status").textContent).toBe("Learned words cleared");
   });
 
+  it("shows a first-session hint under the press text, once, without hiding the press text", () => {
+    render(<StatusLine announcement={said} hint="Suggestions are first in the menu" />);
+    expect(screen.getByTestId("status").textContent).toBe("Letter E");
+    const hint = screen.getByTestId("status-hint");
+    expect(hint.textContent).toBe("Suggestions are first in the menu");
+    // The live region reads the hint once, joined to the announcement; the line is not read again.
+    expect(hint.getAttribute("aria-hidden")).toBe("true");
+    expect(hint.closest("[role='status']")).toBeNull();
+  });
+
+  it("shows no hint line when there is no hint", () => {
+    render(<StatusLine announcement={said} />);
+    expect(screen.queryByTestId("status-hint")).toBeNull();
+  });
+
   it("is one calm line in the body font, not monospace", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     const rule = /\n\.status \{([^}]*)\}/.exec(css)?.[1] ?? "";

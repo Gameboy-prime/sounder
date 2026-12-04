@@ -151,13 +151,16 @@ describe("ScanList styles", () => {
     new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ??
     "";
 
-  it("draws the scan highlight as a 4 px brass border and a 1.02 scale", () => {
-    expect(rule(".scan-item")).toContain("border: 4px solid transparent");
-    expect(rule(".scan-item.is-highlighted")).toContain("border-color: var(--color-brass)");
-    expect(rule(".scan-item.is-highlighted")).toContain("transform: scale(1.02)");
-    expect(css).toMatch(
-      /\.scan-list--reduced-motion \.scan-item\.is-highlighted \{[^}]*transform: none/,
-    );
+  // Changed in first-impressions: the highlight is an inset ring, so it never changes the box.
+  it("draws the scan highlight as a 4 px brass ring inside the item's own box", () => {
+    expect(rule(".scan-item")).toContain("border: 0");
+    expect(rule(".scan-item")).toContain("align-items: center");
+    const highlighted = rule(".scan-item.is-highlighted");
+    expect(highlighted).toContain("inset 0 0 0 4px var(--color-brass)");
+    expect(highlighted).toContain("var(--color-ink-lift)");
+    // Nothing that would change the box or move the item.
+    expect(highlighted).not.toMatch(/transform|border|margin|padding|width|height/);
+    expect(css).not.toMatch(/scale\(/);
   });
 
   it("sets phrases at 28 px or more on phones and 40 px from 1024 px, scaled by the text size", () => {

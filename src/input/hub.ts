@@ -46,6 +46,8 @@ export interface SwitchHubEnvironment {
   gamepadEventTarget: EventTarget_;
   clock: Clock;
   scheduler: Scheduler;
+  /** Frames for the gamepad poll when they should run only while a gamepad is connected. */
+  gamepadScheduler?: Scheduler;
   gamepadProvider: GamepadProvider;
 }
 
@@ -98,7 +100,7 @@ export function createSwitchHub(
   });
   const gamepad = createGamepadSource(
     env.gamepadEventTarget,
-    env.scheduler,
+    env.gamepadScheduler ?? env.scheduler,
     env.clock,
     env.gamepadProvider,
     push,

@@ -29,8 +29,9 @@ interface ScanListProps<T extends ScanItemView> {
 
 /**
  * An in-page scan list for the switch screens: one highlighted item at a time with the
- * scan highlight (a 4 px brass border, a slight scale-up and the pointer mark "▶"), large
- * wrapped text and visible "Unavailable: {reason}" lines. A setting row shows its value on the
+ * scan highlight (a 4 px brass ring drawn inside the item's own box, a raised background and
+ * the pointer mark "▶"), so the list never shifts when the highlight moves, large wrapped
+ * text and visible "Unavailable: {reason}" lines. A setting row shows its value on the
  * right in IBM Plex Mono; a card shows a line under its label.
  *
  * Switch path: the list is driven by the screen's controller, never by pointer or scroll.
