@@ -52,7 +52,7 @@ export function LetterPauseRing({
         ) : null}
       </svg>
       <span className="pause-ring__text">
-        {waiting ? "Letter pause: time left before the letter is committed" : "No letter waiting"}
+        {waiting ? "Letter pause: time left to finish the letter" : "No letter waiting"}
       </span>
     </div>
   );

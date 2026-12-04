@@ -1,6 +1,15 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { installFakeSpeech } from "./helpers/fake-speech";
-import { keyLetters, keyPattern, longHold, openApp, wait, wake } from "./helpers/switch";
+import {
+  hold,
+  keyLetters,
+  keyPattern,
+  longHold,
+  openApp,
+  scanTo,
+  wait,
+  wake,
+} from "./helpers/switch";
 
 /**
  * Regenerates the README screenshots in docs/screenshots/. It is skipped in the normal
@@ -19,6 +28,7 @@ const SIZES = [
 
 const AR = ".-.-."; // the Speak prosign
 const SPACE = "..--";
+const SOS = "...---...";
 
 for (const { width, height } of SIZES) {
   test(`screenshots at ${width}x${height}`, async ({ page }) => {
@@ -57,5 +67,18 @@ for (const { width, height } of SIZES) {
 
     await longHold(page);
     await shot("compose-menu-open");
+
+    // Phrases is reached from the open menu; a long hold comes back to Compose.
+    await scanTo(page, "Phrases");
+    await hold(page);
+    await wait(page, 200);
+    await shot("phrases");
+    await longHold(page);
+    await wait(page, 200);
+
+    // Keyed SOS raises the alarm.
+    await keyPattern(page, SOS);
+    await expect(page.getByTestId("alarm-overlay")).toBeVisible();
+    await shot("alarm");
   });
 }

@@ -15,7 +15,7 @@ export interface TourCard {
 
 export const TOUR_CARDS: readonly TourCard[] = [
   {
-    headline: "One button. A whole voice.",
+    headline: "One switch. A whole voice.",
     lines: [
       "Sounder is for people who cannot speak but can make one reliable movement: a finger, a nod, a breath.",
       "That one movement is enough to write anything and say it aloud.",

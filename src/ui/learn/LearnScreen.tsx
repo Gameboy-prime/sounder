@@ -1,3 +1,4 @@
+import { keyHint } from "../shared/key-hint";
 import { ScanList } from "../shared/ScanList";
 import type { ScanItemView } from "../shared/ScanList";
 import { SwitchScreenFrame } from "../shared/SwitchScreenFrame";
@@ -20,9 +21,10 @@ interface LearnScreenProps {
 
 const LIST_ZONES = { dot: "Next", dash: "Choose", menu: "Back" } as const;
 const KEYING_ZONES = { dot: "Dot", dash: "Dash", menu: "Back" } as const;
-const LIST_HINT = "Tap next · Hold choose · Long hold back";
-const KEYING_HINT = "Tap dot · Hold dash · Long hold back";
-const CANNOT_SAVE = "Progress cannot be saved on this device.";
+const LIST_HINT = keyHint(LIST_ZONES);
+const KEYING_HINT = keyHint(KEYING_ZONES);
+const CANNOT_SAVE =
+  "Progress cannot be saved on this device. Allow site data in your browser to keep it.";
 
 const renderStamp = (item: ScanItemView) => ((item as LessonCard).stamped ? <Stamp /> : null);
 

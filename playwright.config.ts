@@ -15,7 +15,7 @@ const onPreview = process.env["E2E_TARGET"] === "preview";
 
 /** Specs that need a registered service worker and the production build. */
 const PWA_SPECS = /(offline|deploy-paths|ready-note|update)\.spec\.ts/;
-const PERF_SPECS = /suggestions-perf\.spec\.ts/;
+const PERF_SPECS = /(suggestions-perf|performance-shift)\.spec\.ts/;
 
 const switchFlowUse = onPreview ? { baseURL: PREVIEW_URL, serviceWorkers: "block" as const } : {};
 

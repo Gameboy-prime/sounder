@@ -37,7 +37,7 @@
 .header__wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -52,11 +52,10 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  padding: var(--space-micro) var(--space-snug);
   border: 1px solid var(--color-rule);
   border-radius: 999px;
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-size: var(--text-2xs);
   color: var(--color-muted);
   white-space: nowrap;
 }
@@ -112,33 +111,33 @@
 }
 .log__entry {
   min-width: 0;
-  font-size: calc(1.0625rem * var(--text-scale));
+  font-size: calc(var(--text-base) * var(--text-scale));
   line-height: 1.25;
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 .log__entry--oldest {
-  font-size: calc(0.9375rem * var(--text-scale));
+  font-size: calc(var(--text-xs) * var(--text-scale));
 }
 .log__entry--latest {
-  font-size: calc(1.5rem * var(--text-scale));
+  font-size: calc(var(--text-lg) * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-paper);
 }
 .log__entry--large {
-  font-size: calc(1.75rem * var(--text-scale));
+  font-size: calc(var(--text-xl) * var(--text-scale));
 }
 .log__time {
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-2xs);
   color: var(--color-muted);
 }
 .log__empty,
 .log__note {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-sm);
   line-height: 1.25;
   color: var(--color-muted);
 }
@@ -146,6 +145,7 @@
 /* ── Message ────────────────────────────────────────────── */
 
 .compose__message {
+  position: relative;
   flex: 0 0 auto;
 }
 .message {
@@ -154,14 +154,14 @@
   padding: var(--space-1) var(--space-2);
   overflow: hidden;
   border: 1px solid var(--color-rule);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background-color: var(--color-ink-raised);
 }
 .message__text,
 .message__prompt {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(2.125rem * var(--text-scale));
+  font-size: calc(var(--text-message) * var(--text-scale));
   line-height: 1.15;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -177,7 +177,7 @@
   display: inline-block;
   width: 3px;
   height: 0.95em;
-  margin-left: 3px;
+  margin-left: var(--space-micro);
   vertical-align: text-bottom;
   background-color: var(--color-brass);
   animation: caret-blink 1.2s steps(1, end) infinite;
@@ -214,12 +214,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3em;
+  gap: var(--space-hair);
   border: 1px solid var(--color-rule);
   border-radius: 999px;
   background-color: var(--color-ink-raised);
   color: var(--color-paper);
-  font-size: 1.375rem;
+  font-size: var(--text-lg);
   line-height: 1;
   white-space: nowrap;
 }
@@ -261,7 +261,6 @@
 .tree-edge.is-lit {
   stroke: var(--color-signal);
   stroke-dasharray: none;
-  filter: drop-shadow(0 0 3px var(--color-signal));
 }
 .tree-edge.is-lit.is-unmatched {
   stroke-dasharray: 4 3;
@@ -328,12 +327,18 @@
   --tape-head: 70%;
   /* How far the head's notches reach in from the top and bottom edges. */
   --tape-notch: 4px;
+  /* The tape's guide line and the marks below it, and the gap between the marks of one letter.
+     tape-layout.ts places every letter from these sizes; the Welcome and tour pictures set their
+     own for their smaller tapes. */
+  --tape-guide: 25px;
+  --tape-pad: 14px;
+  --tape-element-gap: 6px;
   position: relative;
   height: 72px;
   overflow: hidden;
   background-color: var(--color-paper);
   color: var(--tape-ink);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 /* The faint lengthwise guide line the marks sit on. */
 .tape::before {
@@ -341,7 +346,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 25px;
+  top: var(--tape-guide);
   height: 1px;
   background-color: color-mix(in srgb, var(--tape-ink) 22%, var(--color-paper));
 }
@@ -386,7 +391,7 @@
   display: flex;
   align-items: center;
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-xs);
   line-height: 1.25;
   color: color-mix(in srgb, var(--tape-ink) 78%, var(--color-paper));
 }
@@ -406,8 +411,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding-top: 14px;
+  gap: var(--space-micro);
+  padding-top: var(--tape-pad);
   animation: tape-in 120ms linear;
 }
 .tape--steps .tape__group {
@@ -415,7 +420,7 @@
 }
 .tape .marks__shapes {
   min-height: 22px;
-  gap: 6px;
+  gap: var(--tape-element-gap);
 }
 .tape .mark {
   flex: none;
@@ -427,12 +432,12 @@
 }
 .tape .mark--dash {
   width: 22px;
-  border-radius: 4.5px;
+  border-radius: 999px;
 }
 .tape__letter {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 1.125rem;
+  font-size: var(--text-base);
   line-height: 1;
   /* The row is as tall as its type at every size, so it can sit clear of the head's notch. */
   min-height: 1em;
@@ -465,7 +470,7 @@
 .marks__shapes {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-hair);
   min-height: 12px;
 }
 .mark {
@@ -479,7 +484,7 @@
 }
 .mark--dash {
   width: 26px;
-  border-radius: 5px;
+  border-radius: 999px;
 }
 .marks--struck::after {
   content: "";
@@ -506,7 +511,7 @@
 .hold-meter__track {
   position: relative;
   height: 14px;
-  border-radius: 7px;
+  border-radius: 999px;
   overflow: hidden;
   background-color: var(--color-ink-raised);
   box-shadow: inset 0 0 0 1px var(--color-rule);
@@ -536,7 +541,7 @@
   overflow: hidden;
   white-space: nowrap;
   padding-left: var(--space-hair);
-  font-size: 0.8125rem;
+  font-size: var(--text-2xs);
   font-variant-caps: all-small-caps;
   letter-spacing: 0.06em;
   line-height: 18px;
@@ -593,7 +598,7 @@
   margin: 0;
   height: 24px;
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: var(--text-sm);
   line-height: 24px;
   color: var(--color-muted);
   white-space: nowrap;
@@ -620,10 +625,10 @@
   min-height: 62px;
 }
 .status__hint {
-  margin: 2px 0 0;
+  margin: var(--space-micro) 0 0;
   padding-left: var(--space-1);
   border-left: 3px solid var(--color-brass);
-  font-size: 0.9375rem;
+  font-size: var(--text-xs);
   line-height: 1.3;
   color: var(--color-paper);
 }
@@ -633,7 +638,7 @@
   inset: 0;
   margin: 0;
   background-color: var(--color-ink);
-  font-size: 1rem;
+  font-size: var(--text-sm);
   line-height: 24px;
   color: var(--color-paper);
   white-space: nowrap;
@@ -654,7 +659,7 @@
   min-height: 160px;
   height: 33.4dvh;
   padding: var(--space-2);
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   background-image: linear-gradient(to bottom, var(--color-brass) 0%, var(--color-brass-mid) 100%);
   color: var(--color-ink);
   box-shadow:
@@ -666,7 +671,7 @@
   transition: transform 80ms linear;
 }
 .brass-key:focus-visible {
-  outline: 4px solid var(--color-paper);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 6px;
 }
 .brass-key__knob {
@@ -687,7 +692,7 @@
   margin: 0;
   max-width: 100%;
   text-align: center;
-  font-size: 1rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1.3;
   color: var(--color-ink);
@@ -696,10 +701,10 @@
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
-  padding: 2px 10px;
+  padding: var(--space-micro) var(--space-snug);
   border: 2px solid var(--color-ink);
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 1.3;
   color: var(--color-ink);
@@ -753,13 +758,16 @@
   overflow: hidden;
   background-color: var(--color-ink);
   border: 2px solid var(--color-rule);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
-.action-menu__title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--color-muted);
+/* The menu's level ("Menu", "More") is the shared eyebrow label of src/ui/shared/switch-screen.css.
+   A confirmation's title is a question the operator must read, so it is plain body type. */
+.action-menu--confirming .action-menu__title {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-paper);
 }
 .action-menu__list {
   list-style: none;
@@ -768,30 +776,40 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  /* Scrolls to the highlight when the rows are taller than the room (ActionMenu.tsx). */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
+.action-menu__list:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+/* The same row as a scan-list row (scan-list.css): height, type, padding and highlight alike. */
 .action-menu__item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: var(--space-snug);
+  min-height: 52px;
   /* The 4 px ring of the highlight is drawn inside this box, which never changes size. */
-  padding: 6px 16px;
+  padding: var(--space-snug) var(--space-2);
   border: 0;
   background-color: var(--color-ink-raised);
   box-shadow: inset 0 0 0 1px var(--color-rule);
-  font-size: 1.5rem;
+  font-size: var(--text-md);
   font-weight: 700;
+  line-height: 1.25;
   color: var(--color-paper);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .action-menu__item.is-highlighted {
-  background-color: var(--color-ink-lift);
-  box-shadow: inset 0 0 0 4px var(--color-brass);
+  background-color: var(--highlight-background);
+  box-shadow: var(--highlight-ring);
 }
 .action-menu__pointer {
   width: 1.2em;
   color: var(--color-brass);
-  font-size: 1.25rem;
+  font-size: var(--text-md);
 }
 .action-menu__label {
   flex: 1 1 auto;
@@ -802,7 +820,7 @@
 }
 .action-menu__help {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-sm);
   color: var(--color-muted);
 }
 
@@ -838,7 +856,7 @@
     min-height: 56px;
   }
   .status__hint {
-    font-size: 0.8125rem;
+    font-size: var(--text-2xs);
     line-height: 1.2;
   }
   .message {
@@ -847,20 +865,16 @@
     padding-bottom: var(--space-hair);
   }
   .tape {
+    --tape-guide: 20px;
+    --tape-pad: 10px;
     height: 56px;
   }
-  .tape::before {
-    top: 20px;
-  }
-  .tape__group {
-    padding-top: 10px;
-  }
   .tape__letter {
-    font-size: 1rem;
+    font-size: var(--text-sm);
   }
   .hold-meter__labels {
     height: 16px;
-    margin-top: 2px;
+    margin-top: var(--space-micro);
   }
   .hold-meter__zone {
     line-height: 16px;
@@ -878,12 +892,12 @@
   }
   .action-menu__item {
     min-height: 40px;
-    font-size: 1.25rem;
+    font-size: var(--text-md);
   }
   /* More than six items (three suggestions plus the commands): fit them all above the key. */
   .action-menu--dense {
     padding: var(--space-1);
-    gap: 2px;
+    gap: var(--space-micro);
   }
   .action-menu--dense .action-menu__title {
     position: absolute;
@@ -895,22 +909,22 @@
     white-space: nowrap;
   }
   .action-menu--dense .action-menu__list {
-    gap: 2px;
+    gap: var(--space-micro);
   }
   .action-menu--dense .action-menu__item {
     min-height: 0;
-    padding: 4px 16px;
-    font-size: 1.125rem;
+    padding: var(--space-hair) var(--space-2);
+    font-size: var(--text-base);
     line-height: 1.25;
   }
   .action-menu--dense .action-menu__pointer {
-    font-size: 1rem;
+    font-size: var(--text-sm);
   }
   /* Ten or more items (three suggestions, the commands, Phrases and Alarm): slightly
      smaller rows, and the help line is kept for screen readers only, so Close still
      shows in full above the key at 360 by 640. */
   .action-menu--dense:has(.action-menu__item:nth-child(10)) .action-menu__item {
-    font-size: 1.0625rem;
+    font-size: var(--text-sm);
     line-height: 1.15;
   }
   .action-menu--dense:has(.action-menu__item:nth-child(10)) .action-menu__help {
@@ -925,8 +939,8 @@
   /* Twelve items (three suggestions, the commands, Phrases, More and Alarm): tighter rows,
      so Close still shows in full above the key at 360 by 640. */
   .action-menu--dense:has(.action-menu__item:nth-child(12)) .action-menu__item {
-    padding-block: 2px;
-    font-size: 1rem;
+    padding-block: var(--space-micro);
+    font-size: var(--text-sm);
     line-height: 1.05;
   }
   .action-menu--dense:has(.action-menu__item:nth-child(12)) .action-menu__list {
@@ -955,7 +969,7 @@
     overflow-y: auto;
   }
   .log:focus-visible {
-    outline: 4px solid var(--color-paper);
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 2px;
   }
   .log__list {
@@ -966,16 +980,16 @@
     display: flex;
   }
   .log__entry {
-    font-size: calc(1.375rem * var(--text-scale));
+    font-size: calc(var(--text-lg) * var(--text-scale));
   }
   .log__entry--latest {
-    font-size: calc(2rem * var(--text-scale));
+    font-size: calc(var(--text-2xl) * var(--text-scale));
   }
   .log__entry--oldest {
-    font-size: calc(1.125rem * var(--text-scale));
+    font-size: calc(var(--text-base) * var(--text-scale));
   }
   .log__entry--large {
-    font-size: calc(2.25rem * var(--text-scale));
+    font-size: calc(var(--text-3xl) * var(--text-scale));
   }
   .compose__message {
     flex: 0 0 auto;
@@ -986,7 +1000,7 @@
   }
   .message__text,
   .message__prompt {
-    font-size: calc(3rem * var(--text-scale));
+    font-size: calc(var(--text-4xl) * var(--text-scale));
   }
   .compose__tree {
     min-height: 220px;
@@ -1003,7 +1017,7 @@
   }
 }
 
-/* ── Reduced motion: no glide, no halo, no scaling, steady caret ─ */
+/* ── Reduced motion: no glide, no scaling, steady caret ─ */
 
 .reduced-motion .brass-key,
 .reduced-motion .tape__group {
@@ -1012,9 +1026,6 @@
 }
 .reduced-motion .message__caret {
   animation: none;
-}
-.reduced-motion .tree-edge.is-lit {
-  filter: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .brass-key {
@@ -1025,8 +1036,5 @@
   }
   .tape__group {
     animation: none;
-  }
-  .tree-edge.is-lit {
-    filter: none;
   }
 }

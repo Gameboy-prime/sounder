@@ -70,7 +70,7 @@ describe("ComposeScreen", () => {
   it("teaches the first letter while the message is empty", () => {
     mount(createRig());
     expect(screen.getByTestId("message-prompt").textContent).toBe("Tap the key for E");
-    expect(screen.getByText("Messages you speak appear here.")).toBeTruthy();
+    expect(screen.getByText("Choose Speak to add a message here.")).toBeTruthy();
   });
 
   it("uses semantic landmarks and one h1", () => {
@@ -169,12 +169,15 @@ describe("ComposeScreen", () => {
     expect(css).not.toMatch(/pulse|glow|flash/i);
   });
 
-  it("has no glow under reduced motion", () => {
-    const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
-    expect(css).toMatch(/\.reduced-motion \.tree-edge\.is-lit\s*\{\s*filter:\s*none/);
+  // Changed in final-polish: the lamp glow is a Signature_Moment, declared once in
+  // signature-moments.css, so its reduced-motion and High contrast gates are read there.
+  it("has no glow under reduced motion or in High contrast", () => {
+    const css = readFileSync(join(process.cwd(), "src/ui/shared/signature-moments.css"), "utf8");
+    expect(css).toMatch(/\.motion-reduced \.tree-glows\s*\{\s*display:\s*none/);
     expect(css).toMatch(
-      /prefers-reduced-motion: reduce\)[\s\S]*\.tree-edge\.is-lit\s*\{\s*filter:\s*none/,
+      /prefers-reduced-motion: reduce\)[\s\S]*\.tree-glows\s*\{\s*display:\s*none/,
     );
+    expect(css).toMatch(/\.theme-high-contrast \.tree-glows\s*\{\s*display:\s*none/);
   });
 });
 
@@ -206,7 +209,7 @@ describe("ComposeScreen with suggestions", () => {
       "failed",
     );
     expect(screen.getByTestId("word-list-unavailable").textContent).toBe(
-      "Word suggestions are not available on this device",
+      "Word suggestions are not available on this device. Use shorthand, or reload to try again.",
     );
     // T then Y keys "Ty", whose shorthand expansion works without the word list.
     act(() => {

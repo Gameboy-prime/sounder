@@ -10,6 +10,9 @@ import type { Announcer } from "../shared/emitter";
 import type { WallClock } from "../shared/wall-clock";
 import type { SuggestionService } from "./suggestion-service";
 
+/** Said and shown when Speak has no message: the sentence names what to do next. */
+export const NOTHING_TO_SAY = "Nothing to say yet. Key a message first.";
+
 export interface ComposerLinkDeps {
   readonly session: Pick<Session, "getComposer" | "setComposer">;
   readonly wallClock: WallClock;
@@ -20,7 +23,7 @@ export interface ComposerLinkDeps {
   onNothingToSay(): void;
   onAlarm(): void;
   /** A message was spoken. */
-  onSpoken?(): void;
+  onSpoken?(text: string): void;
 }
 
 export function createComposerLink(deps: ComposerLinkDeps): (input: ComposerInput) => void {
@@ -30,11 +33,11 @@ export function createComposerLink(deps: ComposerLinkDeps): (input: ComposerInpu
         deps.speaker.speak(event.text);
         deps.announcer.announce(`Spoken: ${event.text}`);
         deps.suggestions?.learn(event.text);
-        deps.onSpoken?.();
+        deps.onSpoken?.(event.text);
         break;
       case "nothing-to-say":
         deps.onNothingToSay();
-        deps.announcer.announce("Nothing to say");
+        deps.announcer.announce(NOTHING_TO_SAY);
         break;
       case "alarm-requested":
         deps.onAlarm();

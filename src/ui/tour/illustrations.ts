@@ -91,7 +91,7 @@ const MENU_AND_SPOKEN: Illustration = (() => {
   return {
     timeline: createTimeline(keyframes, 8000),
     parts: ["menu", "spoken"],
-    label: "The menu with Speak highlighted, and the message said aloud.",
+    label: "The menu with Speak highlighted, and the message spoken aloud.",
   };
 })();
 

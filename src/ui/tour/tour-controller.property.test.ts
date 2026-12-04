@@ -113,7 +113,7 @@ describe("Tour controller", () => {
     const snapshot = controller.getSnapshot();
     expect(snapshot.card).toBe(0);
     expect(snapshot.announcement.text).toContain("How Sounder works");
-    expect(snapshot.announcement.text).toContain("One button. A whole voice.");
+    expect(snapshot.announcement.text).toContain("One switch. A whole voice.");
   });
 
   it("a tap shows the next card and says it once", () => {

@@ -167,7 +167,7 @@ test.describe("Compose: suggestions and shorthand", () => {
     await expect(page.getByTestId("compose")).toHaveAttribute("data-word-list", "failed");
     await expect(pills(page)).toHaveText(["ty\u2192Thank you, shorthand"]);
     await expect(page.getByTestId("word-list-unavailable")).toHaveText(
-      "Word suggestions are not available on this device",
+      "Word suggestions are not available on this device. Use shorthand, or reload to try again.",
     );
   });
 

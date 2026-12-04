@@ -59,14 +59,14 @@ describe("PhrasesScreen", () => {
     expect(screen.queryByTestId("phrases-empty")).toBeNull();
   });
 
-  it('shows the "Last said" line after speaking, and the spoken announcement', () => {
+  it('shows the "Last spoken" line after speaking, and the spoken announcement', () => {
     const rig = createPhrasesRig({ start: false });
     mount(rig);
     expect(screen.queryByTestId("last-said")).toBeNull();
     act3(rig, "tap", "tap", "hold");
     expect(rig.speaker.spoken).toEqual(["Thank you"]);
     const lastSaid = screen.getByTestId("last-said");
-    expect(lastSaid.textContent).toContain("Last said");
+    expect(lastSaid.textContent).toContain("Last spoken");
     expect(lastSaid.textContent).toContain("Thank you");
     expect(screen.getByTestId("live-region").textContent).toBe("Spoken: Thank you");
     expect(screen.getByTestId("phrases-status").textContent).toBe("Spoken: Thank you");
@@ -173,6 +173,10 @@ describe("PhrasesScreen", () => {
     const css = readFileSync(join(__dirname, "phrases.css"), "utf8");
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/\brgba?\(|\bhsla?\(/i);
-    expect(css).toMatch(/\.phrases \.brass-key\s*\{[^}]*min-height:\s*calc\(100dvh \/ 3\)/);
+    // Changed in final-polish: Phrases shares the key rule of the other scan-list screens.
+    const shared = readFileSync(join(process.cwd(), "src/ui/shared/switch-screen.css"), "utf8");
+    expect(shared).toMatch(
+      /\.switch-screen \.brass-key\s*\{[^}]*min-height:\s*calc\(100dvh \/ 3\)/,
+    );
   });
 });

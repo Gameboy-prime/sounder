@@ -12,7 +12,7 @@
 
 .about__line,
 .about__text {
-  font-size: calc(1.125rem * var(--text-scale, 1));
+  font-size: calc(var(--text-base) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.45;
   color: var(--color-paper);
@@ -25,12 +25,12 @@
   border-top: 1px solid var(--color-rule);
 }
 .about__credit-name {
-  font-size: calc(1rem * var(--text-scale, 1));
+  font-size: calc(var(--text-sm) * var(--text-scale, 1));
   font-weight: 700;
   color: var(--color-paper);
 }
 .about__credit-detail {
-  font-size: calc(0.9375rem * var(--text-scale, 1));
+  font-size: calc(var(--text-sm) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.4;
   color: var(--color-muted);
@@ -38,7 +38,7 @@
 
 .about__version {
   font-family: var(--font-mono);
-  font-size: calc(1.125rem * var(--text-scale, 1));
+  font-size: calc(var(--text-base) * var(--text-scale, 1));
   font-weight: 400;
   color: var(--color-paper);
 }
@@ -67,7 +67,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-micro);
 }
 .timeline__dot {
   position: absolute;
@@ -81,12 +81,12 @@
 }
 .timeline__year {
   font-family: var(--font-mono);
-  font-size: calc(1rem * var(--text-scale, 1));
+  font-size: calc(var(--text-sm) * var(--text-scale, 1));
   font-weight: 700;
   color: var(--color-brass);
 }
 .timeline__caption {
-  font-size: calc(1rem * var(--text-scale, 1));
+  font-size: calc(var(--text-sm) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.4;
   color: var(--color-paper);

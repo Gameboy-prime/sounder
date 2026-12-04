@@ -30,7 +30,7 @@ test.describe("First run", () => {
     const progress = page.getByTestId("tour-progress");
     const headline = page.getByRole("heading", { level: 3 });
     await expect(progress).toHaveAttribute("aria-label", "1 of 4");
-    await expect(headline).toHaveText("One button. A whole voice.");
+    await expect(headline).toHaveText("One switch. A whole voice.");
 
     // Nothing advances on its own.
     await wait(page, 60_000);

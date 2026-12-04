@@ -74,3 +74,14 @@ export function visibleTapeGroups(
     (group) => group.newest <= nowMs && nowMs - group.newest <= windowMs,
   );
 }
+
+/**
+ * The one group that settles onto the tape with the ink stamp: the newest, once its letter or
+ * command has printed. A rejected sequence keeps its struck-through look and is never stamped,
+ * and a group still being keyed has no label to stamp yet. Null when nothing qualifies.
+ */
+export function stampedGroupKey(groups: readonly TapeGroup[]): number | null {
+  const newest = groups.at(-1);
+  if (!newest || newest.rejected === true) return null;
+  return newest.letter !== undefined || newest.command !== undefined ? newest.key : null;
+}

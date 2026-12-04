@@ -1,0 +1,105 @@
+/*
+ * Signature moments: three short moments that report a state already shown in text. The ink
+ * stamp settles a printed letter onto the tape, the paper slip lifts a spoken message towards
+ * the log, and the lamp glow lights the path on the Morse tree. Each animates only opacity,
+ * transform or a paint-only blur, so none can move the layout. Durations are the tokens in
+ * theme.css. Under reduced motion none is drawn; the glow is also absent in High contrast.
+ * None takes a pointer event or covers a scan target.
+ */
+
+/* ── Ink stamp: the newest printed letter settles onto the strip ───────── */
+
+@keyframes ink-stamp {
+  from {
+    transform: translateY(calc(-1 * var(--space-micro))) scale(1.06);
+    opacity: 0.7;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tape__group.ink-stamp .tape__letter {
+  animation: ink-stamp var(--duration-stamp) ease-out both;
+}
+
+/* ── Paper slip: the spoken message lifts towards the log ──────────────── */
+
+@keyframes paper-slip {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(var(--slip-distance)) scale(0.94);
+    opacity: 0;
+  }
+}
+@keyframes paper-slip-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.paper-slip {
+  --slip-distance: calc(-1 * var(--space-6));
+  position: absolute;
+  inset: 0 var(--space-2) auto;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-hair) var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  color: var(--color-paper-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: paper-slip var(--duration-slip) ease-in both;
+}
+.paper-slip.paper-slip--fade {
+  animation-name: paper-slip-fade;
+}
+
+/* ── Lamp glow: a soft light behind the lit path of the Morse tree ─────── */
+
+@keyframes lamp-glow-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+/* A blurred copy of the lit path, drawn under the real one, so the thicker lit path never waits on it. */
+.tree-glows {
+  filter: url(#lamp-glow-filter);
+  pointer-events: none;
+}
+.tree-glows__edge {
+  stroke: var(--color-signal);
+  stroke-linecap: round;
+  fill: none;
+  animation: lamp-glow-in var(--duration-glow) ease-out both;
+}
+.tree-glows__node {
+  fill: var(--color-signal);
+  animation: lamp-glow-in var(--duration-glow) ease-out both;
+}
+/* High contrast keeps flat colour and plain edges: no glow. */
+.theme-high-contrast .tree-glows {
+  display: none;
+}
+.motion-reduced .tree-glows {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-full) .tree-glows {
+    display: none;
+  }
+}

@@ -28,7 +28,7 @@ describe("App", () => {
     act(() => key("keydown"));
     act(() => key("keyup"));
     expectScreen("tour");
-    expect(screen.getByRole("heading", { name: "One button. A whole voice." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "One switch. A whole voice." })).toBeTruthy();
     expect(screen.getByTestId("tour-progress").getAttribute("aria-label")).toBe("1 of 4");
   });
 
@@ -176,7 +176,7 @@ describe("App", () => {
     act(() => key("keyup"));
     expect(screen.getByTestId("compose")).toBeTruthy();
     // The press that woke the app left no mark on the tape and no sequence.
-    expect(screen.getByTestId("tape").textContent).toContain("The tape shows what you key.");
+    expect(screen.getByTestId("tape").textContent).toContain("Tap the key. Your dots print here.");
     expect(screen.getByTestId("message-prompt")).toBeTruthy();
     expect(screen.getByTestId("pause-ring").getAttribute("data-waiting")).toBe("false");
   });
@@ -448,7 +448,9 @@ describe("App shell: offline and update", () => {
     }
     expect(screen.queryByTestId("ready-note")).toBeNull();
     // The press was still keyed: a dot is on the tape, so the note did not take the switch.
-    expect(screen.getByTestId("tape").textContent).not.toContain("The tape shows what you key.");
+    expect(screen.getByTestId("tape").textContent).not.toContain(
+      "Tap the key. Your dots print here.",
+    );
     expect(liveTexts().filter((text) => text === "Ready offline")).toHaveLength(1);
   });
 

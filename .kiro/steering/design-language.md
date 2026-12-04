@@ -74,6 +74,16 @@ The pause before a letter commits is shown as a small draining ring beside the c
 - With reduced motion on, the tape steps instead of gliding, the meter fills in discrete zones, and nothing pulses or glows.
 - Nothing flashes more than three times a second.
 
+## Signature moments
+
+Three short moments confirm a state that the text already shows. None carries information of its own, none takes a press or covers a scan target, and none is on the press path.
+
+- **Ink stamp** (150 ms): a printed letter settles onto the tape.
+- **Paper slip** (300 ms): a spoken message lifts from the message line towards the log, after Speak has begun and the log entry is shown.
+- **Lamp glow** (150 ms): a soft light behind the lit path of the tree, in addition to the thicker path.
+
+With reduced motion on, none is drawn. The glow is also absent in High contrast.
+
 ## Sound
 
 - **Tone** (default): a sine sidetone around 620 Hz while the switch is down, with 5 ms attack and release so it never clicks.

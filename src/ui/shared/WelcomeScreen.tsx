@@ -86,7 +86,7 @@ export function WelcomeScreen({ deps, onWake }: WelcomeScreenProps) {
             width={width}
             height={height}
             role="img"
-            aria-label="SOUNDER in Morse code"
+            aria-label="Sounder in Morse code"
             data-testid="welcome-morse"
           >
             {marks.map((mark, i) =>

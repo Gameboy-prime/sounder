@@ -12,6 +12,7 @@ import { scanReduce } from "../../engine";
 import type { CommandCode, ScanState } from "../../engine";
 import { buildMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
+import { UI_WORDS } from "../shared/ui-words";
 
 interface MenuItemView {
   readonly id: string;
@@ -79,7 +80,7 @@ export const CLOSED_MENU: MenuState = {
   savedIndex: 0,
 };
 
-const SUBMENU_BACK: MenuItemView = { id: "submenu-back", label: "Back" };
+const SUBMENU_BACK: MenuItemView = { id: "submenu-back", label: UI_WORDS.back };
 
 function spokenLabelOf(item: MenuItem | MenuItemView | undefined): string {
   return item ? (item.spokenLabel ?? item.label) : "";
@@ -113,7 +114,7 @@ export function menuView(state: MenuState): MenuView {
       open: true,
       title: `${state.confirming.label}?`,
       items: [
-        { id: "cancel", label: labels?.cancelLabel ?? "Cancel" },
+        { id: "cancel", label: labels?.cancelLabel ?? UI_WORDS.cancel },
         { id: "confirm", label: labels?.confirmLabel ?? "Confirm" },
       ],
       confirming: true,

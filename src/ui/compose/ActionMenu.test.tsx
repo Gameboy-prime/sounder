@@ -140,7 +140,8 @@ describe("ActionMenu", () => {
   it("draws the highlighted item as an inset ring and never scales it", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/compose/compose.css"), "utf8");
     const highlighted = /\.action-menu__item\.is-highlighted \{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(highlighted).toContain("inset 0 0 0 4px var(--color-brass)");
+    // Changed in final-polish: the ring is read from the one declaration in scan-list.css.
+    expect(highlighted).toContain("box-shadow: var(--highlight-ring)");
     expect(highlighted).not.toMatch(/transform|border|margin|padding/);
     const item = /\n\.action-menu__item \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(item).toContain("border: 0");

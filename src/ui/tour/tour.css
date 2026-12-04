@@ -38,7 +38,7 @@
 
 .tour-card__headline {
   margin: 0;
-  font-size: calc(1.5rem * var(--text-scale, 1));
+  font-size: calc(var(--text-lg) * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-paper);
@@ -47,7 +47,7 @@
 
 .tour-card__line {
   margin: 0;
-  font-size: calc(1.0625rem * var(--text-scale, 1));
+  font-size: calc(var(--text-base) * var(--text-scale, 1));
   line-height: 1.4;
   color: var(--color-paper);
   overflow-wrap: anywhere;
@@ -64,11 +64,11 @@
     gap: var(--space-hair);
   }
   .tour-card__headline {
-    font-size: calc(1.125rem * var(--text-scale, 1));
+    font-size: calc(var(--text-base) * var(--text-scale, 1));
     line-height: 1.2;
   }
   .tour-card__line {
-    font-size: calc(1rem * var(--text-scale, 1));
+    font-size: calc(var(--text-sm) * var(--text-scale, 1));
     line-height: 1.3;
   }
   .tour-card__picture {
@@ -82,9 +82,9 @@
     max-width: var(--content-max);
   }
   .tour-card__headline {
-    font-size: calc(2.25rem * var(--text-scale, 1));
+    font-size: calc(var(--text-2xl) * var(--text-scale, 1));
   }
   .tour-card__line {
-    font-size: calc(1.375rem * var(--text-scale, 1));
+    font-size: calc(var(--text-md) * var(--text-scale, 1));
   }
 }

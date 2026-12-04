@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { WelcomeChoice } from "../../state";
+import { keyHint } from "./key-hint";
 import type { ScanScreenDeps } from "./scan-screen-controller";
 import { ScanList } from "./ScanList";
 import type { ScanItemView } from "./ScanList";
@@ -7,6 +8,7 @@ import { sourceLabel } from "./source-label";
 import { SwitchScreenFrame } from "./SwitchScreenFrame";
 import { useReducedMotion } from "./useReducedMotion";
 import { useScanScreen } from "./useScanScreen";
+import { UI_WORDS } from "./ui-words";
 import "./welcome-choices.css";
 
 const WELCOME_CHOICES_TITLE = "Choose how to begin";
@@ -33,11 +35,11 @@ const ITEMS: readonly ScanItemView[] = [
     kind: "card",
     description: "Read the four cards once more.",
   },
-  { id: "back", label: "Back", kind: "back" },
+  { id: "back", label: UI_WORDS.back, kind: "back" },
 ];
 
 const ZONES = { dot: "Next", dash: "Choose", menu: "Back" } as const;
-const KEY_HINT = "Tap next · Hold choose · Long hold back";
+const KEY_HINT = keyHint(ZONES);
 
 interface WelcomeChoicesProps {
   /** Must be stable between renders. The App shell builds it once. */

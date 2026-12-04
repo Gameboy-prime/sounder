@@ -16,7 +16,7 @@ const entry = (text: string, spokenAt: number): LogEntry => ({
 describe("ConversationLog", () => {
   it("says what it is for when empty", () => {
     render(<ConversationLog log={[]} speechUnavailable={false} />);
-    expect(screen.getByText("Messages you speak appear here.")).toBeTruthy();
+    expect(screen.getByText("Choose Speak to add a message here.")).toBeTruthy();
     expect(screen.queryAllByTestId("log-entry")).toHaveLength(0);
   });
 
@@ -114,7 +114,7 @@ describe("ConversationLog", () => {
     expect(screen.queryByTestId("word-list-unavailable")).toBeNull();
     rerender(<ConversationLog log={[]} speechUnavailable={false} wordListUnavailable />);
     expect(screen.getByTestId("word-list-unavailable").textContent).toBe(
-      "Word suggestions are not available on this device",
+      "Word suggestions are not available on this device. Use shorthand, or reload to try again.",
     );
   });
 });

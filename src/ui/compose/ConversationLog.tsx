@@ -52,7 +52,7 @@ export function ConversationLog({
       tabIndex={maxEntries > PHONE_ENTRIES ? 0 : undefined}
     >
       {recent.length === 0 ? (
-        <p className="log__empty">Messages you speak appear here.</p>
+        <p className="log__empty">Choose Speak to add a message here.</p>
       ) : (
         <ol className="log__list">
           {recent.map((entry, i) => {
@@ -87,12 +87,13 @@ export function ConversationLog({
       )}
       {speechUnavailable ? (
         <p className="log__note" data-testid="speech-unavailable">
-          This device has no speaking voice, so messages are shown but not spoken.
+          This device has no speaking voice, so messages are shown but not spoken. Add a voice in
+          the device settings.
         </p>
       ) : null}
       {wordListUnavailable ? (
         <p className="log__note" data-testid="word-list-unavailable">
-          Word suggestions are not available on this device
+          Word suggestions are not available on this device. Use shorthand, or reload to try again.
         </p>
       ) : null}
     </section>

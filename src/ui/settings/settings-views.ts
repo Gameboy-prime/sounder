@@ -42,6 +42,7 @@ import { KEY_CAPTURE_INSTRUCTION, RESET_EVERYTHING_TITLE, SETTINGS_TITLE } from 
 import { checkInstruction } from "./switch-check";
 import type { InputProposal } from "./switch-check";
 import type { StepValue } from "./value-stepper";
+import { UI_WORDS } from "../shared/ui-words";
 
 /** Where a view returns to: a row of a group, highlighted. */
 export interface ReturnTo {
@@ -117,15 +118,15 @@ export function navItems(view: SettingsView, context: SettingsContext): readonly
       return [];
     case "confirm":
       return [
-        item("cancel", "Cancel", "cancel"),
+        item("cancel", UI_WORDS.cancel, "cancel"),
         item("confirm", rowLabel({ kind: "action", id: view.action }), "confirm"),
       ];
     case "key-capture":
-      return [item("cancel", "Cancel", "cancel")];
+      return [item("cancel", UI_WORDS.cancel, "cancel")];
     case "switch-check":
       return view.proposal.kind === "sources"
-        ? [item("keep", "Keep change", "confirm"), item("cancel", "Cancel", "cancel")]
-        : [item("cancel", "Cancel", "cancel")];
+        ? [item("keep", "Keep change", "confirm"), item("cancel", UI_WORDS.cancel, "cancel")]
+        : [item("cancel", UI_WORDS.cancel, "cancel")];
     case "timing-check":
       return [item("keep", "Keep new timing", "confirm"), item("undo", "Undo", "cancel")];
   }

@@ -1,9 +1,11 @@
 import { switchTargetProps } from "../../input";
 import type { SwitchSource } from "../../input";
+import { COMPOSE_ZONE_NAMES } from "./hold-meter";
+import { keyHint } from "./key-hint";
 import { sourceLabel } from "./source-label";
 
 /** The gestures as they work on Compose. Other screens pass their own `hint`. */
-const COMPOSE_KEY_HINT = "Tap dot · Hold dash · Long hold menu";
+const COMPOSE_KEY_HINT = keyHint(COMPOSE_ZONE_NAMES);
 
 interface BrassKeyProps {
   readonly pressed: boolean;

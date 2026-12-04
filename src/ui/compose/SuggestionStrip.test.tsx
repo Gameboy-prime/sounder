@@ -102,7 +102,8 @@ describe("SuggestionStrip", () => {
     const pill = /\n\.suggestions__pill \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(row).toContain("height: 40px");
     expect(row).toContain("overflow: hidden");
-    expect(pill).toContain("font-size: 1.375rem");
+    // Changed in final-polish: the size is the --text-lg token (1.5rem), still over 22 px.
+    expect(pill).toContain("font-size: var(--text-lg)");
     expect(pill).not.toContain("ellipsis");
     expect(pill).not.toContain("--signal");
   });

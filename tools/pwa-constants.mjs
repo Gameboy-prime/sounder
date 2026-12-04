@@ -9,6 +9,12 @@
 /** GitHub Pages serves the app at https://gameboy-prime.github.io/sounder/. */
 export const BASE_PATH = "/sounder/";
 
+/**
+ * The origin GitHub Pages serves from. Joined with BASE_PATH it gives the absolute address of
+ * og-image.png, because link-preview crawlers do not resolve a relative og:image.
+ */
+export const DEPLOYED_ORIGIN = "https://gameboy-prime.github.io";
+
 /** Telegraph theme ink (`--color-ink` in src/ui/theme.css). Theme and background colour. */
 export const THEME = "#12100E";
 

@@ -23,6 +23,8 @@ export default defineConfig({
       injectRegister: null,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // The link-preview image is for crawlers, never the app, so it stays out of the offline download.
+        globIgnores: ["og-image.png"],
         // The first install controls the open page, so it works offline without a reload.
         // skipWaiting stays false: a waiting update is activated only by the operator.
         clientsClaim: true,

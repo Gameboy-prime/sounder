@@ -45,6 +45,8 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
   let pressInMenu = false;
   let nothingToSay = false;
   let notice: ComposeSnapshot["notice"] = null;
+  let lastSpoken: ComposeSnapshot["lastSpoken"] = null;
+  let spokenCount = 0;
   let started = false;
   let unsubscribers: (() => void)[] = [];
   let snapshot: ComposeSnapshot;
@@ -56,7 +58,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     announcer,
     onNothingToSay: () => void (nothingToSay = true),
     onAlarm: () => alarms.emit(),
-    onSpoken: () => hints.feed({ type: "message-spoken" }),
+    onSpoken: (text) => {
+      spokenCount += 1;
+      lastSpoken = { text, id: spokenCount };
+      hints.feed({ type: "message-spoken" });
+    },
   });
   const menu = createMenuRunner({
     ...deps,
@@ -87,6 +93,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
     onDown({ timestamp, switchId, source }) {
       nothingToSay = false;
       notice = null;
+      lastSpoken = null;
       pressInMenu = menu.isOpen();
       if (pressInMenu) return;
       runKeyer({ type: "down", timestamp, switchId }, source);
@@ -130,6 +137,7 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       hint: hints.hint(),
       hintAnnouncement: hints.announcement(),
       hintsPending: hints.pending(),
+      lastSpoken,
     };
   }
 
@@ -217,6 +225,11 @@ export function createComposeController(deps: ComposeControllerDeps): ComposeCon
       presses.stop();
       for (const off of unsubscribers) off();
       unsubscribers = [];
+    },
+    clearSpoken() {
+      if (lastSpoken === null) return;
+      lastSpoken = null;
+      emit();
     },
     onAlarm: alarms.subscribe,
     onNavigate: navigations.subscribe,

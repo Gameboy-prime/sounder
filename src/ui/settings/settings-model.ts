@@ -14,6 +14,7 @@ import { THEME_LABEL } from "../shared/display-preferences";
 import { NUMBER_ROWS } from "./number-rows";
 import type { NumberRowId } from "./number-rows";
 import { keyName } from "../shared/key-name";
+import { UI_WORDS } from "../shared/ui-words";
 import { KEYBOARD_OFF, NO_VOICES, USING_THIS_SWITCH } from "./settings-text";
 
 export type GroupId = "input" | "timing" | "voice" | "sound" | "display" | "data";
@@ -72,7 +73,7 @@ export const GROUPS: readonly { readonly id: GroupId; readonly label: string }[]
   { id: "data", label: "Data" },
 ];
 
-export const BACK_ITEM: SettingsItem = { id: "back", label: "Back", kind: "back" };
+export const BACK_ITEM: SettingsItem = { id: "back", label: UI_WORDS.back, kind: "back" };
 
 const SOURCE_LABEL: Readonly<Record<SettableSource, string>> = {
   keyboard: "Keyboard",

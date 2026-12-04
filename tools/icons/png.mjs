@@ -121,3 +121,18 @@ export function decodePng(bytes) {
   }
   return { width, height, rgba };
 }
+
+/** The WCAG relative luminance of an `[r, g, b]` colour with 8-bit channels. */
+function luminance([r, g, b]) {
+  const linear = (channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+/** The WCAG contrast ratio, 1 to 21, between two `[r, g, b]` colours. */
+export function contrastRatio(first, second) {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}

@@ -99,7 +99,7 @@ describe("WelcomeScreen", () => {
 
   it("labels the Morse wordmark once, not once per mark", () => {
     mount();
-    expect(screen.getByRole("img", { name: "SOUNDER in Morse code" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Sounder in Morse code" })).toBeTruthy();
   });
 
   it("names the space bar and the brass key on a device with a keyboard", () => {

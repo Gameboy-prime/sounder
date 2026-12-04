@@ -16,6 +16,8 @@ const UNLIT_STROKE = 1.5;
 const LIT_STROKE = 4;
 const NODE_STROKE = 1.5;
 const NEXT_STROKE = 3;
+/** The spread of the lamp glow behind the lit path, in the tree's own units. */
+const LAMP_GLOW_BLUR = 3;
 
 function describe(sequence: readonly Element[], next: readonly TreeNode[]): string {
   const path = sequence.length === 0 ? "at the start" : sequence.join(", ");
@@ -65,6 +67,40 @@ export function MorseTree({ sequence }: MorseTreeProps) {
         data-unmatched={unmatched ? "true" : "false"}
         preserveAspectRatio="xMidYMin meet"
       >
+        <defs>
+          {/* userSpaceOnUse: a straight edge has no box height, so a box-relative region is empty. */}
+          <filter
+            id="lamp-glow-filter"
+            filterUnits="userSpaceOnUse"
+            x={0}
+            y={0}
+            width={layout.width}
+            height={layout.height}
+          >
+            <feGaussianBlur stdDeviation={LAMP_GLOW_BLUR} />
+          </filter>
+        </defs>
+        <g className="tree-glows" aria-hidden="true" data-testid="tree-glows">
+          {layout.nodes.filter(isShown).map((node) => {
+            if (!lit.has(node.key)) return null;
+            const parent = byKey.get(node.parentKey ?? "");
+            return (
+              <g key={`glow-${node.key || "root"}`}>
+                {parent ? (
+                  <line
+                    x1={parent.cx}
+                    y1={parent.cy}
+                    x2={node.cx}
+                    y2={node.cy}
+                    className="tree-glows__edge"
+                    strokeWidth={LIT_STROKE + 2}
+                  />
+                ) : null}
+                <circle cx={node.cx} cy={node.cy} r={node.r} className="tree-glows__node" />
+              </g>
+            );
+          })}
+        </g>
         <g>
           {layout.nodes
             .filter((node) => node.parentKey !== null)

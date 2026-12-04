@@ -15,6 +15,61 @@ const el = (element: "dot" | "dash", position: number, timestamp: number): TapeE
 });
 
 describe("Tape", () => {
+  describe("the ink stamp", () => {
+    const stamped = () =>
+      screen.getAllByTestId("tape-group").map((group) => group.className.includes("ink-stamp"));
+
+    it("is on the newest printed letter only", () => {
+      const entries: TapeEntry[] = [
+        el("dot", 1, 100),
+        { kind: "letter", letter: "E", timestamp: 200 },
+        el("dash", 1, 300),
+        { kind: "letter", letter: "T", timestamp: 400 },
+      ];
+      render(<Tape entries={entries} now={500} reducedMotion={false} />);
+      expect(stamped()).toEqual([false, true]);
+    });
+
+    it("moves to the next letter and leaves the earlier one alone", () => {
+      const first: TapeEntry[] = [
+        el("dot", 1, 100),
+        { kind: "letter", letter: "E", timestamp: 200 },
+      ];
+      const { rerender } = render(<Tape entries={first} now={300} reducedMotion={false} />);
+      expect(stamped()).toEqual([true]);
+      const second: TapeEntry[] = [
+        ...first,
+        el("dash", 1, 400),
+        { kind: "letter", letter: "T", timestamp: 500 },
+      ];
+      rerender(<Tape entries={second} now={600} reducedMotion={false} />);
+      expect(stamped()).toEqual([false, true]);
+    });
+
+    it("waits for the letter to print and skips a rejected sequence", () => {
+      const keying: TapeEntry[] = [el("dot", 1, 100)];
+      const { rerender } = render(<Tape entries={keying} now={200} reducedMotion={false} />);
+      expect(stamped()).toEqual([false]);
+      rerender(
+        <Tape
+          entries={[...keying, { kind: "rejected", sequence: ["dot"], timestamp: 300 }]}
+          now={400}
+          reducedMotion={false}
+        />,
+      );
+      expect(stamped()).toEqual([false]);
+    });
+
+    it("is absent under reduced motion", () => {
+      const entries: TapeEntry[] = [
+        el("dot", 1, 100),
+        { kind: "letter", letter: "E", timestamp: 200 },
+      ];
+      render(<Tape entries={entries} now={300} reducedMotion={true} />);
+      expect(stamped()).toEqual([false]);
+    });
+  });
+
   it("inks dots and bars and prints the letter beneath", () => {
     const entries: TapeEntry[] = [
       el("dot", 1, 100),
@@ -93,7 +148,7 @@ describe("Tape", () => {
 
   it("says what it is for when empty", () => {
     render(<Tape entries={[]} now={0} reducedMotion={false} />);
-    expect(screen.getByText("The tape shows what you key.")).toBeTruthy();
+    expect(screen.getByText("Tap the key. Your dots print here.")).toBeTruthy();
   });
 
   it("has a fixed print head, and fades older marks at the left edge", () => {

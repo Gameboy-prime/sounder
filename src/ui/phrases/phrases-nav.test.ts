@@ -40,9 +40,9 @@ describe("phrases navigator: titles and items", () => {
       'Delete "Thank you"?',
     );
     expect(navTitle({ kind: "confirm-restore", index: 0 }, DEFAULTS)).toBe(
-      "Restore the default phrases? Phrases you added will be removed.",
+      "Restore the default phrases? Phrases you added will be deleted.",
     );
-    expect(RESTORE_TITLE).toBe("Restore the default phrases? Phrases you added will be removed.");
+    expect(RESTORE_TITLE).toBe("Restore the default phrases? Phrases you added will be deleted.");
   });
 
   it("lists the edit, actions and confirmation items", () => {
@@ -199,7 +199,7 @@ describe("phrases navigator: announcements", () => {
     ).toEqual(['Delete "No"? Cancel']);
     expect(
       announced(phrasesNavReduce({ kind: "edit", index: 9 }, "choose", DEFAULTS).effects),
-    ).toEqual(["Restore the default phrases? Phrases you added will be removed. Cancel"]);
+    ).toEqual(["Restore the default phrases? Phrases you added will be deleted. Cancel"]);
   });
 
   it("announces the label and the reason on next", () => {

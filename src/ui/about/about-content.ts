@@ -12,7 +12,7 @@ export const APP_LICENCE: string = license;
 
 export const STORY: readonly string[] = [
   "Morse code left maritime service in 1999.",
-  "It is still the only way of writing that needs just one button.",
+  "It is still the only way of writing that needs just one switch.",
   "Sounder brings it back as a voice.",
 ];
 

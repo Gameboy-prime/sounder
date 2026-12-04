@@ -35,8 +35,8 @@ const KEY_ROLE: Readonly<Record<KeyRowId, string>> = {
 };
 
 const RESERVED_REASON: Readonly<Record<string, string>> = {
-  Enter: "Enter is kept for the Stop alarm button. Choose another key.",
-  NumpadEnter: "Enter is kept for the Stop alarm button. Choose another key.",
+  Enter: "Enter is kept for Stop alarm. Choose another key.",
+  NumpadEnter: "Enter is kept for Stop alarm. Choose another key.",
   Tab: "Tab moves between controls for helpers. Choose another key.",
   Escape: "Escape is kept for closing things. Choose another key.",
 };

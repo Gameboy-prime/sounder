@@ -124,8 +124,12 @@ describe("layoutTape on the words an operator sees first", () => {
       Number(/width: (\d+)px/.exec(selector.exec(css)?.[1] ?? "")?.[1]);
     expect(px(/\.tape \.mark--dot \{([^}]*)\}/)).toBe(TAPE_METRICS.dotWidth);
     expect(px(/\.tape \.mark--dash \{([^}]*)\}/)).toBe(TAPE_METRICS.dashWidth);
+    // Changed in final-polish: the gap is the named size --tape-element-gap, set to the metric.
+    expect(/\.tape \{([^}]*)\}/.exec(css)?.[1]).toContain(
+      `--tape-element-gap: ${TAPE_METRICS.elementGap}px`,
+    );
     expect(/\.tape \.marks__shapes \{([^}]*)\}/.exec(css)?.[1]).toContain(
-      `gap: ${TAPE_METRICS.elementGap}px`,
+      "gap: var(--tape-element-gap)",
     );
   });
 });

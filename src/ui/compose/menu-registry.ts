@@ -10,6 +10,7 @@ import type { CommandCode } from "../../engine";
 import type { SuggestionView } from "./suggestion-view";
 import type { AcceptedSuggestion } from "./suggestion-tracker";
 import { COMMAND_NAME } from "./command-names";
+import { UI_WORDS } from "../shared/ui-words";
 
 /**
  * What the controller does after a chosen item's action has run, beyond closing the menu.
@@ -95,10 +96,10 @@ export const coreMenuItems: readonly MenuItem[] = [
     id: "clear",
     label: "Clear message",
     order: 40,
-    confirm: { confirmLabel: "Clear message", cancelLabel: "Cancel" },
+    confirm: { confirmLabel: "Clear message", cancelLabel: UI_WORDS.cancel },
     action: (c) => c.applyCommand("clear-confirmed"),
   },
-  { id: "close", label: "Close", order: 1000, action: (c) => c.closeMenu() },
+  { id: "close", label: UI_WORDS.close, order: 1000, action: (c) => c.closeMenu() },
 ];
 
 /** Items for the vocabulary feature. The App appends them to the registry. */
@@ -108,7 +109,7 @@ export const vocabularyMenuItems: readonly MenuItem[] = [
     label: "Clear learned words",
     // After "Clear message" (40), before "Close" (1000).
     order: 45,
-    confirm: { confirmLabel: "Clear learned words", cancelLabel: "Cancel" },
+    confirm: { confirmLabel: "Clear learned words", cancelLabel: UI_WORDS.cancel },
     action: (c) => c.clearLearnedWords(),
   },
 ];
@@ -160,7 +161,7 @@ export function updateMenuItems(applyUpdate: () => void): readonly MenuItem[] {
       id: "update",
       label: "Update ready",
       order: 950,
-      confirm: { confirmLabel: "Update now", cancelLabel: "Cancel" },
+      confirm: { confirmLabel: "Update now", cancelLabel: UI_WORDS.cancel },
       action: () => applyUpdate(),
     },
   ];

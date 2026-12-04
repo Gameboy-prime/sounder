@@ -46,6 +46,11 @@ export interface ComposeSnapshot {
   readonly hintAnnouncement: LiveAnnouncement;
   /** True while a first-session hint may still show, so the status line keeps room for it. */
   readonly hintsPending: boolean;
+  /**
+   * The message just spoken, for the paper slip. `id` counts spoken messages, so the same text
+   * said twice in a row is still a new slip. Cleared when the slip ends or on the next press.
+   */
+  readonly lastSpoken: { readonly text: string; readonly id: number } | null;
 }
 
 export interface ComposeControllerDeps {
@@ -86,6 +91,8 @@ export interface ComposeController {
   /** Subscribes to the hub and starts it. Returns nothing; call `stop` to undo. */
   start(): void;
   stop(): void;
+  /** The paper slip has finished: stop showing it. */
+  clearSpoken(): void;
   /** Alarm requests: keyed SOS and the Alarm menu item. */
   onAlarm(listener: () => void): () => void;
   /**

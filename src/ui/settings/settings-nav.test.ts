@@ -128,7 +128,7 @@ describe("Settings navigator", () => {
     const refused = captureKey(capture.view, "Enter", capture.context);
     expect(refused.view.kind).toBe("key-capture");
     expect(navTitle(refused.view, capture.context)).toBe(
-      "Enter is kept for the Stop alarm button. Choose another key.",
+      "Enter is kept for Stop alarm. Choose another key.",
     );
     const accepted = captureKey(capture.view, "KeyK", capture.context);
     expect(accepted.view.kind).toBe("switch-check");

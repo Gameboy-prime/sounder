@@ -14,6 +14,7 @@ import type { Element, LessonState, LessonTarget } from "../../engine";
 import type { LessonDefinition } from "../../data";
 import type { LearnProgress } from "../../state";
 import type { ScanItemView } from "../shared/ScanList";
+import { UI_WORDS } from "../shared/ui-words";
 import { GUIDE_LETTERS, GUIDE_STEP_COUNT, guideInstruction, guideStep } from "./guide-steps";
 
 /** Where the Guide returns on Close or a long hold. */
@@ -46,7 +47,7 @@ const FIRST_MINUTE_LABEL = "First minute";
 export const GUIDE_END_ITEMS: readonly ScanItemView[] = [
   { id: "start", label: "Start talking", kind: "card", description: "Go to Compose." },
   { id: "lessons", label: "Lessons", kind: "card", description: "Learn the next letters." },
-  { id: "close", label: "Close", kind: "back" },
+  { id: "close", label: UI_WORDS.back, kind: "back" },
 ];
 
 /** The same Guide or Lesson, showing `text` as the hint under the target, or none for null. */
@@ -114,7 +115,7 @@ export function lessonCards(
       stamped: false,
     },
     ...cards,
-    { id: "back", label: "Back", kind: "back", stamped: false },
+    { id: "back", label: UI_WORDS.back, kind: "back", stamped: false },
   ];
 }
 

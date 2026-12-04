@@ -4,7 +4,7 @@ import type { TapeEntry } from "../../compose";
 import { MorseMarks } from "../shared/MorseMarks";
 import { COMMAND_NAME } from "./command-names";
 import { layoutTape } from "./tape-layout";
-import { visibleTapeGroups } from "./tape-window";
+import { stampedGroupKey, visibleTapeGroups } from "./tape-window";
 import type { TapeGroup } from "./tape-window";
 import { useTapeLabelWidths } from "./use-tape-label-widths";
 
@@ -38,6 +38,8 @@ function labelText(group: TapeGroup): string {
 export function Tape({ entries, now, reducedMotion }: TapeProps) {
   const strip = useRef<HTMLOListElement>(null);
   const groups = visibleTapeGroups(entries, now);
+  // The stamp is a moment, so it is absent under reduced motion rather than shortened.
+  const stamped = reducedMotion ? null : stampedGroupKey(groups);
   const labelWidths = useTapeLabelWidths(strip, groups.map((group) => group.key).join(","));
   const placed = layoutTape(
     groups.map((group) => {
@@ -55,7 +57,9 @@ export function Tape({ entries, now, reducedMotion }: TapeProps) {
       className={`tape${reducedMotion ? " tape--steps" : ""}`}
       data-testid="tape"
     >
-      {groups.length === 0 ? <p className="tape__empty">The tape shows what you key.</p> : null}
+      {groups.length === 0 ? (
+        <p className="tape__empty">Tap the key. Your dots print here.</p>
+      ) : null}
       <span className="tape__head" aria-hidden="true" data-testid="tape-head" />
       <ol className="tape__strip" ref={strip}>
         {groups.map((group, i) => {
@@ -66,7 +70,7 @@ export function Tape({ entries, now, reducedMotion }: TapeProps) {
           return (
             <li
               key={group.key}
-              className={`tape__group${group.rejected ? " is-rejected" : ""}`}
+              className={`tape__group${group.rejected ? " is-rejected" : ""}${group.key === stamped ? " ink-stamp" : ""}`}
               style={style}
               data-testid="tape-group"
             >

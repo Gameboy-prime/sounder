@@ -152,22 +152,32 @@ describe("ScanList styles", () => {
     "";
 
   // Changed in first-impressions: the highlight is an inset ring, so it never changes the box.
+  // Changed in final-polish: the ring and background are two shared properties, declared once here.
   it("draws the scan highlight as a 4 px brass ring inside the item's own box", () => {
     expect(rule(".scan-item")).toContain("border: 0");
     expect(rule(".scan-item")).toContain("align-items: center");
+    expect(rule(":root")).toContain("--highlight-ring: inset 0 0 0 4px var(--color-brass)");
+    expect(rule(":root")).toContain("--highlight-background: var(--color-ink-lift)");
     const highlighted = rule(".scan-item.is-highlighted");
-    expect(highlighted).toContain("inset 0 0 0 4px var(--color-brass)");
-    expect(highlighted).toContain("var(--color-ink-lift)");
+    expect(highlighted).toContain("box-shadow: var(--highlight-ring)");
+    expect(highlighted).toContain("var(--highlight-background)");
     // Nothing that would change the box or move the item.
     expect(highlighted).not.toMatch(/transform|border|margin|padding|width|height/);
     expect(css).not.toMatch(/scale\(/);
   });
 
+  // Changed in final-polish: the two reading sizes are the tokens --text-reading and
+  // --text-reading-wide, whose values are checked in the theme below.
   it("sets phrases at 28 px or more on phones and 40 px from 1024 px, scaled by the text size", () => {
-    expect(rule(".scan-item--phrase")).toContain("calc(max(28px, 1.75rem) * var(--text-scale, 1))");
-    expect(css).toMatch(
-      /@media \(min-width: 1024px\) \{\s*\.scan-item--phrase \{[^}]*max\(40px, 2\.5rem\) \* var\(--text-scale, 1\)/,
+    expect(rule(".scan-item--phrase")).toContain(
+      "calc(var(--text-reading) * var(--text-scale, 1))",
     );
+    expect(css).toMatch(
+      /@media \(min-width: 1024px\) \{\s*\.scan-item--phrase \{[^}]*var\(--text-reading-wide\) \* var\(--text-scale, 1\)/,
+    );
+    const theme = readFileSync(join(process.cwd(), "src/ui/theme.css"), "utf8");
+    expect(theme).toContain("--text-reading: max(28px, 1.75rem)");
+    expect(theme).toContain("--text-reading-wide: max(40px, 2.5rem)");
     expect(rule(".scan-item")).toContain("var(--font-sans)");
   });
 

@@ -18,15 +18,15 @@
   gap: var(--space-1);
 }
 .welcome-choices .scan-item--card {
-  padding: 12px var(--space-2);
+  padding: var(--space-snug) var(--space-2);
 }
 .welcome-choices .scan-item--card .scan-item__description {
-  font-size: calc(1rem * var(--text-scale, 1));
+  font-size: calc(var(--text-sm) * var(--text-scale, 1));
 }
 
 @media (max-width: 1023px) and (max-height: 720px) {
   .welcome-choices .scan-item--card {
-    padding: var(--space-1) 12px;
+    padding: var(--space-1) var(--space-snug);
   }
   .welcome-choices .scan-item--card .scan-item__description {
     display: none;

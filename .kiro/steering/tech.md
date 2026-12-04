@@ -41,6 +41,7 @@ Use the current Node LTS and npm. Before adding or calling a library, check its 
 | `npm run format` | Prettier over the repository (width 100). A hook also formats each saved file |
 | `npm run format:check` | Fail when any file is not Prettier-formatted |
 | `npm run check` | Typecheck, lint, format check and unit tests together. Run before every commit |
+| `npm run media` | Rebuild the cover image and the link-preview image from the production build in `dist/` |
 
 ## Hard constraints
 

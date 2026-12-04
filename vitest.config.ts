@@ -8,6 +8,7 @@ const UNIT_INCLUDE = [
   "src/**/*.property.test.ts",
   "tools/hooks/**/*.test.ts",
   "tools/icons/**/*.test.ts",
+  "tools/media/**/*.test.ts",
   "tools/*.test.ts",
 ];
 

@@ -19,7 +19,7 @@ describe("LetterPauseRing", () => {
         reducedMotion={false}
       />,
     );
-    expect(container.textContent).toContain("time left before the letter is committed");
+    expect(container.textContent).toContain("time left to finish the letter");
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 });

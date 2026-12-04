@@ -1,3 +1,4 @@
+import { keyHint } from "../shared/key-hint";
 import { SceneView } from "../shared/SceneView";
 import { SwitchScreenFrame } from "../shared/SwitchScreenFrame";
 import { useReducedMotion } from "../shared/useReducedMotion";
@@ -11,7 +12,7 @@ import { useTourController } from "./useTourController";
 import "./tour.css";
 
 const ZONES = { dot: "Next", dash: "Skip", menu: "Back" } as const;
-const KEY_HINT = "Tap next · Hold skip · Long hold back";
+const KEY_HINT = keyHint(ZONES);
 
 interface TourScreenProps {
   /** Must be stable between renders. The App shell builds it once. */

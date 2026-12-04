@@ -50,13 +50,54 @@
   --font-display: "Fraunces", serif;
 
   /* ── Spacing scale (8 px base) and layout ──────────────────── */
+  --space-micro: 2px;
   --space-hair: 4px;
   --space-1: 8px;
+  /* The row padding of every list and menu: between --space-1 and --space-2. */
+  --space-snug: 12px;
   --space-2: 16px;
   --space-3: 24px;
   --space-4: 32px;
   --space-6: 48px;
   --gutter: 16px;
+
+  /*
+   * Type scale: every font-size under src/ui reads one of these, multiplied by --text-scale where
+   * the operator's text size applies. Only a size computed from the viewport or the content
+   * (the message line, the Learn letter, the Welcome wordmark) may stay a literal; each is on the
+   * Style_Exceptions list in src/ui/shared/style-scan.test.ts.
+   */
+  --text-2xs: 0.8125rem;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+  --text-4xl: 3rem;
+  /* The message line on a phone; from 1024 px it is --text-4xl. Scaled by the operator's text size. */
+  --text-message: 2.125rem;
+  /* Reading text for the partner (phrases, the Learn letter): never under 28 px, and 40 px from 1024 px. */
+  --text-reading: max(28px, 1.75rem);
+  --text-reading-wide: max(40px, 2.5rem);
+
+  /* Radius scale: every border-radius reads one of these (or is a pill, 999px, or a circle, 50%). */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Focus ring: one colour and width on every screen. Each rule keeps its own outline-offset. */
+  --focus-ring-color: var(--color-paper);
+  --focus-ring-width: 4px;
+
+  /* Signature moments (src/ui/shared/signature-moments.css): all short, none on the press path. */
+  --duration-stamp: 150ms;
+  --duration-slip: 300ms;
+  --duration-glow: 150ms;
+
   --column-phone-max: 640px;
   --column-desktop-max: 1200px;
   /* 56 px on a laptop and tall phones; 48 px on a phone under 900 px tall (see compose.css). */
@@ -150,6 +191,12 @@ body {
 
 /* ── Reduced motion ──────────────────────────────────────────── */
 
+/*
+ * Reduced motion removes motion rather than shortening it. A transition of 0.01 ms still runs
+ * (the default `transition-property` is `all`), so transitions are switched off outright; an
+ * animation keeps one 0.01 ms iteration so its end state is still reached.
+ */
+
 /* The system's request applies until the operator chooses Off in Settings (.motion-full). */
 @media (prefers-reduced-motion: reduce) {
   :root:not(.motion-full) *,
@@ -157,7 +204,7 @@ body {
   :root:not(.motion-full) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 
@@ -167,7 +214,7 @@ body {
 .motion-reduced *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
 }
 
 /* Elements marked by switchTargetProps() in src/input: no scrolling, zooming or text selection on press. */

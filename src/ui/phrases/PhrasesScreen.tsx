@@ -15,6 +15,7 @@ import {
 import { usePhrasesController } from "./usePhrasesController";
 import "../compose/compose.css";
 import "../shared/desktop-layout.css";
+import "../shared/switch-screen.css";
 import "./phrases.css";
 
 interface PhrasesScreenProps {
@@ -40,7 +41,7 @@ interface PhrasesScreenProps {
  *
  * Scan order: the one scan list, top to bottom; it is the only focus order and exactly one item
  * is highlighted. The brass key is the pointer switch target and has no scan position. The
- * header, title, "Last said" line, notices and meter are information only.
+ * header, title, "Last spoken" line, notices and meter are information only.
  *
  * Nothing here moves or disappears on a timer. Every press gives feedback at once: the key
  * drops and the meter fills (the controller publishes on the down), and the sound plays from the
@@ -53,25 +54,33 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
 
   return (
     <main
-      className={`screen phrases${reducedMotion ? " reduced-motion" : ""}`}
+      className={`screen switch-screen phrases${reducedMotion ? " reduced-motion" : ""}`}
       style={{ "--text-scale": snapshot.settings.textScale } as React.CSSProperties}
       data-testid="phrases"
       data-view={snapshot.view.kind}
     >
-      <div className="phrases__page screen__page">
+      <div className="screen__page">
         <div className="screen__col screen__col--left">
-          <div className="phrases__header">
+          <div className="switch-screen__header">
             <Header activeSource={activeSource} timing={timing} title="Phrases" />
           </div>
-          <h2 id="phrases-list-title" className="phrases__title" data-testid="phrases-title">
-            {snapshot.title}
-          </h2>
+          <div className="switch-screen__heading">
+            <div className="switch-screen__titles">
+              <h2
+                id="phrases-list-title"
+                className="switch-screen__title"
+                data-testid="phrases-title"
+              >
+                {snapshot.title}
+              </h2>
+            </div>
+          </div>
           {snapshot.empty && (snapshot.view.kind === "list" || snapshot.view.kind === "edit") ? (
-            <p className="phrases__empty" data-testid="phrases-empty">
+            <p className="switch-screen__notice" data-testid="phrases-empty">
               {EMPTY_LIST_TEXT}
             </p>
           ) : null}
-          <div className="phrases__list">
+          <div className="switch-screen__content">
             <ScanList
               titleId="phrases-list-title"
               items={snapshot.items}
@@ -80,12 +89,12 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
             />
           </div>
           {snapshot.speechUnavailable ? (
-            <p className="phrases__notice" data-testid="speech-unavailable">
+            <p className="switch-screen__notice" data-testid="speech-unavailable">
               {SPEECH_UNAVAILABLE_TEXT}
             </p>
           ) : null}
           {snapshot.persistence === "memory-only" ? (
-            <p className="phrases__notice" data-testid="memory-only">
+            <p className="switch-screen__notice" data-testid="memory-only">
               {MEMORY_ONLY_TEXT}
             </p>
           ) : null}
@@ -93,13 +102,13 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
         <div className="screen__col screen__col--right">
           {snapshot.lastSaid !== null ? (
             <p className="phrases__last-said" data-testid="last-said">
-              <span className="phrases__last-said-label">Last said</span>
+              <span className="phrases__last-said-label">Last spoken</span>
               <span className="phrases__last-said-text">{snapshot.lastSaid}</span>
             </p>
           ) : null}
-          <div className="phrases__controls screen__controls">
+          <div className="screen__controls">
             {/* The visible twin of the live region, so every cue (chosen, rejected) has text on screen. */}
-            <p className="phrases__status" aria-hidden="true" data-testid="phrases-status">
+            <p className="switch-screen__status" aria-hidden="true" data-testid="phrases-status">
               {snapshot.announcement.text}
             </p>
             <div className="meter-row">
@@ -111,7 +120,7 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
                 zoneNames={PHRASES_ZONE_NAMES}
               />
             </div>
-            <div className="phrases__key">
+            <div className="switch-screen__key">
               <BrassKey
                 pressed={pressStartedAt !== null}
                 activeSource={activeSource}

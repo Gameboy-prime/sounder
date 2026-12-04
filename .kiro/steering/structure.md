@@ -30,9 +30,11 @@ tests/
 tools/
   hooks/               Scripts run by Kiro hooks (offline-guard, write-guard)
   icons/               Icon generator
+  media/               Cover and link-preview image scripts
   word-list/           Word-list and blocklist generator and checker
   *.mjs                Build checks and shared PWA constants
 docs/                  Screenshots and notes for the submission
+  media/               The cover image (docs/media/cover.png)
 ```
 
 ## Layering

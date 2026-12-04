@@ -64,7 +64,7 @@ export function HoldMeter({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(fill * 100)}
-      aria-valuetext={zone ? `${zoneNames[zone]} zone` : "Switch up"}
+      aria-valuetext={zone ? `${zoneNames[zone]} zone` : "Not pressed"}
       data-zone={zone ?? "none"}
     >
       <div className="hold-meter__track" ref={trackRef}>

@@ -17,8 +17,13 @@ import { SuggestionStrip } from "./SuggestionStrip";
 import { Tape } from "./Tape";
 import { useComposeController } from "./useComposeController";
 import type { ComposeControllerDeps } from "./compose-controller-types";
+import { NOTHING_TO_SAY } from "./composer-link";
+import { PaperSlip } from "./PaperSlip";
 import type { NavigationTarget } from "./menu-registry";
 import "../shared/desktop-layout.css";
+import "../shared/scan-list.css";
+import "../shared/signature-moments.css";
+import "../shared/switch-screen.css";
 import "./compose.css";
 
 /** How many spoken messages the log shows on a laptop, where it fills the left column. */
@@ -62,6 +67,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
   const reducedMotion = useReducedMotion();
   const wide = useWideScreen();
   const controlsRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const controlsHeight = useElementHeight(controlsRef);
 
   useEffect(() => {
@@ -91,7 +97,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
           <div className="compose__header">
             <Header activeSource={snapshot.activeSource} timing={timing} />
           </div>
-          <div className="compose__log">
+          <div className="compose__log" ref={logRef}>
             <ConversationLog
               log={composer.log}
               speechUnavailable={snapshot.speechUnavailable}
@@ -101,6 +107,14 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
           </div>
           <div className="compose__message">
             <MessageLine message={composer.message} />
+            {snapshot.lastSpoken && !reducedMotion ? (
+              <PaperSlip
+                key={snapshot.lastSpoken.id}
+                text={snapshot.lastSpoken.text}
+                logRef={logRef}
+                onDone={controller.clearSpoken}
+              />
+            ) : null}
           </div>
           <div className="compose__suggestions">
             <SuggestionStrip suggestions={snapshot.suggestions} />
@@ -140,7 +154,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
               />
               {snapshot.nothingToSay ? (
                 <p className="compose__nothing" data-testid="nothing-to-say">
-                  Nothing to say yet. Key a message first.
+                  {NOTHING_TO_SAY}
                 </p>
               ) : null}
             </div>

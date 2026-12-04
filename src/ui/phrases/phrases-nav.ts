@@ -32,6 +32,7 @@ import {
 } from "../../state";
 import type { AddRejection, PhraseList } from "../../state";
 import type { ScanItemView } from "../shared/ScanList";
+import { UI_WORDS } from "../shared/ui-words";
 
 export type PhrasesView =
   | { readonly kind: "list"; readonly index: number }
@@ -69,17 +70,17 @@ export const INITIAL_PHRASES_VIEW: PhrasesView = { kind: "list", index: 0 };
 
 const PHRASES_TITLE = "Phrases";
 const EDIT_TITLE = "Edit phrases";
-export const RESTORE_TITLE = "Restore the default phrases? Phrases you added will be removed.";
+export const RESTORE_TITLE = "Restore the default phrases? Phrases you added will be deleted.";
 export const ALREADY_FIRST = "Already first.";
 
 const LABELS = {
   add: "Add current message",
   edit: "Edit phrases",
-  back: "Back",
+  back: UI_WORDS.back,
   restore: "Restore defaults",
   moveUp: "Move up",
   delete: "Delete",
-  cancel: "Cancel",
+  cancel: UI_WORDS.cancel,
 } as const;
 
 const ADD_REASONS: Readonly<Record<AddRejection, string>> = {

@@ -128,7 +128,7 @@ export function SceneView({
           <p className="scene__spoken">
             {frame.spokenLine === null ? null : (
               <>
-                <span className="scene__spoken-label">Said</span>
+                <span className="scene__spoken-label">Spoken</span>
                 <span className="scene__spoken-line">{frame.spokenLine}</span>
               </>
             )}

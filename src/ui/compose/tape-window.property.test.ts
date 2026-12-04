@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { TapeEntry } from "../../compose";
 import type { Element } from "../../engine";
-import { visibleTapeGroups } from "./tape-window";
+import { stampedGroupKey, visibleTapeGroups } from "./tape-window";
 
 const WINDOW_MS = 8000;
 
@@ -82,6 +82,52 @@ describe("visibleTapeGroups", () => {
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+describe("stampedGroupKey", () => {
+  // Feature: final-polish, Property 1: The newest unrejected group is always the one and only stamp target
+  it("Property 1: only the newest printed letter is stamped, once, and never a rejected one", () => {
+    fc.assert(
+      fc.property(session, now, (letters, at) => {
+        const { entries } = keyIt(letters);
+        const groups = visibleTapeGroups(entries, at);
+        const stamped = stampedGroupKey(groups);
+        const newest = groups.at(-1);
+        if (stamped === null) {
+          // Every group here is closed, so nothing is stamped only when none is visible or the
+          // newest was rejected.
+          expect(newest === undefined || newest.rejected === true).toBe(true);
+          return;
+        }
+        expect(stamped).toBe(newest?.key);
+        expect(newest?.rejected).not.toBe(true);
+        expect(groups.filter((group) => group.key === stamped)).toHaveLength(1);
+        expect(Math.max(...groups.map((group) => group.key))).toBe(stamped);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("stamps nothing on a letter still being keyed, which has no label yet", () => {
+    const entries: TapeEntry[] = [{ kind: "element", element: "dot", position: 1, timestamp: 0 }];
+    expect(stampedGroupKey(visibleTapeGroups(entries, 100))).toBeNull();
+  });
+
+  it("stamps the newest letter and not the one before it", () => {
+    const entries: TapeEntry[] = [
+      { kind: "element", element: "dot", position: 1, timestamp: 0 },
+      { kind: "letter", letter: "E", timestamp: 100 },
+      { kind: "element", element: "dash", position: 1, timestamp: 200 },
+      { kind: "letter", letter: "T", timestamp: 300 },
+    ];
+    expect(stampedGroupKey(visibleTapeGroups(entries, 400))).toBe(2);
+    expect(stampedGroupKey(visibleTapeGroups(entries.slice(0, 2), 400))).toBe(0);
+  });
+
+  it("stamps nothing on a rejected sequence", () => {
+    const entries: TapeEntry[] = [{ kind: "rejected", sequence: ["dash", "dash"], timestamp: 100 }];
+    expect(stampedGroupKey(visibleTapeGroups(entries, 200))).toBeNull();
   });
 });
 

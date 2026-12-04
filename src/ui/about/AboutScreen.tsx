@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { keyHint } from "../shared/key-hint";
 import type { ScanItemView } from "../shared/ScanList";
 import { ScanList } from "../shared/ScanList";
 import type { ScanScreenDeps } from "../shared/scan-screen-controller";
@@ -17,6 +18,7 @@ import {
 } from "./about-content";
 import type { AboutSectionId } from "./about-content";
 import { Timeline } from "./Timeline";
+import { UI_WORDS } from "../shared/ui-words";
 import "./about.css";
 
 interface AboutScreenProps {
@@ -27,7 +29,7 @@ interface AboutScreenProps {
 }
 
 const ZONES = { dot: "Next", dash: "Back", menu: "Back" } as const;
-const KEY_HINT = "Tap next section · Hold or long hold back";
+const KEY_HINT = keyHint(ZONES);
 
 const ITEMS: readonly ScanItemView[] = [
   ...ABOUT_SECTIONS.map((section) => ({
@@ -35,7 +37,7 @@ const ITEMS: readonly ScanItemView[] = [
     label: section.heading,
     kind: "card" as const,
   })),
-  { id: "back", label: "Back", kind: "back" },
+  { id: "back", label: UI_WORDS.back, kind: "back" },
 ];
 
 function SectionBody({ id }: { readonly id: AboutSectionId }) {

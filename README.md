@@ -1,10 +1,12 @@
 # Sounder
 
+![Sounder on a laptop with a message half written, and the first tour card on a phone, beside the tagline "Morse code, brought back as a voice"](docs/media/cover.png)
+
 A free web app that turns Morse code keyed with one switch into text and speech, for people who cannot speak or type.
 
 **Live:** <https://gameboy-prime.github.io/sounder/>
 
-Sounder is a Kiroween 2026 entry in the **Resurrection** category. Morse code was retired from maritime service in 1999. Sounder brings it back for the one job nothing has replaced it at: writing with one button. The name comes from the telegraph sounder, the part of the instrument that turned code into sound.
+Sounder is a Kiroween 2026 entry in the **Resurrection** category. Morse code was retired from maritime service in 1999. Sounder brings it back for the one job nothing has replaced it at: writing with one switch. The name comes from the telegraph sounder, the part of the instrument that turned code into sound.
 
 ## Who it is for
 
@@ -24,6 +26,8 @@ Dedicated communication devices are expensive and slow to obtain. Sounder runs i
 | Mid-letter, switch held | ![Mid-letter at 360 by 640](docs/screenshots/compose-mid-letter-360x640.png) | ![Mid-letter at 390 by 844](docs/screenshots/compose-mid-letter-390x844.png) | ![Mid-letter at 1280 by 800](docs/screenshots/compose-mid-letter-1280x800.png) |
 | Message and log | ![Message and log at 360 by 640](docs/screenshots/compose-message-and-log-360x640.png) | ![Message and log at 390 by 844](docs/screenshots/compose-message-and-log-390x844.png) | ![Message and log at 1280 by 800](docs/screenshots/compose-message-and-log-1280x800.png) |
 | Menu open | ![Menu open at 360 by 640](docs/screenshots/compose-menu-open-360x640.png) | ![Menu open at 390 by 844](docs/screenshots/compose-menu-open-390x844.png) | ![Menu open at 1280 by 800](docs/screenshots/compose-menu-open-1280x800.png) |
+| Phrases | ![Phrases at 360 by 640](docs/screenshots/phrases-360x640.png) | ![Phrases at 390 by 844](docs/screenshots/phrases-390x844.png) | ![Phrases at 1280 by 800](docs/screenshots/phrases-1280x800.png) |
+| Alarm | ![Alarm at 360 by 640](docs/screenshots/alarm-360x640.png) | ![Alarm at 390 by 844](docs/screenshots/alarm-390x844.png) | ![Alarm at 1280 by 800](docs/screenshots/alarm-1280x800.png) |
 
 Compose, with its suggestion strip, in the Telegraph theme. Regenerate every screenshot with `npm run screenshots`, which drives the app with Space keydown and keyup only.
 
@@ -59,7 +63,7 @@ Screenshots still to add:
 ## The first minute
 
 1. Open <https://gameboy-prime.github.io/sounder/>. The Welcome screen says: "The key fell silent in 1999. Press anything to wake it." Beside it, a small demonstration plays on a loop: the key is tapped four times and the tape inks four dots and H, a pause, two taps for I, and Sounder says "Hi". Below it, a line says what to press: the space bar or the brass key (the prompt names your own key if you changed it in Settings, and names only the brass key on a phone). Under reduced motion the demonstration is one still picture.
-2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). That first press is not keyed, and it stops the demonstration. When it ends, a new device sees **How Sounder works**, a tour of four cards: one button and a whole voice; tap for a dot and hold for a dash, with the hold meter and the Morse tree; pause and the letter appears, with a suggestion for the rest of the word; hold longer for the menu. Each card has a small picture of the real key, meter, tree, tape or menu. A tap moves to the next card, a hold skips to the choices and a long hold goes back.
+2. Press the switch once (Space, a tap anywhere on the screen, or a gamepad button). That first press is not keyed, and it stops the demonstration. When it ends, a new device sees **How Sounder works**, a tour of four cards: one switch and a whole voice; tap for a dot and hold for a dash, with the hold meter and the Morse tree; pause and the letter appears, with a suggestion for the rest of the word; hold longer for the menu. Each card has a small picture of the real key, meter, tree, tape or menu. A tap moves to the next card, a hold skips to the choices and a long hold goes back.
 3. After the last card, or a hold, four cards offer **Try it: a one-minute guide** (the guided first minute), **Start talking** (Compose), **Show the tour again** and Back. Tap moves between them; hold chooses. Sounder remembers a guide or Start talking choice, so the next time the first press opens Compose directly. "How it works" in the menu's More list plays the tour again at any time and returns to the same message.
 4. In Compose, the empty message line says "Tap the key for E". Tap once (a short press) and wait: the letter pause ring drains and E appears in the message. During the first session a short hint under the status line names the next step (your first letter, a word, suggestions, Phrases, and speaking). A hint shows until you do what it teaches, is read aloud once, and never covers anything. Each hint is shown at most once; the first spoken message ends the first three.
 5. Watch the Morse tree. A tap goes left (dot), a hold goes right (dash), and the next two letters are always lit, so you never need to memorise the code before saying something. The hold meter under the tape shows a press growing from dot to dash to menu while the switch is down.
@@ -76,6 +80,7 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 - **Switch sources** (`src/input/`). Keyboard (`keyboard-source.ts`), pointer, meaning mouse, touch and pen (`pointer-source.ts`), and gamepad (`gamepad-source.ts`), merged into one stream of down and up events by `hub.ts`. Key auto-repeat is ignored; window blur, tab hide and pointer cancel count as a release so a press cannot get stuck; presses shorter than the minimum press (30 ms) are ignored as bounce or tremor.
 - **Adaptive timing** (`src/engine/adaptive.ts`, `effective-timing.ts`). The dot/dash threshold follows the operator's recent presses, separately for each switch source. The long hold, letter pause and word pause may lengthen for a slower operator but are never shorter than configured (Farnsworth spacing).
 - **Live Morse tree, paper tape, hold meter and brass key** (`src/ui/compose/`, `src/ui/shared/`). The tree lights the current path; the tape records each dot and dash with the decoded letter beneath, and strikes through a sequence that matches nothing; the key fills at least a third of a phone screen and shows the active switch source.
+- **Signature moments** (`src/ui/shared/signature-moments.css`, `src/ui/compose/PaperSlip.tsx`, `Tape.tsx`, `MorseTree.tsx`). Three short moments that confirm what the text already says: an ink stamp as a printed letter settles onto the tape (150 ms), a paper slip that lifts a spoken message from the message line towards the log (300 ms), and a soft lamp glow behind the lit path of the tree (150 ms). They take no press and cover no control. With reduced motion none is drawn, and the glow is absent in High contrast.
 - **Message and conversation log** (`src/compose/composer.ts`, `session.ts`). Large type, sentence case as you key, and the pronoun I always a capital. The message and log survive moving between screens.
 - **Speech** (`src/speech/speaker.ts`). The browser's built-in speech synthesis. If no voice is available, Compose says so on screen.
 - **Sound** (`src/speech/sound-service.ts`). A sine sidetone while the switch is down (Tone, the default), click and clack (Sounder), or Off, with quiet cues for a committed letter, a rejected sequence, the menu opening and an item chosen. Synthesised with the Web Audio API; there are no audio files.
@@ -163,6 +168,7 @@ Then open <http://localhost:5173/sounder/>. The app is served under `/sounder/` 
 | `npm run check:build` | `npm run build`, then check the manifest, icons, precache and URLs in `dist/` (`tools/check-pwa-build.mjs`) |
 | `npm run icons` | Regenerate the PNG icons in `public/icons/` from `public/icons/icon.svg` with Playwright's Chromium (`tools/icons/generate-icons.mjs`) |
 | `npm run icons:check` | Render the icons twice and check both renders match each other and the committed files |
+| `npm run media` | After `npm run build`, rebuild `docs/media/cover.png` (1500 × 1000) and `public/og-image.png` (1200 × 630, the link-preview image named in `index.html`) from real screenshots of the production build (`tools/media/`) |
 | `npm run data:word-list` | Check `src/data/word-list.ts` and `src/data/blocklist.ts` against the pinned upstream sources (needs network; see `tools/word-list/README.md`) |
 
 ### Deploying
@@ -198,6 +204,7 @@ End-to-end tests need the Playwright browsers: `npx playwright install --with-de
 .github/workflows/  deploy.yml (GitHub Pages) and perf-soak.yml (20 runs of npm run check)
 .kiro/              Steering, specs, hooks, the switch-auditor and code-reviewer agents, and MCP settings
 public/icons/       icon.svg and the PNG icons generated from it
+public/og-image.png The link-preview image (not precached; made by npm run media)
 src/
   engine/           Morse codec, press classifier, adaptive and effective timing, keyer, scan, alarm state machine, lesson engine
   input/            Keyboard, pointer and gamepad sources, the hub that merges them, and haptics
@@ -221,9 +228,10 @@ tests/e2e/          Playwright tests, switch-only
 tools/
   check-bundle-budget.mjs, check-pwa-build.mjs, pwa-constants.mjs   Build checks and shared PWA constants
   icons/            Icon generator and PNG reader
+  media/            Cover image and link-preview image scripts (npm run media)
   hooks/            Scripts run by Kiro hooks (offline-guard, write-guard)
   word-list/        Word-list and blocklist generator and checker
-docs/               Build log, code review and screenshots
+docs/               Build log, code review, screenshots and media (the cover image)
 ```
 
 Dependencies point one way: `engine ← input ← compose ← ui ← app`, with `speech` and `state` beside them. The engine imports nothing from React, the DOM or any other folder, `state` never imports `compose`, and `ui` never imports `app`. `src/compose/layering.test.ts` checks these rules for the compose, state, speech, data, alarm and phrases code, and that no controller calls the keyer, classifier or scan reducer directly.
