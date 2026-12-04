@@ -1,11 +1,11 @@
 /**
- * Suggest_Engine: up to three suggestions for the message being composed.
+ * Suggestion engine: up to three suggestions for the message being composed.
  *
- * - Completion_Mode (the message ends in a token): expansions first, in Expander order,
+ * - completion mode (the message ends in a token): expansions first, in Expander order,
  *   then completions of the token ranked by `compareCandidates`.
- * - Next_Word_Mode (the message ends in a space): first the suggestions for the Finished_Word
- *   (the word just finished, when it is all Word_Characters): its expansions, then its
- *   completions when it is not a Known_Word, all marked `replaces: "finished-word"` so that
+ * - next-word mode (the message ends in a space): first the suggestions for the finished word
+ *   (the word just finished, when it is all word characters): its expansions, then its
+ *   completions when it is not a known word, all marked `replaces: "finished-word"` so that
  *   accepting one replaces that word ("wtr " → "water "). Then the second words of the
  *   operator's own word pairs fill the remaining slots. After a sentence end, nothing.
  * - Empty message: nothing.
@@ -13,7 +13,7 @@
  * Pure: the same input always gives the same list. No React, no DOM, no clock, no randomness.
  * Data (word list, blocklist, shorthand) arrives as arguments.
  *
- * The Blocklist filters only the bundled Word_List (Requirements 9.5 and 9.8). The Word_Index
+ * The Blocklist filters only the bundled word list. The word index
  * builder already drops Blocklist words, and the list-word loop below keeps an `isAllowed` guard
  * on the index. A word the operator has spoken is theirs: learned words, word pairs and
  * expansions are never filtered.
@@ -44,8 +44,8 @@ export interface Suggestion {
   /** For expansions: the Expander id. */
   readonly source?: string;
   /**
-   * "finished-word" when the suggestion was computed for the Finished_Word in Next_Word_Mode,
-   * so accepting it replaces that word. Absent: the Current_Token is replaced (Completion_Mode)
+   * "finished-word" when the suggestion was computed for the finished word in next-word mode,
+   * so accepting it replaces that word. Absent: the current token is replaced (completion mode)
    * or the text is appended (next-word).
    */
   readonly replaces?: "finished-word";
@@ -57,9 +57,9 @@ export interface SuggestInput {
   readonly message: string;
   /** null while loading or after a failure. */
   readonly index: WordIndex | null;
-  /** Learned_Vocabulary: word to spoken count. */
+  /** Learned vocabulary: word to spoken count. */
   readonly learned: ReadonlyMap<string, number>;
-  /** Word_Pairs: first word to (second word to count). */
+  /** Word pairs: first word to (second word to count). */
   readonly pairs: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly expanders: readonly Expander[];
   /** Guards list words drawn from `index` only. Learned words, pairs and expansions are not filtered. */
@@ -70,7 +70,7 @@ const NONE: readonly Suggestion[] = [];
 const LOWER_WORD = /^[a-z']+$/;
 
 /** True when every word of `text` (split on spaces, normalised) is absent from the blocklist. */
-export function isAllowed(text: string, blocklist: ReadonlySet<string>): boolean {
+function isAllowed(text: string, blocklist: ReadonlySet<string>): boolean {
   if (blocklist.size === 0) return true;
   return text.split(" ").every((word) => !blocklist.has(normaliseWord(word)));
 }
@@ -94,7 +94,7 @@ function rankOf(index: WordIndex | null, word: string): number {
 }
 
 /**
- * Learned words in code-unit order, built once per Learned_Vocabulary map. The maps are
+ * Learned words in code-unit order, built once per learned vocabulary map. The maps are
  * read-only snapshots (the store builds new ones on every change), so caching by identity
  * never changes a result; it only spares the 5,000-word scan on every letter.
  */
@@ -166,8 +166,8 @@ function nextWords(input: SuggestInput): readonly Suggestion[] {
   const raw = previousRaw(input.message);
   if (raw === null || endsSentence(raw)) return NONE;
 
-  // Suggestions for the Finished_Word (Requirement 19): its expansions, then its completions
-  // when it is not a Known_Word. Accepting one replaces the Finished_Word.
+  // Suggestions for the finished word: its expansions, then its completions
+  // when it is not a known word. Accepting one replaces the finished word.
   const finished = finishedWord(input.message);
   const forFinished: Suggestion[] = [];
   if (finished !== null) {

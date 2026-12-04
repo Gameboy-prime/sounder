@@ -1,12 +1,12 @@
 // @vitest-environment node
-// Feature: offline-and-deploy, Property 6: The precache check reports exactly the missing Offline_Assets
+// Feature: offline-and-deploy, Property 6: The precache check reports exactly the missing offline assets
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { missingFromPrecache, offlineAssets } from "./check-pwa-build.mjs";
 
 const name = fc.stringMatching(/^[a-z0-9-]{1,8}$/);
 
-/** Paths that match the Offline_Assets rules. */
+/** Paths that match the offline assets rules. */
 const offlinePath = fc.oneof(
   fc.constant("index.html"),
   fc.constant("manifest.webmanifest"),
@@ -33,7 +33,7 @@ const isOffline = (path: string) =>
   /^assets\/[^/]+\.(js|css|woff2)$/.test(path) ||
   /^icons\/[^/]+\.png$/.test(path);
 
-describe("Property 6: the precache check reports exactly the missing Offline_Assets", () => {
+describe("Property 6: the precache check reports exactly the missing offline assets", () => {
   it("matches a model over random build outputs and precache subsets", () => {
     fc.assert(
       fc.property(

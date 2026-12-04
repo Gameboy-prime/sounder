@@ -7,7 +7,7 @@
  *   - 16 punctuation characters: . , ? ' ! / ( ) & : ; = - _ " @
  *   - 5 command codes: ..-- (space), .-.- (delete-char), ---. (delete-word),
  *                      .-.-. (speak / AR prosign), ...---... (alarm / SOS)
- * Total: 57 entries, all with unique sequences (Property 2: no collisions).
+ * Total: 57 entries, all with unique sequences, so no code decodes two ways.
  *
  * No DOM, no React, no external imports, no randomness, no clocks.
  */
@@ -99,7 +99,7 @@ const FORWARD_TABLE = new Map<string, string | CommandCode>(TABLE_ENTRIES);
 const REVERSE_TABLE = new Map<string, string>(
   TABLE_ENTRIES
     // Command codes are not in the reverse table (they are not text characters)
-    .filter(([, v]) => !isCommandCode(v))
+    .filter(([, code]) => !isCommandCode(code))
     .map(([seq, ch]) => [ch as string, seq]),
 );
 

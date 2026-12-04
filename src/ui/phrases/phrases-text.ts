@@ -1,5 +1,5 @@
 /**
- * The fixed wording of the Phrases_Screen, shared by the screen and its tests.
+ * The fixed wording of the Phrases screen, shared by the screen and its tests.
  */
 
 import type { HoldZone } from "../shared/hold-meter";

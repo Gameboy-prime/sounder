@@ -4,8 +4,8 @@ import type {
   ComposeController,
   ComposeControllerDeps,
   ComposeSnapshot,
-  NavigationTarget,
-} from "./compose-controller";
+} from "./compose-controller-types";
+import type { NavigationTarget } from "./menu-registry";
 
 export interface ComposeControllerCallbacks {
   /** Called when a menu item asks for another screen (the Phrases item). */

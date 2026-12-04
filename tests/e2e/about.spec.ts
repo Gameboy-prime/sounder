@@ -13,7 +13,7 @@ const { version: version_ } = JSON.parse(readFileSync("package.json", "utf8")) a
   version: string;
 };
 
-/** About with the switch alone (settings-and-learn Requirement 32.4). */
+/** About with the switch alone. */
 test.describe("About with the switch alone", () => {
   test("opens from More and shows the disclaimer and the version, and a long hold returns", async ({
     page,
@@ -34,7 +34,7 @@ test.describe("About with the switch alone", () => {
     await scanListTo(page, "Version");
     const version = page.getByTestId("about-version");
     await expect(version).toHaveText(`Version ${version_}`);
-    // The section is brought fully into the list's visible area (Requirement 22.9).
+    // The section is brought fully into the list's visible area.
     const list = await page.getByTestId("scan-list").boundingBox();
     const box = await version.boundingBox();
     expect(list && box && box.y >= list.y && box.y + box.height <= list.y + list.height).toBe(true);

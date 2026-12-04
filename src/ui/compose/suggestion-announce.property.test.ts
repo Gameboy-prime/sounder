@@ -16,7 +16,10 @@ const viewArb: fc.Arbitrary<SuggestionView> = fc
     label,
     spokenLabel: label,
   }));
-const listArb = fc.uniqueArray(viewArb, { selector: (v) => v.spokenLabel, maxLength: 3 });
+const listArb = fc.uniqueArray(viewArb, {
+  selector: (view) => view.spokenLabel,
+  maxLength: 3,
+});
 
 describe("suggestion announcements", () => {
   // Feature: suggestions-and-shorthand, Property 22: Suggestion announcements happen only on change

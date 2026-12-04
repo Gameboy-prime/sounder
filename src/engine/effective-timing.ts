@@ -11,8 +11,8 @@
  * - How long the operator may pause or hold does not rush them: the long hold,
  *   letter pause and word pause are their configured units times the larger of
  *   the unit estimate and the configured unit. A slower operator gets longer
- *   pauses; a faster one never gets pauses shorter than the configured values
- *   (Requirement 4.14). A faster operator shortens them in Settings.
+ *   pauses; a faster one never gets pauses shorter than the configured values,
+ *   so quick presses never rush the operator. A faster operator shortens them in Settings.
  *
  * "Split accepted" is the explicit adaptive.calibrated flag.
  *

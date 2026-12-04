@@ -13,7 +13,7 @@ export const elementArb: fc.Arbitrary<Element> = fc.constantFrom("dot", "dash");
 /** Every character the codec can produce, lower and upper case as the keyer would not vary. */
 export const characterArb: fc.Arbitrary<string> = fc.constantFrom(...SUPPORTED_CHARS);
 
-export const commandArb: fc.Arbitrary<CommandCode> = fc.constantFrom(
+const commandArb: fc.Arbitrary<CommandCode> = fc.constantFrom(
   "cmd:space",
   "cmd:delete-char",
   "cmd:delete-word",
@@ -92,16 +92,13 @@ export const stateArb: fc.Arbitrary<ComposerState> = inputsArb.map((inputs) => {
   return states[states.length - 1] as ComposerState;
 });
 
-/** A character that is not a space, as the codec only produces. */
-export const visibleCharacterArb = characterArb;
-
-/** Pronoun_I as one regular expression (design.md, Property 3), independent of the implementation's loop. */
+/** The pronoun I as one regular expression, independent of the implementation's loop. */
 const ORACLE_PRONOUN_I = /(?<![\p{L}\p{N}])i(?=(?:'(?:m|ll?|ve?|d)?)?(?![\p{L}\p{N}']))/giu;
 
 /**
- * Independent statement of Sentence_Case, used as an oracle for the implementation: split
+ * Independent statement of sentence case, used as an oracle for the implementation: split
  * the message at sentence ends, upper-case the first letter of each segment and lower-case
- * the rest, then upper-case every Pronoun_I (I, I', I'm, I'l, I'll, I'v, I've, I'd as whole
+ * the rest, then upper-case every pronoun I (I, I', I'm, I'l, I'll, I'v, I've, I'd as whole
  * words) with one regular expression.
  */
 export function oracleSentenceCase(message: string): string {

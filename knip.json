@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    // Run by the Kiro hooks in .kiro/hooks, which knip does not read.
+    "tools/hooks/offline-guard.mjs",
+    "tools/hooks/write-guard.mjs"
+  ],
+  "project": ["src/**/*.{ts,tsx,css}", "tests/**/*.ts", "tools/**/*.{ts,mjs}"]
+}

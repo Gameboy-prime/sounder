@@ -8,9 +8,9 @@ import {
   ALARM_TONE_SECONDS,
   renderAlarmCycle,
 } from "./alarm-sound";
+import { CUE_PATTERNS } from "./cue-patterns";
 import {
   ALARM_STOP_AFTER_SECONDS,
-  CUE_PATTERNS,
   createSoundService,
   ENVELOPE_SECONDS,
   SIDETONE_HZ,
@@ -31,7 +31,7 @@ function fakeContext(state = "suspended") {
     gainRamps: Ramp[];
   }[] = [];
   let resumed = 0;
-  const ctx: AudioContextLike = {
+  const audio: AudioContextLike = {
     state,
     currentTime: 1,
     destination: {},
@@ -50,15 +50,15 @@ function fakeContext(state = "suspended") {
       oscillators.push(record);
       const param: AudioParamLike = {
         value: 0,
-        setValueAtTime(v) {
-          record.hz.push(v);
+        setValueAtTime(hz) {
+          record.hz.push(hz);
         },
         linearRampToValueAtTime() {},
         cancelScheduledValues() {},
       };
       return {
-        set type(v: string) {
-          record.type = v;
+        set type(type: string) {
+          record.type = type;
         },
         get type() {
           return record.type;
@@ -84,13 +84,13 @@ function fakeContext(state = "suspended") {
       };
     },
   };
-  return { ctx, oscillators, resumed: () => resumed };
+  return { audio, oscillators, resumed: () => resumed };
 }
 
 describe("createSoundService", () => {
   it("plays the sidetone and cues at the chosen volume", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startSidetone();
     sound.stopSidetone();
     sound.setVolume(0.5);
@@ -102,7 +102,7 @@ describe("createSoundService", () => {
 
   it("plays a sample of a sound mode even while another mode is set", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.setMode("off");
     sound.playSample("sounder");
     expect(f.oscillators).toHaveLength(2);
@@ -116,7 +116,7 @@ describe("createSoundService", () => {
     const f = fakeContext("suspended");
     const sound = createSoundService(() => {
       made++;
-      return f.ctx;
+      return f.audio;
     });
     expect(made).toBe(0);
     sound.ensureRunning();
@@ -127,7 +127,7 @@ describe("createSoundService", () => {
 
   it("plays a 620 Hz sine with a 5 ms attack and release", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startSidetone();
     const osc = f.oscillators[0];
     expect(osc?.type).toBe("sine");
@@ -143,7 +143,7 @@ describe("createSoundService", () => {
 
   it("sounder mode clicks on down and clacks lower on up, with no sidetone", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.setMode("sounder");
     sound.startSidetone();
     expect(f.oscillators).toHaveLength(0);
@@ -154,7 +154,7 @@ describe("createSoundService", () => {
 
   it("off mode is silent", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.setMode("off");
     sound.startSidetone();
     sound.playSounderDown();
@@ -172,7 +172,7 @@ describe("createSoundService", () => {
 
   it("plays each cue", () => {
     const f = fakeContext("running");
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.playLetterCommitted();
     sound.playRejected();
     sound.playMenuOpened();
@@ -196,7 +196,7 @@ describe("createSoundService", () => {
   });
 });
 
-// ── Alarm_Sound ─────────────────────────────────────────────────────────────
+// ── alarm sound ─────────────────────────────────────────────────────────────
 
 interface GainRecord {
   sets: Ramp[];
@@ -227,7 +227,7 @@ function alarmContext(options?: {
   let resumes = 0;
   let resolveResume: (() => void) | null = null;
   const sampleRate = options?.sampleRate ?? 8000;
-  const ctx: AudioContextLike & { currentTime: number } = {
+  const audio: AudioContextLike & { currentTime: number } = {
     get state() {
       return state;
     },
@@ -282,12 +282,12 @@ function alarmContext(options?: {
     },
   };
   if (options?.buffers !== false) {
-    ctx.createBuffer = (channels, length, rate) => {
+    audio.createBuffer = (channels, length, rate) => {
       expect(channels).toBe(1);
       const data = new Float32Array(length);
       return { getChannelData: () => data, rate, length, data } as never;
     };
-    ctx.createBufferSource = () => {
+    audio.createBufferSource = () => {
       if (options?.throwOnSource) throw new Error("no source");
       const record: SourceRecord = {
         buffer: null,
@@ -307,8 +307,8 @@ function alarmContext(options?: {
         get loop() {
           return record.loop;
         },
-        set loop(v: boolean) {
-          record.loop = v;
+        set loop(looping: boolean) {
+          record.loop = looping;
         },
         connect() {
           record.connected = true;
@@ -319,7 +319,7 @@ function alarmContext(options?: {
     };
   }
   return {
-    ctx,
+    audio,
     gains,
     sources,
     oscillators,
@@ -343,10 +343,10 @@ function alarmGain(f: ReturnType<typeof alarmContext>): GainRecord {
   return gain;
 }
 
-describe("Sound_Service alarm", () => {
+describe("sound service alarm", () => {
   it("plays one rendered cycle in a looping buffer source, started now", () => {
     const f = alarmContext({ sampleRate: 8000 });
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
     expect(f.sources).toHaveLength(1);
     const source = f.sources[0];
@@ -366,7 +366,7 @@ describe("Sound_Service alarm", () => {
 
   it("ramps the gain from 0 to 1.0 over 6 ms", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
     const gain = alarmGain(f);
     expect(gain.sets).toEqual([{ value: 0, time: 2 }]);
@@ -378,7 +378,7 @@ describe("Sound_Service alarm", () => {
 
   it("keeps the alarm at full gain whatever the volume", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.setVolume(0);
     sound.startAlarm();
     expect(alarmGain(f).ramps[0]?.value).toBe(ALARM_GAIN);
@@ -386,7 +386,7 @@ describe("Sound_Service alarm", () => {
 
   it.each(["tone", "sounder", "off"] as const)("plays at gain 1.0 in %s mode", (mode) => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.setMode(mode);
     sound.startAlarm();
     expect(f.sources).toHaveLength(1);
@@ -396,9 +396,9 @@ describe("Sound_Service alarm", () => {
 
   it("ramps to 0 over 10 ms and stops the source by 20 ms after stopAlarm", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
-    f.ctx.currentTime = 5;
+    f.audio.currentTime = 5;
     sound.stopAlarm();
     const gain = alarmGain(f);
     expect(gain.cancels).toEqual([5]);
@@ -415,7 +415,7 @@ describe("Sound_Service alarm", () => {
 
   it("stops a playing sidetone when the alarm starts", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startSidetone();
     expect(f.oscillators).toHaveLength(1);
     sound.startAlarm();
@@ -424,7 +424,7 @@ describe("Sound_Service alarm", () => {
 
   it("plays no sidetone, sounder click or cue while the alarm sounds, and plays them again after", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
     sound.startSidetone();
     sound.playLetterCommitted();
@@ -444,7 +444,7 @@ describe("Sound_Service alarm", () => {
 
   it("does nothing on a second startAlarm while the alarm sounds", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     const seen: (string | null)[] = [];
     sound.subscribeAlarmStatus((s) => seen.push(s));
     sound.startAlarm();
@@ -455,7 +455,7 @@ describe("Sound_Service alarm", () => {
 
   it("reports null while no alarm sounds, and null again after stop", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     expect(sound.alarmStatus()).toBeNull();
     sound.startAlarm();
     expect(sound.alarmStatus()).toBe("playing");
@@ -486,7 +486,7 @@ describe("Sound_Service alarm", () => {
 
   it("reports unavailable with no buffer support", () => {
     const f = alarmContext({ buffers: false });
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
     expect(sound.alarmStatus()).toBe("unavailable");
     expect(f.gains).toHaveLength(0);
@@ -494,7 +494,7 @@ describe("Sound_Service alarm", () => {
 
   it("reports unavailable when a Web Audio call throws, and stays unavailable on statechange", () => {
     const f = alarmContext({ throwOnSource: true });
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     expect(() => sound.startAlarm()).not.toThrow();
     expect(sound.alarmStatus()).toBe("unavailable");
     f.setState("running");
@@ -505,7 +505,7 @@ describe("Sound_Service alarm", () => {
 
   it("is blocked while suspended, tries to resume, and plays after statechange to running", () => {
     const f = alarmContext({ state: "suspended" });
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     const seen: (string | null)[] = [];
     sound.subscribeAlarmStatus((s) => seen.push(s));
     sound.startAlarm();
@@ -522,18 +522,18 @@ describe("Sound_Service alarm", () => {
 
   it("recomputes the status when resume() settles", async () => {
     const f = alarmContext({ state: "suspended" });
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     sound.startAlarm();
     expect(sound.alarmStatus()).toBe("blocked");
     // The state changes without an event (some browsers); the settled resume picks it up.
-    Object.defineProperty(f.ctx, "state", { get: () => "running" });
+    Object.defineProperty(f.audio, "state", { get: () => "running" });
     await f.settleResume();
     expect(sound.alarmStatus()).toBe("playing");
   });
 
   it("stops notifying after unsubscribe", () => {
     const f = alarmContext();
-    const sound = createSoundService(() => f.ctx);
+    const sound = createSoundService(() => f.audio);
     const seen: (string | null)[] = [];
     const off = sound.subscribeAlarmStatus((s) => seen.push(s));
     off();

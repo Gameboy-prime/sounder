@@ -1,6 +1,6 @@
 /**
  * Shared constants for the PWA build: the base path Sounder is served under, the Telegraph
- * theme colour used by the manifest and icons, and the Icon_Set table.
+ * theme colour used by the manifest and icons, and the icon set table.
  *
  * Imported by vite.config.ts, tools/icons/generate-icons.mjs and tools/check-pwa-build.mjs,
  * so the base path and the icon list live in one place.
@@ -13,7 +13,7 @@ export const BASE_PATH = "/sounder/";
 export const THEME = "#12100E";
 
 /**
- * The Icon_Set, every file in public/icons/ generated from public/icons/icon.svg.
+ * The icon set, every file in public/icons/ generated from public/icons/icon.svg.
  *
  * - `background`: "transparent" keeps the SVG's transparent corners; a colour fills every
  *   pixel first, so the icon is fully opaque (maskable and apple-touch icons).

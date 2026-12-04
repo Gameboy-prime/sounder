@@ -1,38 +1,28 @@
 /**
- * Alarm_Controller: the only subscriber to the real Switch_Hub. It runs the Alarm_Machine on
- * virtual time, routes switch events to the visible screen only while the Alarm is idle, and
- * starts and stops the Alarm's side effects exactly once per change.
+ * Alarm controller: the only subscriber to the real switch hub. Screens subscribe to its
+ * `screenHub` instead, so that while the alarm sounds no screen can see a press. Keyed SOS on a
+ * screen must never be followed by that screen acting on the same switch.
+ * Kept in one file over 300 lines: routing, interrupts and stopping share one dispatch.
  *
- * Routing (Requirements 17.1, 17.5, 18.3): each hub event is reduced first. When the machine
- * was idle before the event, the event goes on to the screen listeners of `screenHub`.
- * Otherwise it is consumed, so while the Alarm is active (or draining the release of the press
- * that stopped it) the switch does nothing else. As a further guard, an `up` reaches a screen
- * only when its `down` did, so a release can never leak to a screen that did not see the press.
+ * Routing: each hub event goes to the alarm machine first. It reaches the screens only when
+ * the machine was idle before the event, and an up reaches a screen only when its down did, so
+ * a release can never leak to a screen that did not see the press.
  *
- * Raise (`raise()`, Requirement 13.9): any screen's alarm request ends here. On the machine's
- * `raised` output: `sound.startAlarm()` once, whatever the Sound_Mode; speech availability is
- * recorded; the raise id increases; and each `onInterrupt` listener is called once, deferred to
- * the end of the hub dispatch when the raise happens inside one (for example keyed SOS
- * committing on a down), so no screen controller is re-entered halfway through its `onSwitch`.
- * A second raise while active gives no output, so nothing repeats (Requirement 13.7).
+ * Interrupts: when the alarm is raised, every screen drops its press and resets. A raise can
+ * happen inside a hub dispatch (keyed SOS commits on a down), so the interrupt waits until that
+ * dispatch ends; otherwise a screen controller would be re-entered halfway through its own
+ * switch handler.
  *
- * Speech (Requirement 16): `overlayShown(raiseId)` speaks "I need help" once per raise, after the
- * overlay has rendered, and only when the Speaker is available. The text never reaches the
- * Composer.
+ * Stopping: a press that went down during the alarm stops it once it has been held for the
+ * long hold of its source, while still down. A press that began before the alarm is ignored
+ * for its whole length, because the operator was not pressing to stop it and might not know
+ * the alarm started. The stop button stops it at once. No timer ever stops the alarm.
  *
- * Stop (Requirements 17.2, 18.1, 19): a press that went down during the Alarm stops it when it
- * has been held for the operator's Effective_Long_Hold of its source, while still down. Frames
- * come from the injected Scheduler, one at a time and only while such a press is down, and each
- * tick takes its time from the injected Clock (Requirement 17.8). The Stop_Button calls
- * `stopFromButton()`. On the `stopped` output: `sound.stopAlarm()`, `speaker.cancel()` and the
- * polite announcement "Alarm stopped". There is no timer that stops the Alarm (Requirement 19.6).
+ * Forced release: capture-phase `blur` and `visibilitychange` to hidden end the press before
+ * the hub's own listeners release it, so the press ends without stopping the alarm.
  *
- * Forced release (Requirement 17.12, design D3): capture-phase `blur` on the window and
- * `visibilitychange` to hidden on the document send `cancel-press` before the hub's own
- * (bubble-phase) listeners release the press. The press ends without stopping the Alarm.
- *
- * It reads the session's effective timing and never writes adaptive state (Requirement 17.6).
- * No React, no DOM globals, no clock reads other than the injected Clock, no timers.
+ * It reads the session's effective timing and never writes adaptive state, because a press
+ * made in alarm says nothing about the operator's usual rhythm.
  */
 
 import { alarmHoldElapsed, alarmReduce, initialAlarmState } from "../../engine";
@@ -47,7 +37,8 @@ import type {
   SwitchHub,
 } from "../../input";
 import type { AlarmSoundStatus, SoundService, Speaker } from "../../speech";
-import type { LiveAnnouncement } from "../shared/LiveRegion";
+import type { LiveAnnouncement } from "../shared/announce";
+import { createAnnouncer, createEmitter } from "../shared/emitter";
 import type { ScreenHub } from "../shared/screen-hub";
 
 /** What the Alarm speaks once per raise. */
@@ -75,7 +66,7 @@ export interface AlarmSnapshot {
   readonly raiseId: number;
   /** How long the live press has been held, or null when no press begun during the Alarm is down. */
   readonly holdElapsedMs: number | null;
-  /** The Effective_Long_Hold of the live press, or null when there is none. */
+  /** The effective long hold of the live press, or null when there is none. */
   readonly longHoldMs: number | null;
   /**
    * True while a press that began before the Alarm is still down. It is ignored for its whole
@@ -116,7 +107,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
   let raiseId = 0;
   let spokenFor = 0;
   let speechUnavailable = false;
-  let stoppedAnnouncement: LiveAnnouncement = { id: 0, text: "" };
+  const stoppedAnnouncer = createAnnouncer();
   let now = clock.now();
   let frameCancel: (() => void) | null = null;
   let started = false;
@@ -129,9 +120,9 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
   /** Switches whose current down was forwarded to the screens. */
   const forwarded = new Set<string>();
 
-  const listeners = new Set<() => void>();
-  const screenListeners = new Set<(event: SwitchEvent) => void>();
-  const interruptListeners = new Set<() => void>();
+  const changes = createEmitter();
+  const screenEvents = createEmitter<SwitchEvent>();
+  const interrupts = createEmitter();
   let snapshot: AlarmSnapshot;
 
   function livePress(): Extract<AlarmPress, { kind: "live" }> | null {
@@ -148,20 +139,20 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
       pressIgnored: state.kind === "active" && state.press.kind === "pre-alarm",
       soundStatus: sound.alarmStatus(),
       speechUnavailable,
-      stoppedAnnouncement,
+      stoppedAnnouncement: stoppedAnnouncer.current(),
     };
   }
 
   function emit(): void {
     rebuild();
-    for (const listener of [...listeners]) listener();
+    changes.emit();
   }
 
   // ── machine ─────────────────────────────────────────────────────────────
 
   function fireInterrupts(): void {
     interruptPending = false;
-    for (const listener of [...interruptListeners]) listener();
+    interrupts.emit();
   }
 
   function handleOutputs(outputs: readonly AlarmOutput[]): void {
@@ -178,7 +169,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
         case "stopped":
           sound.stopAlarm();
           speaker.cancel();
-          stoppedAnnouncement = { id: stoppedAnnouncement.id + 1, text: ALARM_STOPPED_TEXT };
+          stoppedAnnouncer.announce(ALARM_STOPPED_TEXT);
           break;
         case "up-consumed":
           break;
@@ -240,7 +231,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
         const forward = event.type === "down" || forwarded.has(key);
         if (event.type === "down") forwarded.add(key);
         else forwarded.delete(key);
-        if (forward) for (const listener of [...screenListeners]) listener(event);
+        if (forward) screenEvents.emit(event);
       } else {
         forwarded.delete(key);
         // A down during the Alarm may be the first gesture the audio context gets.
@@ -268,23 +259,13 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
   // ── screen hub ──────────────────────────────────────────────────────────
 
   const screenHub: ScreenHub = {
-    subscribe(listener) {
-      screenListeners.add(listener);
-      return () => {
-        screenListeners.delete(listener);
-      };
-    },
-    // The real hub keeps running across screen changes; only the Alarm_Controller owns it.
+    subscribe: screenEvents.subscribe,
+    // The real hub keeps running across screen changes; only the alarm controller owns it.
     start() {},
     stop() {},
     setSwitchingMode: (mode) => hub.setSwitchingMode(mode),
     getFirstSource: () => hub.getFirstSource(),
-    onInterrupt(listener) {
-      interruptListeners.add(listener);
-      return () => {
-        interruptListeners.delete(listener);
-      };
-    },
+    onInterrupt: interrupts.subscribe,
   };
 
   rebuild();
@@ -310,12 +291,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
       speaker.speak(ALARM_SPEECH);
     },
     getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: changes.subscribe,
     start() {
       if (started) return;
       started = true;

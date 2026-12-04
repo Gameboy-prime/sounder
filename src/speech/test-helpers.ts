@@ -8,12 +8,12 @@ import type { AlarmSoundStatus, SoundService } from "./types";
 export interface SoundCalls extends SoundService {
   /** Every call in order, by name ("startSidetone", "startAlarm", "mode:off", ...). */
   readonly calls: string[];
-  /** Sets the reported Alarm_Sound_Status and notifies subscribers, as the real service would. */
+  /** Sets the reported alarm sound status and notifies subscribers, as the real service would. */
   setAlarmStatus(status: AlarmSoundStatus | null): void;
 }
 
 /**
- * A recording Sound_Service. `startAlarm` reports `playing` and `stopAlarm` reports `null`,
+ * A recording sound service. `startAlarm` reports `playing` and `stopAlarm` reports `null`,
  * like the real service with a running context; tests change the status with `setAlarmStatus`.
  * A second `startAlarm` while the alarm sounds is recorded but changes nothing.
  */

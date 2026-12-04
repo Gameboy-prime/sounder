@@ -1,5 +1,5 @@
 /**
- * Offline_Test (offline-and-deploy Requirements 3, 4 and 11), on the production preview.
+ * The offline test, on the production preview.
  *
  * Load once with a connection, wait for the service worker to cache the app, go offline,
  * reload, and key a letter. The operator acts with Space keydown and keyup only; going

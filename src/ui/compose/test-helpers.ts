@@ -1,143 +1,41 @@
 /**
- * Fakes for controller and component tests. Never imported by production code.
+ * The Compose controller rig for controller and component tests. Never imported by production
+ * code.
  */
 
+import { expect } from "vitest";
 import { createFakeSpeaker } from "../../speech";
 import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import type { SoundCalls } from "../../speech/test-helpers";
-import { createSettingsStore, createVocabularyStore } from "../../state";
+import { createSettingsStore } from "../../state";
 import type { VocabularyStore } from "../../state";
+import { memoryStorage } from "../../state/test-helpers";
 import { BLOCKLIST, BUILT_IN_SHORTHAND } from "../../data";
-import type { Clock, Scheduler, SwitchEvent, SwitchId, SwitchSource } from "../../input";
+import { defaultTimingConfig, encode } from "../../engine";
+import type { SwitchId, SwitchSource } from "../../input";
 import { createSession } from "../../compose";
 import type { Session } from "../../compose";
+import {
+  createFakeClock,
+  createFakeHub,
+  createFakeScheduler,
+  createFakeWallClock,
+  createTestVocabularyStore,
+} from "../shared/test-helpers";
+import type { FakeClock, FakeHub, FakeScheduler, FakeWallClock } from "../shared/test-helpers";
 import { createComposeController } from "./compose-controller";
-import type {
-  ComposeController,
-  ComposeControllerDeps,
-  ComposeHub,
-  WallClock,
-} from "./compose-controller";
+import type { ComposeController, ComposeControllerDeps } from "./compose-controller-types";
 import { buildMenuItems, coreMenuItems, vocabularyMenuItems } from "./menu-registry";
 import type { MenuItem } from "./menu-registry";
 import { createSuggestionService } from "./suggestion-service";
 import type { SuggestionService } from "./suggestion-service";
 
-// The fake Sound_Service moved to src/speech/test-helpers.ts; re-exported so existing tests keep working.
-export { createFakeSound } from "../../speech/test-helpers";
-export type { SoundCalls } from "../../speech/test-helpers";
-
-export function memoryStorage(): Storage {
-  const data = new Map<string, string>();
-  return {
-    get length() {
-      return data.size;
-    },
-    clear: () => data.clear(),
-    getItem: (key) => data.get(key) ?? null,
-    key: (index) => [...data.keys()][index] ?? null,
-    removeItem: (key) => void data.delete(key),
-    setItem: (key, value) => void data.set(key, value),
-  };
-}
-
-export interface FakeHub extends ComposeHub {
-  emit(event: SwitchEvent): void;
-  readonly started: boolean;
-  readonly stopCount: number;
-  readonly modes: string[];
-}
-
-export function createFakeHub(): FakeHub {
-  const sinks = new Set<(event: SwitchEvent) => void>();
-  const modes: string[] = [];
-  let started = false;
-  let stopCount = 0;
-  return {
-    subscribe(sink) {
-      sinks.add(sink);
-      return () => void sinks.delete(sink);
-    },
-    start() {
-      started = true;
-    },
-    stop() {
-      started = false;
-      stopCount++;
-    },
-    setSwitchingMode(mode) {
-      modes.push(mode);
-    },
-    getFirstSource: () => null,
-    emit(event) {
-      for (const sink of [...sinks]) sink(event);
-    },
-    get started() {
-      return started;
-    },
-    get stopCount() {
-      return stopCount;
-    },
-    modes,
-  };
-}
-
-export interface FakeClock extends Clock {
-  set(ms: number): void;
-}
-
-export function createFakeClock(start = 0): FakeClock {
-  let t = start;
-  return { now: () => t, set: (ms) => void (t = ms) };
-}
-
-export interface FakeWallClock extends WallClock {
-  set(epochMs: number): void;
-}
-
-/** A wall clock fixed at 2026-12-03 09:41 UTC unless moved. */
-export function createFakeWallClock(start = Date.UTC(2026, 11, 3, 9, 41)): FakeWallClock {
-  let t = start;
-  return { now: () => t, set: (ms) => void (t = ms) };
-}
-
-export interface FakeScheduler extends Scheduler {
-  readonly pending: number;
-  readonly requested: number;
-  runFrame(): void;
-}
-
-export function createFakeScheduler(): FakeScheduler {
-  let queue: (() => void)[] = [];
-  let requested = 0;
-  return {
-    requestFrame(callback) {
-      requested++;
-      queue.push(callback);
-      return () => {
-        queue = queue.filter((c) => c !== callback);
-      };
-    },
-    runFrame() {
-      const run = queue;
-      queue = [];
-      for (const callback of run) callback();
-    },
-    get pending() {
-      return queue.length;
-    },
-    get requested() {
-      return requested;
-    },
-  };
-}
-
 export interface Rig {
   controller: ComposeController;
   /** The deps the controller was built with, so a test can build another controller on them. */
   deps: ComposeControllerDeps;
-  /** The Session_State the controller reads and writes. */
+  /** The session state the controller reads and writes. */
   session: Session;
   hub: FakeHub;
   clock: FakeClock;
@@ -163,7 +61,7 @@ export interface SuggestionRigOptions {
   readonly loadWordList?: () => Promise<string>;
 }
 
-export const RIG_WORD_LIST = [
+const RIG_WORD_LIST = [
   "the",
   "water",
   "want",
@@ -183,7 +81,7 @@ export function createRig(options?: {
   suggestions?: SuggestionRigOptions | true;
   /** The Session to build the controller on. Default: a new session. */
   session?: Session;
-  /** Passed to the controller as `dynamicMenuItems` (the Update_Item). */
+  /** Passed to the controller as `dynamicMenuItems` (the Update item). */
   dynamicMenuItems?: () => readonly MenuItem[];
 }): Rig {
   const hub = createFakeHub();
@@ -196,13 +94,15 @@ export function createRig(options?: {
   let vocabulary: VocabularyStore | undefined;
   let suggestions: SuggestionService | undefined;
   if (options?.suggestions) {
-    const opts = options.suggestions === true ? {} : options.suggestions;
-    vocabulary = createVocabularyStore(memoryStorage());
+    const suggestionOptions = options.suggestions === true ? {} : options.suggestions;
+    vocabulary = createTestVocabularyStore();
     suggestions = createSuggestionService({
       vocabulary,
       builtInShorthand: BUILT_IN_SHORTHAND,
       blocklist: BLOCKLIST,
-      loadWordList: opts.loadWordList ?? (() => Promise.resolve(opts.wordList ?? RIG_WORD_LIST)),
+      loadWordList:
+        suggestionOptions.loadWordList ??
+        (() => Promise.resolve(suggestionOptions.wordList ?? RIG_WORD_LIST)),
       scheduler,
     });
   }
@@ -239,9 +139,9 @@ export function createRig(options?: {
     ...(vocabulary ? { vocabulary } : {}),
     ...(suggestions ? { suggestions } : {}),
     menuItems: buildMenuItems(menuRegistry),
-    press(holdMs, opts) {
-      const source = opts?.source ?? "keyboard";
-      const switchId = opts?.switchId ?? "primary";
+    press(holdMs, options) {
+      const source = options?.source ?? "keyboard";
+      const switchId = options?.switchId ?? "primary";
       const downAt = clock.now();
       hub.emit({ type: "down", switchId, source, timestamp: downAt });
       clock.set(downAt + holdMs);
@@ -253,4 +153,84 @@ export function createRig(options?: {
       for (let i = 0; i < 500 && scheduler.pending > 0; i++) scheduler.runFrame();
     },
   };
+}
+
+const UNIT_MS = defaultTimingConfig("keyboard").unitMs;
+
+/** A dot while keying, and "next" in the menu, at the default timing. */
+export const TAP_MS = 100;
+/** A dash while keying, and "choose" in the menu: over the 2-unit threshold, under the long hold. */
+export const HOLD_MS = 600;
+/** Over the 7-unit long hold: opens the menu, or goes back in it. */
+export const LONG_HOLD_MS = 2000;
+/** Just over the 4-unit letter pause, so a waiting letter commits. */
+export const LETTER_PAUSE_MS = 4 * UNIT_MS + 50;
+/** Just over the 9-unit word pause, so an armed space is added. */
+export const WORD_PAUSE_MS = 9 * UNIT_MS + 200;
+
+/** How one element is pressed and how long the switch rests after it. */
+export interface KeyingRhythm {
+  readonly dotMs: number;
+  readonly dashMs: number;
+  readonly gapMs: number;
+}
+
+/** Quick presses with short gaps, the rhythm most keying tests use. */
+const QUICK_RHYTHM: KeyingRhythm = { dotMs: TAP_MS, dashMs: HOLD_MS, gapMs: 100 };
+/**
+ * Ideal presses at the default unit, so adaptation keeps the letter pause below the word pause
+ * and keying a letter never adds a space.
+ */
+export const IDEAL_RHYTHM: KeyingRhythm = {
+  dotMs: UNIT_MS,
+  dashMs: 3 * UNIT_MS,
+  gapMs: UNIT_MS,
+};
+
+/** Command codes, which are not text, so they are keyed by their elements. */
+export const COMMAND_CODE = {
+  speak: ".-.-.",
+  deleteLetter: ".-.-",
+  alarm: "...---...",
+} as const;
+
+/** Keys a code of dots and dashes ("...."), without waiting for it to commit. */
+export function keyCode(rig: Rig, code: string, rhythm: KeyingRhythm = QUICK_RHYTHM): void {
+  for (const mark of code) {
+    rig.press(mark === "." ? rhythm.dotMs : rhythm.dashMs);
+    rig.settle(rhythm.gapMs);
+  }
+}
+
+/** Keys a code and waits for the letter pause, so it commits. */
+export function keyLetterCode(rig: Rig, code: string, rhythm: KeyingRhythm = QUICK_RHYTHM): void {
+  keyCode(rig, code, rhythm);
+  rig.settle(LETTER_PAUSE_MS);
+}
+
+/** The dots and dashes of one letter, from the engine's own code table (Morse has no case). */
+export function codeOf(letter: string): string {
+  const [code = []] = encode(letter.toUpperCase());
+  return code.map((element) => (element === "dot" ? "." : "-")).join("");
+}
+
+/** Keys each letter of `text`, letting each commit before the next. */
+export function keyText(rig: Rig, text: string, rhythm: KeyingRhythm = QUICK_RHYTHM): void {
+  for (const letter of text) keyLetterCode(rig, codeOf(letter), rhythm);
+}
+
+/** The labels of the menu as the screen shows them. */
+export function menuLabels(rig: Rig): string[] {
+  return rig.controller.getSnapshot().menu.items.map((item) => item.label);
+}
+
+/** The label of the highlighted menu item. */
+export function highlightedLabel(rig: Rig): string | undefined {
+  return menuLabels(rig)[rig.controller.getSnapshot().menu.index];
+}
+
+/** Taps through the open menu until `label` is highlighted, and fails if it never is. */
+export function scanTo(rig: Rig, label: string, tapMs: number = TAP_MS): void {
+  for (let i = 0; i < 12 && highlightedLabel(rig) !== label; i++) rig.press(tapMs);
+  expect(highlightedLabel(rig)).toBe(label);
 }

@@ -1,6 +1,6 @@
 /**
  * Which theme and motion are in force: the Settings choice, or the system's preference while
- * the operator has not chosen (design-language.md, Requirement 10.3). Pure.
+ * the operator has not chosen (design-language.md). Pure.
  */
 
 import type { ReducedMotionSetting, Theme } from "../../state";

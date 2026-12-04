@@ -48,7 +48,7 @@ export interface ComposerState {
 }
 
 /** A command chosen from the action menu rather than keyed. */
-export type MenuCommand = {
+type MenuCommand = {
   readonly type: "menu-command";
   readonly command: CommandCode | "clear-confirmed";
   readonly timestamp: number;
@@ -57,27 +57,27 @@ export type MenuCommand = {
 export type ComposerInput = KeyerOutput | MenuCommand | AcceptSuggestion | LogPhrase;
 
 /**
- * A Phrase spoken from the Phrases_Screen: appended to the log with the trimmed text. The
+ * A Phrase spoken from the Phrases screen: appended to the log with the trimmed text. The
  * Message and the tape are unchanged. Empty text after trimming changes nothing.
  */
-export type LogPhrase = {
+type LogPhrase = {
   readonly type: "log-phrase";
   readonly text: string;
   readonly timestamp: number;
 };
 
-/** Accepting a suggestion: replaces the current token (or the Finished_Word) with `text` and one space. */
-export type AcceptSuggestion = {
+/** Accepting a suggestion: replaces the current token (or the finished word) with `text` and one space. */
+type AcceptSuggestion = {
   readonly type: "accept-suggestion";
   readonly text: string;
   readonly timestamp: number;
-  /** Absent: replace the Current_Token. "finished-word": replace the Finished_Word and its trailing space. */
+  /** Absent: replace the current token. "finished-word": replace the finished word and its trailing space. */
   readonly replaces?: "finished-word";
 };
 
 export type ComposerEvent =
   | { readonly type: "spoken"; readonly text: string }
-  /** A Phrase was logged. Distinct from `spoken`, so nothing teaches the Learned_Vocabulary from it. */
+  /** A Phrase was logged. Distinct from `spoken`, so nothing teaches the learned vocabulary from it. */
   | { readonly type: "phrase-spoken"; readonly text: string }
   | { readonly type: "nothing-to-say" }
   | { readonly type: "alarm-requested" };
@@ -86,13 +86,3 @@ export interface ComposerResult {
   readonly state: ComposerState;
   readonly events: readonly ComposerEvent[];
 }
-
-/** Earlier stub, kept so later specs (suggestions, shorthand) can build on it. */
-export type ComposerAction =
-  | { type: "append"; character: string }
-  | { type: "delete-character" }
-  | { type: "delete-word" }
-  | { type: "accept-suggestion"; word: string }
-  | { type: "expand-shorthand" }
-  | { type: "speak" }
-  | { type: "clear" };

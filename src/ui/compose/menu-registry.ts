@@ -7,26 +7,35 @@
  */
 
 import type { CommandCode } from "../../engine";
-import type { SuggestionKind } from "../../compose";
 import type { SuggestionView } from "./suggestion-view";
+import type { AcceptedSuggestion } from "./suggestion-tracker";
+
+/**
+ * What the controller does after a chosen item's action has run, beyond closing the menu.
+ * Returned as a value so the menu rules never wait on state an action left behind.
+ */
+export type ActionOutcome =
+  | { readonly type: "none" }
+  /** Said in place of the usual "<item>. Menu closed." */
+  | { readonly type: "announce"; readonly text: string }
+  /** Show another screen once the menu has closed. */
+  | { readonly type: "navigate"; readonly target: NavigationTarget };
+
+export const NO_OUTCOME: ActionOutcome = { type: "none" };
 
 /** What a menu item may ask the controller to do. */
 export interface ComposeControllerActions {
   /** Applies a command to the composer, as if the operator had keyed it. */
-  applyCommand(command: CommandCode | "clear-confirmed"): void;
-  closeMenu(): void;
+  applyCommand(command: CommandCode | "clear-confirmed"): ActionOutcome;
+  closeMenu(): ActionOutcome;
   /** Accepts a suggestion if it still fits the message; otherwise leaves the message alone. */
-  acceptSuggestion(suggestion: {
-    readonly kind: SuggestionKind;
-    readonly text: string;
-    readonly replaces?: "finished-word";
-  }): void;
+  acceptSuggestion(suggestion: AcceptedSuggestion): ActionOutcome;
   /** Forgets every learned word and word pair. Keeps the operator's shorthand. */
-  clearLearnedWords(): void;
+  clearLearnedWords(): ActionOutcome;
   /** Asks the App to show another screen, after the menu has closed. */
-  navigate(target: NavigationTarget): void;
+  navigate(target: NavigationTarget): ActionOutcome;
   /** Raises the alarm through the same channel as keyed SOS. */
-  raiseAlarm(): void;
+  raiseAlarm(): ActionOutcome;
 }
 
 /** The screens a menu item may ask the App to show. */
@@ -44,7 +53,11 @@ export interface MenuItem {
   readonly confirm?: { readonly confirmLabel: string; readonly cancelLabel: string };
   /** When set, choosing the item shows these items, then Back, in place of the top list. */
   readonly submenu?: readonly MenuItem[];
-  action(controller: ComposeControllerActions): void;
+  /**
+   * Runs the item against the controller. An item that only causes a side effect (the
+   * Update item) returns nothing, which means no outcome.
+   */
+  action(controller: ComposeControllerActions): ActionOutcome | void;
 }
 
 /** Stable sort by `order`: equal orders keep their registry order. */
@@ -117,7 +130,7 @@ export const alarmMenuItems: readonly MenuItem[] = [
 
 /**
  * The More item: after Clear learned words, before Alarm (900). Choosing it shows Settings,
- * Learn and About, then Back (settings-and-learn Requirement 8). The App appends it.
+ * Learn and About, then Back. The App appends it.
  */
 export const moreMenuItems: readonly MenuItem[] = [
   {
@@ -134,7 +147,7 @@ export const moreMenuItems: readonly MenuItem[] = [
 ];
 
 /**
- * The Update_Item: after Alarm (900), before Close (1000). The App supplies it, through the
+ * The Update item: after Alarm (900), before Close (1000). The App supplies it, through the
  * controller's `dynamicMenuItems`, only while a new version waits. Choosing it shows the
  * usual confirmation with Cancel first; "Update now" calls `applyUpdate`, which the App wires
  * to the PWA status. This module knows nothing about service workers.

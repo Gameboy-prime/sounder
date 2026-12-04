@@ -3,7 +3,7 @@ import type { ScanItemView } from "../shared/ScanList";
 import { SwitchScreenFrame } from "../shared/SwitchScreenFrame";
 import { useReducedMotion } from "../shared/useReducedMotion";
 import { KeyingPanel } from "./KeyingPanel";
-import type { LearnControllerDeps, LearnOpening } from "./learn-controller";
+import type { LearnControllerDeps, LearnOpening } from "./learn-controller-types";
 import type { LessonCard } from "./learn-views";
 import { Stamp } from "./Stamp";
 import { useLearnController } from "./useLearnController";
@@ -12,7 +12,7 @@ import "./learn.css";
 interface LearnScreenProps {
   /** Must be stable between renders. The App shell builds it once. */
   readonly deps: LearnControllerDeps;
-  /** Must be stable for one visit: the Lesson_List, or the Guide opened from Welcome_Choices. */
+  /** Must be stable for one visit: the lesson list, or the Guide opened from welcome choices. */
   readonly opening: LearnOpening;
   readonly onLeave: () => void;
   readonly onAlarm: () => void;
@@ -27,20 +27,20 @@ const CANNOT_SAVE = "Progress cannot be saved on this device.";
 const renderStamp = (item: ScanItemView) => ((item as LessonCard).stamped ? <Stamp /> : null);
 
 /**
- * The Learn screen: a telegraph school. The Lesson_List of cards (First minute, six lessons,
+ * The Learn screen: a telegraph school. The lesson list of cards (First minute, six lessons,
  * Back), the guided first minute, and each Lesson, which asks for its letters and two practice
  * words on the same keyer as Compose.
  *
  * Switch path (one-switch.md):
  *   - Reach: in Compose, long hold opens the menu; tap to More, hold; tap to Learn, hold. Or
- *     choose "Learn Morse first" on Welcome_Choices, which opens the Guide.
- *   - Lesson_List and the end of the Guide: tap next (wraps), hold choose, long hold back.
+ *     choose "Learn Morse first" on welcome choices, which opens the Guide.
+ *   - lesson list and the end of the Guide: tap next (wraps), hold choose, long hold back.
  *   - Guide and Lessons: tap is a dot, hold is a dash, long hold goes back to where the Guide was
- *     opened from, or to the Lesson_List from a Lesson with its place saved.
- *   - Leave: Back, or a long hold, on the Lesson_List returns to Compose.
+ *     opened from, or to the lesson list from a Lesson with its place saved.
+ *   - Leave: Back, or a long hold, on the lesson list returns to Compose.
  *
  * Scan order: the one list, top to bottom, is the only focus order; the Guide and Lessons have
- * no list. The Brass_Key has no scan position. Nothing here moves on a timer and nothing scores.
+ * no list. The brass key has no scan position. Nothing here moves on a timer and nothing scores.
  */
 export function LearnScreen({ deps, opening, onLeave, onAlarm }: LearnScreenProps) {
   const snapshot = useLearnController(deps, opening, { onLeave, onAlarm });

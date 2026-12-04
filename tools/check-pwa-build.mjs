@@ -3,12 +3,12 @@
  * PWA build check, run by `npm run check:build` after `vite build` and the bundle budget.
  *
  * Checks dist/ for what offline use and the GitHub Pages path need:
- * - manifest.webmanifest: `id`, `start_url` and `scope` equal BASE_PATH; the Icon_Set entries
+ * - manifest.webmanifest: `id`, `start_url` and `scope` equal BASE_PATH; the icon set entries
  *   are present and correct; no `http:` or `https:` URL.
- * - Icon_Set: every file is in dist/icons/ at its declared size; the maskable and apple-touch
+ * - icon set: every file is in dist/icons/ at its declared size; the maskable and apple-touch
  *   icons are fully opaque; the maskable icon's artwork lies inside the safe zone (a circle of
  *   radius 40 % of the width, centred).
- * - Precache: every Offline_Assets file is listed in dist/sw.js, and every entry is relative.
+ * - Precache: every offline assets file is listed in dist/sw.js, and every entry is relative.
  * - index.html: every `href` and `src` is under BASE_PATH with no scheme or host, and the
  *   `theme-color` meta element is THEME.
  *
@@ -128,7 +128,7 @@ function parseHex(hex) {
 }
 
 /**
- * Failures for one Icon_Set file: wrong size; for opaque icons, any pixel with alpha below
+ * Failures for one icon set file: wrong size; for opaque icons, any pixel with alpha below
  * 255; for the maskable icon, any pixel outside the safe zone that differs from THEME by more
  * than BACKGROUND_TOLERANCE. Takes PNG bytes, or an already decoded `{ width, height, rgba }`.
  */
@@ -254,7 +254,7 @@ export function main(root = process.cwd()) {
   for (const failure of failures) console.error(`check-pwa-build: ${failure}.`);
   if (failures.length === 0) {
     console.log(
-      `PWA build check passed: ${precache.length} precache entries, manifest, Icon_Set and URLs under ${BASE_PATH}.`,
+      `PWA build check passed: ${precache.length} precache entries, manifest, icon set and URLs under ${BASE_PATH}.`,
     );
   }
   return failures.length === 0 ? 0 : 1;

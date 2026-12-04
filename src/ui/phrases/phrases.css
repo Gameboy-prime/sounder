@@ -109,7 +109,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The key fills at least a third of the viewport height (Requirement 3.7). */
+/* The key fills at least a third of the viewport height (one-switch.md). */
 .phrases .brass-key {
   min-height: calc(100dvh / 3);
 }

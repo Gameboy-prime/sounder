@@ -12,7 +12,7 @@ import {
 } from "./helpers/switch";
 
 /**
- * Settings with the switch alone (settings-and-learn Requirement 32.2): Space down and up only,
+ * Settings with the switch alone: Space down and up only,
  * on the fake clock.
  */
 test.describe("Settings with the switch alone", () => {

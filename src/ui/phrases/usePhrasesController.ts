@@ -7,7 +7,7 @@ import type {
 } from "./phrases-controller";
 
 /**
- * React binding for the Phrases_Controller. `deps` must be stable between renders (the App
+ * React binding for the phrases controller. `deps` must be stable between renders (the App
  * shell builds it once); the controller is built once per `deps` object, so each visit to the
  * screen starts at the first item with no "Last said" line.
  */

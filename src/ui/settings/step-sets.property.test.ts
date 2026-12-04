@@ -25,9 +25,9 @@ const ROWS: readonly TimingRow[] = [
   "minimum-press",
 ];
 
-describe("timing Step_Sets", () => {
-  // Feature: settings-and-learn, Property 5: Timing Step_Set values survive clamping
-  it("Property 5: clampTimingConfig leaves every timing Step_Set value unchanged", () => {
+describe("timing step sets", () => {
+  // Feature: settings-and-learn, Property 5: Timing step set values survive clamping
+  it("Property 5: clampTimingConfig leaves every timing step set value unchanged", () => {
     fc.assert(
       fc.property(
         fc.constantFrom(...WPM_STEPS),

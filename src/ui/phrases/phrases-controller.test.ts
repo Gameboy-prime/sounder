@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PHRASES } from "../../data";
-import { createVocabularyStore } from "../../state";
-import { memoryStorage } from "../../state/test-helpers";
+import { createTestVocabularyStore } from "../shared/test-helpers";
 import { createPhrasesRig } from "./test-helpers";
 
-describe("Phrases_Controller: feedback and frames", () => {
+describe("phrases controller: feedback and frames", () => {
   it("gives the sidetone, the sounder click and an emit in the same call as the down", () => {
     const rig = createPhrasesRig();
     let emits = 0;
@@ -71,16 +70,17 @@ describe("Phrases_Controller: feedback and frames", () => {
 
   it("ignores a press shorter than the minimum press", () => {
     const rig = createPhrasesRig();
-    rig.press(5);
+    const bounceMs = 5;
+    rig.press(bounceMs);
     expect(rig.highlighted()).toBe("Yes");
     expect(rig.speaker.spoken).toEqual([]);
   });
 });
 
-describe("Phrases_Controller: speaking", () => {
+describe("phrases controller: speaking", () => {
   it("tap, tap, hold speaks Thank you, logs it with the wall-clock time and stays on it", () => {
     const rig = createPhrasesRig();
-    const vocabulary = createVocabularyStore(memoryStorage());
+    const vocabulary = createTestVocabularyStore();
     const vocabularyBefore = vocabulary.getView();
     rig.wallClock.set(Date.UTC(2026, 11, 3, 10, 5));
     rig.tap();
@@ -132,8 +132,8 @@ describe("Phrases_Controller: speaking", () => {
   });
 });
 
-describe("Phrases_Controller: cues, store and leaving", () => {
-  it('plays "rejected" and announces the reason for an Unavailable_Item, and changes nothing', () => {
+describe("phrases controller: cues, store and leaving", () => {
+  it('plays "rejected" and announces the reason for an unavailable item, and changes nothing', () => {
     const rig = createPhrasesRig();
     for (let i = 0; i < DEFAULT_PHRASES.length; i++) rig.tap();
     expect(rig.highlighted()).toBe("Add current message");
@@ -241,7 +241,7 @@ describe("Phrases_Controller: cues, store and leaving", () => {
   });
 });
 
-describe("Phrases_Controller: interrupt", () => {
+describe("phrases controller: interrupt", () => {
   it("drops the press without classifying it and keeps the view", () => {
     const rig = createPhrasesRig();
     rig.tap();

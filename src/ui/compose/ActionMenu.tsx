@@ -1,6 +1,6 @@
 import { commandSequence } from "./tree-paths";
 import { MorseMarks } from "../shared/MorseMarks";
-import type { MenuView } from "./compose-controller";
+import type { MenuView } from "./menu-nav";
 
 interface ActionMenuProps {
   readonly menu: MenuView;

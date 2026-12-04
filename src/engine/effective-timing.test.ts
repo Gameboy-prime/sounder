@@ -1,5 +1,5 @@
 /**
- * Example tests for effectiveTiming (Requirements 4.14, 11.2, 11.3, 11.4).
+ * Example tests for effectiveTiming: the pause floor, the adaptive estimate and the limits.
  */
 
 import { describe, it, expect } from "vitest";

@@ -90,7 +90,7 @@ export interface BufferSourceLike {
 }
 
 /**
- * Whether the Alarm_Sound can be heard. `null` from the service while no Alarm sounds.
+ * Whether the alarm sound can be heard. `null` from the service while no Alarm sounds.
  * - playing: the audio context is running and the alarm loop is scheduled.
  * - blocked: the context exists but is suspended (or interrupted) until a user gesture.
  * - unavailable: no audio context, no buffer support, or a Web Audio call failed.
@@ -114,16 +114,16 @@ export interface SoundService {
   playItemChosen(): void;
   /** 0 to 1, for the sidetone, the sounder clicks and the cues. The alarm stays at full gain. */
   setVolume(volume: number): void;
-  /** One down and up sound of `mode` at the current volume, whatever mode is set (Requirement 18.3). */
+  /** One down and up sound of `mode` at the current volume, whatever mode is set, as a sample. */
   playSample(mode: SoundMode): void;
   /**
-   * Starts the looping Alarm_Sound at full gain in every Sound_Mode, after stopping any
+   * Starts the looping alarm sound at full gain in every sound mode, after stopping any
    * sidetone. Does nothing while the alarm already sounds.
    */
   startAlarm(): void;
-  /** Ramps the Alarm_Sound to silence over 10 ms and stops it within 20 ms. */
+  /** Ramps the alarm sound to silence over 10 ms and stops it within 20 ms. */
   stopAlarm(): void;
-  /** The Alarm_Sound_Status, or null while no Alarm sounds. */
+  /** The alarm sound status, or null while no Alarm sounds. */
   alarmStatus(): AlarmSoundStatus | null;
   subscribeAlarmStatus(listener: (status: AlarmSoundStatus | null) => void): () => void;
 }

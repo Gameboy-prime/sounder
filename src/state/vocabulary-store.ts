@@ -1,33 +1,32 @@
 /**
- * Vocabulary store: Zustand with the persist middleware, following settings-store.ts.
+ * Vocabulary store: Zustand with the persist middleware, through the same guarded storage as
+ * the settings and phrases stores.
  *
- * Stored in localStorage under `sounder:v1:vocabulary` as canonical tuple arrays. Anything
- * read back passes through `sanitiseVocabulary`. When storage is missing or throws, the
- * store keeps working in memory for the session.
+ * Stored in localStorage under `sounder:v1:vocabulary`. Anything read back passes through the
+ * rules' sanitiser. A newer stored version is never overwritten, and when storage is missing or
+ * throws, the store keeps working in memory and `persistence()` says so. The operator's own
+ * words are the data most worth protecting.
  *
+ * The vocabulary rules (learning, limits, shorthand checks) live in src/compose beside the
+ * word rules they share, and come in as `rules`, so this layer never imports that one.
  * Only `learnFromSpoken` and `clearLearned` change the learned words and pairs.
- * No React, no import from src/ui, no network.
  */
 
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { StateStorage } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
-import type { ShorthandFormatError } from "../compose/suggest/tokens";
 import {
-  DEFAULT_LIMITS,
-  EMPTY_VOCABULARY,
-  VOCABULARY_KEY,
-  VOCABULARY_VERSION,
-  addShorthandEntry,
-  clearLearned,
-  learnFromText,
-  removeShorthandEntry,
-  sanitiseVocabulary,
-  serialiseVocabulary,
-} from "./vocabulary";
-import type { VocabularyData, VocabularyLimits, VocabularyState } from "./vocabulary";
+  NO_STORAGE,
+  guardedStorage,
+  newGuardFlags,
+  persistenceOf,
+  resolveStorage,
+} from "./guarded-storage";
+import type { Persistence } from "./guarded-storage";
 
-export interface VocabularyView {
+export const VOCABULARY_KEY = "sounder:v1:vocabulary";
+const VOCABULARY_VERSION = 1;
+
+interface VocabularyView {
   readonly learned: ReadonlyMap<string, number>;
   readonly pairs: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly operatorShorthand: readonly (readonly [string, string])[];
@@ -35,133 +34,95 @@ export interface VocabularyView {
   readonly revision: number;
 }
 
-export interface VocabularyStore {
+/** How the vocabulary changes, from src/compose. `Data` is the stored JSON shape. */
+export interface VocabularyRules<State, Data, ShorthandError extends string> {
+  readonly empty: State;
+  /** A valid state from any stored value. Never throws. */
+  sanitise(value: unknown): State;
+  serialise(state: State): Data;
+  learn(state: State, spokenText: string): State;
+  clearLearned(state: State): State;
+  hasLearned(state: State): boolean;
+  addShorthand(
+    state: State,
+    key: string,
+    expansion: string,
+  ): { ok: true; state: State } | { ok: false; error: ShorthandError };
+  removeShorthand(state: State, key: string): State;
+  counts(state: State): Omit<VocabularyView, "revision">;
+}
+
+export interface VocabularyStore<ShorthandError extends string = string> {
   getView(): VocabularyView;
   learnFromSpoken(text: string): void;
   clearLearned(): void;
-  addShorthand(
-    key: string,
-    expansion: string,
-  ): { ok: true } | { ok: false; error: ShorthandFormatError };
+  addShorthand(key: string, expansion: string): { ok: true } | { ok: false; error: ShorthandError };
   removeShorthand(key: string): void;
   listShorthand(): readonly (readonly [string, string])[];
+  persistence(): Persistence;
   subscribe(listener: () => void): () => void;
 }
 
-/** Wraps a Storage so a throwing call (private mode, quota) degrades to "nothing stored". */
-function safeStorage(storage: Storage): StateStorage {
-  return {
-    getItem(name) {
-      try {
-        return storage.getItem(name);
-      } catch {
-        return null;
-      }
-    },
-    setItem(name, value) {
-      try {
-        storage.setItem(name, value);
-      } catch {
-        // Not saved; the session keeps its vocabulary in memory.
-      }
-    },
-    removeItem(name) {
-      try {
-        storage.removeItem(name);
-      } catch {
-        // Nothing to do.
-      }
-    },
-  };
-}
-
-function resolveStorage(storage: Storage | null | undefined): Storage | null {
-  if (storage !== undefined) return storage;
-  try {
-    return typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** Builds the store. Pass `storage` to use something other than localStorage, or null for memory only. */
-export function createVocabularyStore(
+export function createVocabularyStore<State, Data, ShorthandError extends string>(
+  rules: VocabularyRules<State, Data, ShorthandError>,
   storage?: Storage | null,
-  limits: VocabularyLimits = DEFAULT_LIMITS,
-): VocabularyStore {
+): VocabularyStore<ShorthandError> {
   const resolved = resolveStorage(storage);
-  const sanitise = (value: unknown) => serialiseVocabulary(sanitiseVocabulary(value, limits));
+  const flags = newGuardFlags();
+  const guarded = resolved ? guardedStorage(resolved, VOCABULARY_VERSION, flags) : NO_STORAGE;
+  const sanitise = (value: unknown) => rules.serialise(rules.sanitise(value));
 
-  const store = createStore<VocabularyData>()(
-    persist((): VocabularyData => serialiseVocabulary(EMPTY_VOCABULARY), {
+  const store = createStore<Data>()(
+    persist((): Data => rules.serialise(rules.empty), {
       name: VOCABULARY_KEY,
       version: VOCABULARY_VERSION,
-      storage: resolved
-        ? createJSONStorage<VocabularyData>(() => safeStorage(resolved))
-        : undefined,
-      partialize: (state) => ({
-        words: state.words,
-        pairs: state.pairs,
-        shorthand: state.shorthand,
-        tick: state.tick,
-      }),
+      storage: createJSONStorage<Data>(() => guarded),
       // Version 1 is the first shape. A later shape change adds its step here, before sanitising.
       migrate: (persisted) => sanitise(persisted),
       merge: (persisted) => sanitise(persisted),
     }),
   );
 
-  let state: VocabularyState = sanitiseVocabulary(store.getState(), limits);
+  let state: State = rules.sanitise(store.getState());
   let revision = 0;
   let view: VocabularyView | null = null;
   const listeners = new Set<() => void>();
 
-  function commit(next: VocabularyState): void {
+  function commit(next: State): void {
     if (next === state) return;
     state = next;
     revision++;
     view = null;
-    store.setState(serialiseVocabulary(next), true);
+    store.setState(rules.serialise(next), true);
     for (const listener of [...listeners]) listener();
   }
 
-  function listShorthand(): readonly (readonly [string, string])[] {
-    return serialiseVocabulary({ ...EMPTY_VOCABULARY, shorthand: state.shorthand }).shorthand;
+  function getView(): VocabularyView {
+    view ??= { ...rules.counts(state), revision };
+    return view;
   }
 
   return {
-    getView() {
-      if (view) return view;
-      const learned = new Map<string, number>();
-      for (const [word, e] of state.words) learned.set(word, e.count);
-      const pairs = new Map<string, Map<string, number>>();
-      for (const [first, inner] of state.pairs) {
-        pairs.set(first, new Map([...inner].map(([second, e]) => [second, e.count])));
-      }
-      view = { learned, pairs, operatorShorthand: listShorthand(), revision };
-      return view;
-    },
+    getView,
     learnFromSpoken(text) {
-      commit(learnFromText(state, text, limits));
+      commit(rules.learn(state, text));
     },
     clearLearned() {
-      if (state.words.size === 0 && state.pairs.size === 0) {
-        // Still a change of intent; bump the revision so callers recompute.
-        commit({ ...state });
-        return;
-      }
-      commit(clearLearned(state));
+      // Clearing nothing still bumps the revision, so callers recompute.
+      commit(rules.hasLearned(state) ? rules.clearLearned(state) : { ...state });
     },
     addShorthand(key, expansion) {
-      const result = addShorthandEntry(state, key, expansion);
+      const result = rules.addShorthand(state, key, expansion);
       if (!result.ok) return { ok: false, error: result.error };
       commit(result.state);
       return { ok: true };
     },
     removeShorthand(key) {
-      commit(removeShorthandEntry(state, key));
+      commit(rules.removeShorthand(state, key));
     },
-    listShorthand,
+    listShorthand: () => getView().operatorShorthand,
+    persistence: () => persistenceOf(resolved, flags),
     subscribe(listener) {
       listeners.add(listener);
       return () => {

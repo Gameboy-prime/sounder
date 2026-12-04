@@ -1,6 +1,5 @@
 /**
- * Lesson engine: the rules of the guided first minute and the lessons (settings-and-learn
- * Requirement 27).
+ * Lesson engine: the rules of the guided first minute and the lessons.
  *
  * A lesson is an ordered list of targets. The Guide starts with two element targets (make a
  * dot, make a dash) and then letters; a Lesson has only letters: its new letters, then the

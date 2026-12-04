@@ -93,6 +93,7 @@ async function main() {
   try {
     event = JSON.parse(text);
   } catch {
+    // Input the hook cannot read is let through: blocking every command would stop all work.
     return 0;
   }
   const command = commandFromEvent(event);

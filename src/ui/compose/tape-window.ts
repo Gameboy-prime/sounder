@@ -1,7 +1,7 @@
 import type { TapeEntry } from "../../compose";
 
 /** The tape shows only the last few seconds. */
-export const TAPE_WINDOW_MS = 8000;
+const TAPE_WINDOW_MS = 8000;
 
 /** Entries within `windowMs` of `nowMs` and not after it, in their original order. */
 export function visibleTapeEntries(

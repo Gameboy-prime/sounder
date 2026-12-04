@@ -1,6 +1,6 @@
 /**
- * Applies the stored Settings to the services that act on them (settings-and-learn
- * Requirement 10): the switch hub, the session's timing, the speaker, the sound service and
+ * Applies the stored settings to the services that act on them: the switch hub, the session's
+ * timing, the speaker, the sound service and
  * haptics. The App calls it once before the first screen accepts a press, then on every change.
  *
  * Theme, text size and reduced motion are applied by the App itself, on the document root.
@@ -38,7 +38,7 @@ function keyboardConfig(settings: Settings): KeyboardConfig {
 /**
  * Returns the function that applies one Settings value. It remembers the timing it applied
  * last, so only a real timing change reaches the session, and a unit change starts the
- * learned timing again from the new unit (Requirement 10.7).
+ * learned timing again from the new unit, since what it learned was relative to the old one.
  */
 export function createSettingsApplier(targets: SettingsTargets): (next: Settings) => void {
   let appliedTiming: TimingSettings | null = null;

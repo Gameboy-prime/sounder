@@ -62,6 +62,16 @@ describe("layering", () => {
     }
   });
 
+  it("no file in src/state, production or test, imports src/compose", () => {
+    const files = listFiles("src/state").filter((file) => /\.(ts|tsx)$/.test(file));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      for (const spec of imports(read(file))) {
+        expect(spec, `${file} imports ${spec}`).not.toMatch(/(^|\/)compose(\/|$)/);
+      }
+    }
+  });
+
   it("src/speech does not import src/ui, src/compose or React", () => {
     for (const file of production("src/speech")) {
       for (const spec of imports(read(file))) {
@@ -74,6 +84,16 @@ describe("layering", () => {
     for (const file of production("src/ui", /\.tsx$/)) {
       const source = read(file);
       expect(source, file).not.toMatch(
+        /\b(decode|classify|classifyPress|effectiveTiming|keyerReduce|scanReduce)\b\s*\(/,
+      );
+    }
+  });
+
+  it("screen controllers reach the keyer through keyWithSession and read presses through scanGesture", () => {
+    const controllers = production("src/ui", /-controller\.ts$/);
+    expect(controllers.length).toBeGreaterThan(0);
+    for (const file of controllers) {
+      expect(read(file), `${file} calls the engine directly`).not.toMatch(
         /\b(decode|classify|classifyPress|effectiveTiming|keyerReduce|scanReduce)\b\s*\(/,
       );
     }

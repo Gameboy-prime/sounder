@@ -28,17 +28,17 @@ interface PhrasesScreenProps {
  * path to edit them.
  *
  * Switch path (one-switch.md):
- *   - Reach: in Compose, long hold opens the Action_Menu, taps move to Phrases, a hold chooses it.
+ *   - Reach: in Compose, long hold opens the action menu, taps move to Phrases, a hold chooses it.
  *   - Move: tap moves the highlight to the next item and wraps after the last.
  *   - Act: hold chooses. A phrase is spoken and stays highlighted; "Add current message" adds the
- *     Compose message; "Edit phrases" opens the Edit_List (each phrase, Restore defaults, Back).
+ *     Compose message; "Edit phrases" opens the edit list (each phrase, Restore defaults, Back).
  *     Choosing a phrase there opens its actions (Move up, Delete, Back). Delete and Restore
- *     defaults each ask first in a Confirmation_Step whose first, highlighted item is Cancel.
+ *     defaults each ask first in a confirmation whose first, highlighted item is Cancel.
  *   - Leave: long hold goes back one level from every view, and leaves to Compose from the top
  *     list. Every list ends with Back (or starts with Cancel), which does the same.
  *
  * Scan order: the one scan list, top to bottom; it is the only focus order and exactly one item
- * is highlighted. The Brass_Key is the pointer switch target and has no scan position. The
+ * is highlighted. The brass key is the pointer switch target and has no scan position. The
  * header, title, "Last said" line, notices and meter are information only.
  *
  * Nothing here moves or disappears on a timer. Every press gives feedback at once: the key

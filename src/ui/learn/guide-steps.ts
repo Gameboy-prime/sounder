@@ -1,6 +1,6 @@
 /**
- * The guided first minute (settings-and-learn Requirement 24): a dot, a dash, E, T, then H and I,
- * and "Hi" is spoken. Each step is one target of the Lesson_Engine's Guide, with one
+ * The guided first minute: a dot, a dash, E, T, then H and I,
+ * and "Hi" is spoken. Each step is one target of the lesson engine's Guide, with one
  * instruction in large type. Pure.
  */
 
@@ -11,7 +11,7 @@ export const GUIDE_LETTERS: readonly string[] = ["E", "T", "H", "I"];
 /** What the Guide speaks when H and I are keyed. */
 export const GUIDE_WORD = "Hi";
 export const GUIDE_DONE = "You said Hi.";
-export const DASH_INSTRUCTION = "Hold until the meter reaches Dash, then let go.";
+const DASH_INSTRUCTION = "Hold until the meter reaches Dash, then let go.";
 
 /** The instruction for the Guide's step at `position`. */
 export function guideInstruction(position: number): string {

@@ -13,7 +13,7 @@ export interface ScanScreenCallbacks<T extends ScanItemView> {
 }
 
 /**
- * React binding for a Scan_Screen_Controller. `deps` and `options.items` must be stable between
+ * React binding for a scan screen controller. `deps` and `options.items` must be stable between
  * renders; a new list starts a new controller with its highlight at `initialIndex`.
  */
 export function useScanScreen<T extends ScanItemView>(

@@ -1,8 +1,8 @@
-import type { Announcement } from "./compose-controller";
+import type { LiveAnnouncement } from "../shared/announce";
 import type { HoldZone } from "../shared/hold-meter";
 
 interface StatusLineProps {
-  readonly announcement: Announcement;
+  readonly announcement: LiveAnnouncement;
   /** The zone of the press in progress, or null while the switch is up. */
   readonly holdZone?: HoldZone | null;
   /** A persistent notice ("Learned words cleared") shown until the next press. */

@@ -1,12 +1,12 @@
 /**
- * The views of the Settings_Screen and what each shows: its scan items, its title, its group
- * and its announcement (Requirements 11 to 20). The reducer that moves between views is in
+ * The views of the Settings screen and what each shows: its scan items, its title, its group
+ * and its announcement. The reducer that moves between views is in
  * settings-nav.ts.
  *
  *   groups        Input, Timing, Voice, Sound, Display, Data, Back            (title "Settings")
  *   group         the group's rows, Back                                       (title: the group)
  *   options       a choice row's options, Back                                 (title: the row)
- *   number        the Number_Editor: no list; tap steps, hold confirms, long hold cancels
+ *   number        the number editor: no list; tap steps, hold confirms, long hold cancels
  *   confirm       Cancel, then the destructive action                          (Data group)
  *   key-capture   Cancel, while the next raw key is read
  *   switch-check  Keep change (sources only), Cancel
@@ -90,7 +90,7 @@ export type SettingsView =
       readonly index: number;
     };
 
-export const INITIAL_VIEW: SettingsView = { kind: "groups", index: 0 };
+export const INITIAL_SETTINGS_VIEW: SettingsView = { kind: "groups", index: 0 };
 
 const CONFIRM_TITLE: Readonly<Record<DataAction, string>> = {
   "clear-log": "Clear the conversation log?",
@@ -98,21 +98,21 @@ const CONFIRM_TITLE: Readonly<Record<DataAction, string>> = {
   "reset-all": RESET_EVERYTHING_TITLE,
 };
 
-export const TIMING_CHECK_TITLE = "Your presses are now read with the new timing. Keep it?";
+const TIMING_CHECK_TITLE = "Your presses are now read with the new timing. Keep it?";
 
 function item(id: string, label: string, kind: SettingsItem["kind"]): SettingsItem {
   return { id, label, kind };
 }
 
-/** The scan items of a view, in scan order. The Number_Editor has none. */
-export function navItems(view: SettingsView, ctx: SettingsContext): readonly SettingsItem[] {
+/** The scan items of a view, in scan order. The number editor has none. */
+export function navItems(view: SettingsView, context: SettingsContext): readonly SettingsItem[] {
   switch (view.kind) {
     case "groups":
       return [...GROUPS.map((g) => item(`group-${g.id}`, g.label, "setting")), BACK_ITEM];
     case "group":
-      return [...groupRows(view.group, ctx).map((row) => rowItem(row, ctx)), BACK_ITEM];
+      return [...groupRows(view.group, context).map((row) => rowItem(row, context)), BACK_ITEM];
     case "options":
-      return [...choiceOptions(view.row, ctx), BACK_ITEM];
+      return [...choiceOptions(view.row, context), BACK_ITEM];
     case "number":
       return [];
     case "confirm":
@@ -132,7 +132,7 @@ export function navItems(view: SettingsView, ctx: SettingsContext): readonly Set
 }
 
 /** The visible title of a view. */
-export function navTitle(view: SettingsView, ctx: SettingsContext): string {
+export function navTitle(view: SettingsView, context: SettingsContext): string {
   switch (view.kind) {
     case "groups":
       return SETTINGS_TITLE;
@@ -147,7 +147,7 @@ export function navTitle(view: SettingsView, ctx: SettingsContext): string {
     case "key-capture":
       return view.refusal ?? KEY_CAPTURE_INSTRUCTION;
     case "switch-check":
-      return checkInstruction(view.proposal, ctx.settings);
+      return checkInstruction(view.proposal, context.settings);
     case "timing-check":
       return TIMING_CHECK_TITLE;
   }
@@ -167,20 +167,23 @@ export function itemAnnouncement(entry: SettingsItem | undefined): string {
 }
 
 /** Keeps the highlight inside the view's list, whatever changed underneath. */
-export function normaliseView(view: SettingsView, ctx: SettingsContext): SettingsView {
+export function normaliseView(view: SettingsView, context: SettingsContext): SettingsView {
   if (view.kind === "number") return view;
-  const length = navItems(view, ctx).length;
+  const length = navItems(view, context).length;
   const raw = Number.isInteger(view.index) && view.index >= 0 ? view.index : 0;
   const index = updateListLength({ listLength: length, index: raw }, length).index;
   return index === view.index ? view : { ...view, index };
 }
 
 /** What is announced as a view opens: its title and highlighted item, or the pending number. */
-export function viewAnnouncement(view: SettingsView, ctx: SettingsContext): string {
-  const v = normaliseView(view, ctx);
-  if (v.kind === "number") {
-    const row = NUMBER_ROWS[v.row];
-    return `${row.label}: ${row.format(v.pending, ctx.settings)}. ${row.range(ctx.settings)}`;
+export function viewAnnouncement(view: SettingsView, context: SettingsContext): string {
+  const valid = normaliseView(view, context);
+  if (valid.kind === "number") {
+    const row = NUMBER_ROWS[valid.row];
+    return `${row.label}: ${row.format(valid.pending, context.settings)}. ${row.range(context.settings)}`;
   }
-  return joinSentences(navTitle(v, ctx), itemAnnouncement(navItems(v, ctx)[v.index]));
+  return joinSentences(
+    navTitle(valid, context),
+    itemAnnouncement(navItems(valid, context)[valid.index]),
+  );
 }

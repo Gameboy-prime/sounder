@@ -9,7 +9,7 @@ import {
 } from "./step-sets";
 import { stepValue } from "./value-stepper";
 
-describe("Step_Sets", () => {
+describe("step sets", () => {
   it("steps the unit from 1 wpm (1200 ms) to 20 wpm (60 ms), one word per minute faster each tap", () => {
     expect(WPM_STEPS[0]).toBe(1);
     expect(WPM_STEPS.at(-1)).toBe(20);

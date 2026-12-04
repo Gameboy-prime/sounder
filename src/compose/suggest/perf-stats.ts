@@ -1,5 +1,5 @@
 /**
- * Order statistics for the Suggest_Engine performance test (`suggest.perf.test.ts`).
+ * Order statistics for the suggestion engine performance test (`suggest.perf.test.ts`).
  * Imported only by tests, so it is not part of the app bundle.
  */
 

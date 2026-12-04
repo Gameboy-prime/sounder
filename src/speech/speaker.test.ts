@@ -71,7 +71,7 @@ describe("createSpeaker", () => {
     speaker.subscribeVoices(() => heard++);
     expect(speaker.isAvailable()).toBe(false);
     f.setVoices([voice("late")]);
-    expect(speaker.voices.map((v) => v.voiceURI)).toEqual(["late"]);
+    expect(speaker.voices.map((voice) => voice.voiceURI)).toEqual(["late"]);
     expect(speaker.isAvailable()).toBe(true);
     expect(heard).toBe(1);
   });

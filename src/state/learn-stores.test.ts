@@ -9,7 +9,7 @@ const LENGTHS = new Map([
   [2, 12],
 ]);
 
-describe("Learn_Progress store", () => {
+describe("learn progress store", () => {
   it("keeps progress in memory and says so when the device cannot save it", () => {
     const store = createLearnProgressStore(LENGTHS, throwingStorage());
     store.savePosition(1, 3);
@@ -37,7 +37,7 @@ describe("Learn_Progress store", () => {
   });
 });
 
-describe("Welcome_Choice store", () => {
+describe("welcome choice store", () => {
   it("remembers the choice across page loads and forgets it on reset", () => {
     const storage = memoryStorage();
     createWelcomeChoiceStore(storage).set("learn");

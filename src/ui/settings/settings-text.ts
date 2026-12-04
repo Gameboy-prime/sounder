@@ -1,5 +1,5 @@
 /**
- * Every fixed line of text on the Settings_Screen, in one place so the wording stays consistent
+ * Every fixed line of text on the Settings screen, in one place so the wording stays consistent
  * (product.md: plain, short, respectful; sentence case; no exclamation marks).
  */
 
@@ -21,7 +21,7 @@ export const KEY_CAPTURE_INSTRUCTION =
 export const RESET_EVERYTHING_TITLE =
   "Reset everything? Your switch and timing settings stay, so you can keep using Sounder.";
 
-/** Zone names on the Hold_Meter while scanning a list, and while stepping a number. */
+/** Zone names on the hold meter while scanning a list, and while stepping a number. */
 export const LIST_ZONES = { dot: "Next", dash: "Choose", menu: "Back" } as const;
 export const EDITOR_ZONES = { dot: "Step", dash: "Confirm", menu: "Cancel" } as const;
 export const LIST_KEY_HINT = "Tap next · Hold choose · Long hold back";

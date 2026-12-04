@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AboutScreen } from "../ui/about";
+import { AboutScreen } from "../ui/about/AboutScreen";
 import { ComposeScreen } from "../ui/compose/ComposeScreen";
-import type { NavigationTarget } from "../ui/compose/compose-controller";
-import { LearnScreen } from "../ui/learn";
-import type { LearnOpening } from "../ui/learn";
+import type { NavigationTarget } from "../ui/compose/menu-registry";
+import { LearnScreen } from "../ui/learn/LearnScreen";
+import type { LearnOpening } from "../ui/learn/learn-controller-types";
 import { PhrasesScreen } from "../ui/phrases/PhrasesScreen";
-import { SettingsScreen } from "../ui/settings";
+import { SettingsScreen } from "../ui/settings/SettingsScreen";
 import { AlarmOverlay } from "../ui/alarm/AlarmOverlay";
 import { resolveReducedMotion, resolveTheme } from "../ui/shared/display-preferences";
 import { LiveRegion } from "../ui/shared/LiveRegion";
@@ -52,8 +52,8 @@ function useDisplay(services: AppServices): boolean {
 }
 
 /**
- * The first press on Welcome: it lets audio start, and when it ends, Welcome_Choices show, or
- * Compose when a choice is stored (Requirement 23). The release is the cue, so the next screen
+ * The first press on Welcome: it lets audio start, and when it ends, welcome choices show, or
+ * Compose when a choice is stored. The release is the cue, so the next screen
  * never sees a press it did not see begin.
  */
 function useWelcomePress(
@@ -78,19 +78,20 @@ function useWelcomePress(
 /**
  * The app shell holds one `screen` value and the page's services.
  *
- * Switch routing: the Alarm_Controller is the only subscriber to the real Switch_Hub, started
+ * Switch routing: the alarm controller is the only subscriber to the real switch hub, started
  * once here. Every screen subscribes to `alarm.screenHub`, which forwards the switch only while
  * the Alarm is idle. While the Alarm is active, the screen stays mounted inside an `inert`
  * container and the AlarmOverlay sits above it; when it stops, the same screen shows again.
  *
  * Switch paths:
- *   - Welcome: the first press of any switch ends on Welcome_Choices (Start talking, Learn Morse
+ *   - Welcome: the first press of any switch ends on welcome choices (Start talking, Learn Morse
  *     first, Back), or on Compose once a choice is stored.
- *   - Compose: long hold opens the Action_Menu; Phrases opens Phrases; More opens Settings, Learn
+ *   - Compose: long hold opens the action menu; Phrases opens Phrases; More opens Settings, Learn
  *     and About; Alarm raises it.
  *   - Phrases, Settings, Learn, About: long hold (or Back) at the top level returns to Compose.
  *   - Alarm: a long hold, or the Stop alarm button, stops it from any screen.
- *   - Ready_Note and Update_Item: as before (offline-and-deploy).
+ *   - Ready note and Update item: the note hides on the next release; the Update item waits in
+ *     the menu between Alarm and Close.
  */
 export function App({ services: given, initialScreen = "welcome" }: AppProps = {}) {
   const services = given ?? getServices();
@@ -107,7 +108,7 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
   );
   const reducedMotion = useDisplay(services);
 
-  // Start the Alarm_Controller (subscribing to the real hub first), then the hub's sources,
+  // Start the alarm controller (subscribing to the real hub first), then the hub's sources,
   // then the PWA status (a passive listener on the screen hub, and the service worker).
   useEffect(() => {
     alarm.start();

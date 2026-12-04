@@ -1,5 +1,5 @@
 /**
- * Fakes for the Alarm_Controller and AlarmOverlay tests. Never imported by production code.
+ * Fakes for the alarm controller and AlarmOverlay tests. Never imported by production code.
  */
 
 import { createSession } from "../../compose";
@@ -15,8 +15,8 @@ import { createFakeSpeaker } from "../../speech";
 import type { FakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import type { SoundCalls } from "../../speech/test-helpers";
-import { createFakeClock, createFakeHub, createFakeScheduler } from "../compose/test-helpers";
-import type { FakeClock, FakeHub, FakeScheduler } from "../compose/test-helpers";
+import { createFakeClock, createFakeHub, createFakeScheduler } from "../shared/test-helpers";
+import type { FakeClock, FakeHub, FakeScheduler } from "../shared/test-helpers";
 import { createAlarmController } from "./alarm-controller";
 import type { AlarmController, AlarmControllerDeps } from "./alarm-controller";
 
@@ -27,14 +27,14 @@ interface Registered {
 }
 
 /** An event target that records its listeners with their phase and dispatches by hand. */
-export interface FakeTarget extends DocumentTarget {
+interface FakeTarget extends DocumentTarget {
   readonly registered: readonly Registered[];
   /** Calls the capture listeners for `type`, then the bubble ones, as a browser does at the target. */
   dispatch(type: string): void;
   visibilityState: "visible" | "hidden";
 }
 
-export function createFakeTarget(): FakeTarget {
+function createFakeTarget(): FakeTarget {
   let registered: Registered[] = [];
   const target: FakeTarget = {
     visibilityState: "visible",
@@ -72,7 +72,7 @@ export interface AlarmRig {
   documentTarget: FakeTarget;
   /** Events the screens received through `screenHub`, in order. */
   readonly screenEvents: SwitchEvent[];
-  /** The keyboard source's Effective_Long_Hold in the session. */
+  /** The keyboard source's effective long hold in the session. */
   readonly longHoldMs: number;
   down(options?: { source?: SwitchSource; switchId?: SwitchId }): void;
   up(options?: { source?: SwitchSource; switchId?: SwitchId }): void;
@@ -106,12 +106,12 @@ export function createAlarmRig(options?: { speechAvailable?: boolean; start?: bo
 
   function event(
     type: "down" | "up",
-    opts?: { source?: SwitchSource; switchId?: SwitchId },
+    options?: { source?: SwitchSource; switchId?: SwitchId },
   ): SwitchEvent {
     return {
       type,
-      switchId: opts?.switchId ?? "primary",
-      source: opts?.source ?? "keyboard",
+      switchId: options?.switchId ?? "primary",
+      source: options?.source ?? "keyboard",
       timestamp: clock.now(),
     };
   }
@@ -129,8 +129,8 @@ export function createAlarmRig(options?: { speechAvailable?: boolean; start?: bo
     documentTarget,
     screenEvents,
     longHoldMs: session.effective("keyboard").longHoldThresholdMs,
-    down: (opts) => hub.emit(event("down", opts)),
-    up: (opts) => hub.emit(event("up", opts)),
+    down: (options) => hub.emit(event("down", options)),
+    up: (options) => hub.emit(event("up", options)),
     advance(ms) {
       clock.set(clock.now() + ms);
       scheduler.runFrame();

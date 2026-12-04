@@ -1,5 +1,5 @@
 /**
- * Prefix index over the bundled Word_List.
+ * Prefix index over the bundled word list.
  *
  * Built once, in one pass over the words in frequency order, optionally split into steps so
  * no single main-thread task runs long. Every bucket is filled in rank order, so neither the
@@ -12,9 +12,9 @@ import { WORD_TOKEN } from "./tokens";
 
 export interface WordIndex {
   readonly size: number;
-  /** Words starting with `prefix` (case-insensitive), in Word_List order, at most `limit`. "" gives []. */
+  /** Words starting with `prefix` (case-insensitive), in word list order, at most `limit`. "" gives []. */
   lookup(prefix: string, limit: number): readonly string[];
-  /** 0-based position in the filtered Word_List, or undefined. */
+  /** 0-based position in the filtered word list, or undefined. */
   rankOf(word: string): number | undefined;
 }
 

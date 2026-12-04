@@ -25,18 +25,13 @@ export function pathKey(path: TreePath): string {
 
 const LETTER_BY_KEY = new Map<string, string>();
 const PREFIX_KEYS = new Set<string>([""]);
-let longest = 0;
 
 for (const char of SUPPORTED_CHARS) {
   const code = encode(char)[0];
   if (!code || code.length === 0) continue;
   LETTER_BY_KEY.set(pathKey(code), char);
-  longest = Math.max(longest, code.length);
   for (let i = 1; i <= code.length; i++) PREFIX_KEYS.add(pathKey(code.slice(0, i)));
 }
-
-/** The longest code in the table. */
-export const MAX_CODE_LENGTH = longest;
 
 export function letterAt(path: TreePath): string | undefined {
   return LETTER_BY_KEY.get(pathKey(path));

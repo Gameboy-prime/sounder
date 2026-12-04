@@ -108,10 +108,10 @@ describe("phrases store", () => {
     let failWrites = false;
     const storage: Storage = {
       ...backing,
-      getItem: (k) => backing.getItem(k),
-      setItem: (k, v) => {
+      getItem: (key) => backing.getItem(key),
+      setItem: (key, value) => {
         if (failWrites) throw new Error("quota");
-        backing.setItem(k, v);
+        backing.setItem(key, value);
       },
     };
     const store = createPhrasesStore(storage);

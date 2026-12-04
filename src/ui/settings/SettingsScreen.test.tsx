@@ -5,13 +5,17 @@ import { createFakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import { createSettingsStore } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
-import { AboutScreen } from "../about";
-import { createFakeClock, createFakeScheduler } from "../compose/test-helpers";
-import { createFakeScreenHub } from "../phrases/test-helpers";
+import { AboutScreen } from "../about/AboutScreen";
+import { createFakeClock, createFakeScheduler, createFakeScreenHub } from "../shared/test-helpers";
 import { SettingsScreen } from "./SettingsScreen";
 import type { SettingsControllerDeps } from "./settings-controller";
 
 afterEach(cleanup);
+
+/** "Next" on a list. */
+const TAP_MS = 150;
+/** "Choose" on a list. */
+const HOLD_MS = 800;
 
 function deps() {
   const hub = createFakeScreenHub();
@@ -45,13 +49,13 @@ function deps() {
   return { value, press };
 }
 
-describe("Settings_Screen", () => {
+describe("Settings screen", () => {
   it("is all scan list and brass key: no input, select, textarea or range control", () => {
     const { value, press } = deps();
     const { container } = render(<SettingsScreen deps={value} />);
-    press(150);
-    press(800); // Timing
-    press(800); // the Unit editor
+    press(TAP_MS);
+    press(HOLD_MS); // Timing
+    press(HOLD_MS); // the Unit editor
     expect(screen.getByTestId("value-ruler")).toBeTruthy();
     expect(container.querySelector("input, select, textarea")).toBeNull();
   });
@@ -59,8 +63,8 @@ describe("Settings_Screen", () => {
   it("shows each row's current value beside its label", () => {
     const { value, press } = deps();
     render(<SettingsScreen deps={value} />);
-    press(150);
-    press(800);
+    press(TAP_MS);
+    press(HOLD_MS);
     const unit = screen.getAllByTestId("scan-item")[0];
     expect(unit?.textContent).toContain("Unit");
     expect(unit?.querySelector('[data-testid="scan-item-value"]')?.textContent).toBe(
@@ -69,7 +73,7 @@ describe("Settings_Screen", () => {
   });
 });
 
-describe("About_Screen", () => {
+describe("About screen", () => {
   it("shows the disclaimer, the privacy promise and the version", () => {
     const { value } = deps();
     render(<AboutScreen deps={{ ...value }} onLeave={() => undefined} />);

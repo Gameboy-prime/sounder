@@ -1,5 +1,5 @@
 /**
- * Deploy-path test (offline-and-deploy Requirements 1.4, 7.1 and 7.2), on the production
+ * Deploy-path test, on the production
  * preview served under /sounder/ as on GitHub Pages: every URL resolves, nothing 404s, the
  * manifest and the service worker live under the base path.
  */

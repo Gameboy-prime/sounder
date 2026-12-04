@@ -1,10 +1,10 @@
 /**
- * Settings: defaults, the sanitiser and the migration (settings-and-learn Requirement 9).
+ * Settings: defaults, the sanitiser and the migration.
  *
  * `sanitiseSettings` is the single gate for anything read back or written: each missing,
  * malformed or out-of-range field takes its default or its clamped value on its own, timing goes
  * through the engine's `clampTimingConfig`, and the minimum press is lowered when it would leave
- * no possible tap (Safe_Timing). It never throws.
+ * no possible tap (safe timing). It never throws.
  *
  * Pure: no React, no storage, no clock.
  */
@@ -51,7 +51,7 @@ export const DEFAULT_TIMING: TimingSettings = {
   minimumPressMs: ENGINE_DEFAULTS.minimumPressMs,
 };
 
-export const DEFAULT_KEYBOARD_KEYS: KeyboardKeys = { primary: "Space", dot: "KeyF", dash: "KeyJ" };
+const DEFAULT_KEYBOARD_KEYS: KeyboardKeys = { primary: "Space", dot: "KeyF", dash: "KeyJ" };
 
 export const DEFAULT_SETTINGS: Settings = {
   enabledSources: SETTABLE_SOURCES,
@@ -92,23 +92,23 @@ function rangeOr(value: unknown, min: number, max: number, fallback: number): nu
 }
 
 /** The dot/dash threshold the operator configures against, in ms. Not a setting of its own. */
-export function dotDashThresholdMs(unitMs: number): number {
+function dotDashThresholdMs(unitMs: number): number {
   return ENGINE_DEFAULTS.dotDashThresholdUnits * unitMs;
 }
 
-/** Safe_Timing: the minimum press is shorter than the dot/dash threshold, so a tap is possible. */
+/** Safe timing: the minimum press is shorter than the dot/dash threshold, so a tap is possible. */
 export function isSafeTiming(timing: Pick<TimingSettings, "unitMs" | "minimumPressMs">): boolean {
   return timing.minimumPressMs < dotDashThresholdMs(timing.unitMs);
 }
 
-/** The largest minimum press on the 10 ms grid that keeps Safe_Timing at `unitMs`. */
+/** The largest minimum press on the 10 ms grid that keeps safe timing at `unitMs`. */
 export function largestSafeMinimumPress(unitMs: number): number {
   const below = dotDashThresholdMs(unitMs) - 1;
   return Math.floor(below / MINIMUM_PRESS_STEP_MS) * MINIMUM_PRESS_STEP_MS;
 }
 
-/** Timing through `clampTimingConfig`, then Safe_Timing. */
-export function sanitiseTiming(value: unknown): TimingSettings {
+/** Timing through `clampTimingConfig`, then safe timing. */
+function sanitiseTiming(value: unknown): TimingSettings {
   const input = isRecord(value) ? value : {};
   const wordPause = input["wordPauseUnits"];
   const clamped = clampTimingConfig({
@@ -185,7 +185,7 @@ export function sanitiseSettings(value: unknown): Settings {
 }
 
 /**
- * Settings_Migration from any earlier stored version. Version 1 (and the unversioned 0) held
+ * Settings migration from any earlier stored version. Version 1 (and the unversioned 0) held
  * sound mode, voice, text size and keying mode under the same names, so sanitising keeps them,
  * raises a text size below 100 percent to 100 percent and gives every new field its default.
  */
@@ -193,7 +193,8 @@ export function migrateSettings(persisted: unknown): Settings {
   return sanitiseSettings(persisted);
 }
 
-/** Voice, Sound and Display at their defaults, the rest kept (Reset everything, Decision 12). */
+/** Voice, Sound and Display at their defaults; Input and Timing are kept, so Reset everything
+ * never loses the switch. */
 export function withVoiceSoundDisplayReset(settings: Settings): Settings {
   const d = DEFAULT_SETTINGS;
   return {

@@ -28,7 +28,7 @@ function makePng(width: number, height: number, colourType: number, scanlines: n
   ]);
 }
 
-describe("committed Icon_Set", () => {
+describe("committed icon set", () => {
   for (const icon of ICON_SET) {
     it(`${icon.file} exists in public/icons/ at ${icon.size} x ${icon.size}`, () => {
       const path = join(ICONS_DIR, icon.file);

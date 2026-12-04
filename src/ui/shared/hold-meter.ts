@@ -20,7 +20,7 @@ export const COMPOSE_ZONE_NAMES: Readonly<Record<HoldZone, string>> = {
 };
 
 /** The meter's full width stands for this many long-hold thresholds, so the menu zone has room. */
-export const METER_SCALE = 1.25;
+const METER_SCALE = 1.25;
 
 export interface HoldMeterReading {
   readonly zone: HoldZone;

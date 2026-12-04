@@ -5,9 +5,15 @@ import { createFakeSpeaker } from "../../speech";
 import { createFakeSound } from "../../speech/test-helpers";
 import { createSettingsStore, timingConfigOf } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
-import { createFakeClock, createFakeScheduler } from "../compose/test-helpers";
-import { createFakeScreenHub } from "../phrases/test-helpers";
+import { createFakeClock, createFakeScheduler, createFakeScreenHub } from "../shared/test-helpers";
 import { createSettingsController } from "./settings-controller";
+
+/** "Next" on a list, at the default timing. */
+const TAP_MS = 150;
+/** "Choose" on a list. */
+const HOLD_MS = 800;
+/** "Back", or leave the screen from the group list. */
+const LONG_HOLD_MS = 2500;
 
 /** A window stand-in that the test can send raw keys to. */
 function fakeKeys() {
@@ -78,9 +84,9 @@ function rig() {
     clock,
     enabled,
     data,
-    tap: () => press(150),
-    hold: () => press(800),
-    longHold: () => press(2500),
+    tap: () => press(TAP_MS),
+    hold: () => press(HOLD_MS),
+    longHold: () => press(LONG_HOLD_MS),
     press,
     highlighted: () => {
       const s = controller.getSnapshot();
@@ -89,7 +95,7 @@ function rig() {
   };
 }
 
-describe("Settings_Controller", () => {
+describe("Settings controller", () => {
   it("while a number is stepped, presses are still read with the timing from when it opened", () => {
     const r = rig();
     r.tap(); // Timing
@@ -103,7 +109,7 @@ describe("Settings_Controller", () => {
     expect(r.controller.getSnapshot().editor?.value).toBe("1 wpm · 1200 ms");
   });
 
-  it("after a unit change, the Timing_Check reads presses with the new timing", () => {
+  it("after a unit change, the timing check reads presses with the new timing", () => {
     const r = rig();
     r.tap();
     r.hold();
@@ -149,7 +155,7 @@ describe("Settings_Controller", () => {
     expect(r.data).toEqual(["clear-log"]);
   });
 
-  it("reads raw keys only during Key_Capture, and a new key needs a hold on it to be kept", () => {
+  it("reads raw keys only during key capture, and a new key needs a hold on it to be kept", () => {
     const r = rig();
     r.hold(); // Input
     expect(r.keys.listening()).toBe(false);
@@ -166,7 +172,7 @@ describe("Settings_Controller", () => {
     expect(r.keys.listening()).toBe(false);
   });
 
-  it("a long hold during a Switch_Check cancels it and restores the sources", () => {
+  it("a long hold during a switch check cancels it and restores the sources", () => {
     const r = rig();
     r.hold(); // Input
     r.tap(); // Screen key
@@ -175,5 +181,133 @@ describe("Settings_Controller", () => {
     r.longHold();
     expect(r.settings.getSettings().enabledSources).toEqual(["keyboard", "pointer", "gamepad"]);
     expect(r.enabled.at(-1)).toEqual(["keyboard", "pointer", "gamepad"]);
+  });
+});
+
+describe("Settings controller: the switch check", () => {
+  it("turning a source off is kept by a hold from a switch that stays on", () => {
+    const r = rig();
+    r.hold(); // Input
+    r.tap(); // Screen key
+    r.hold();
+    // While the check is shown, every source stays on so the operator cannot lose the switch.
+    expect(r.enabled.at(-1)).toEqual(["keyboard", "pointer", "gamepad"]);
+    r.hold();
+    expect(r.settings.getSettings().enabledSources).toEqual(["keyboard", "gamepad"]);
+    expect(r.controller.getSnapshot().announcement.text).toContain("Change kept.");
+    expect(r.enabled.at(-1)).toEqual(["keyboard", "gamepad"]);
+  });
+
+  it("two switches are kept only after a tap on the dot key and a hold on the dash key", () => {
+    const r = rig();
+    const keys = r.settings.getSettings().keyboardKeys;
+    r.hold(); // Input
+    for (let i = 0; i < 3; i++) r.tap(); // Keying
+    r.hold();
+    r.tap(); // Two switches
+    r.hold();
+    expect(r.controller.getSnapshot().view.kind).toBe("switch-check");
+    expect(r.keys.listening()).toBe(true);
+    r.keys.send("keydown", keys.dot);
+    r.clock.set(r.clock.now() + 150);
+    r.keys.send("keyup", keys.dot);
+    expect(r.settings.getSettings().keyingMode).toBe("one-switch");
+    r.keys.send("keydown", keys.dash);
+    r.clock.set(r.clock.now() + 800);
+    r.keys.send("keyup", keys.dash);
+    expect(r.settings.getSettings().keyingMode).toBe("two-switch");
+    expect(r.sound.calls).toContain("itemChosen");
+    expect(r.keys.listening()).toBe(false);
+  });
+
+  it("a raw key press gives the same sidetone and click as the switch", () => {
+    const r = rig();
+    r.hold(); // Input
+    for (let i = 0; i < 4; i++) r.tap(); // Switch key
+    r.hold();
+    r.sound.calls.length = 0;
+    r.keys.send("keydown", "KeyK");
+    expect(r.controller.getSnapshot().pressStartedAt).toBe(r.clock.now());
+    r.keys.send("keyup", "KeyK");
+    expect(r.sound.calls.slice(0, 5)).toEqual([
+      "ensureRunning",
+      "startSidetone",
+      "sounderDown",
+      "stopSidetone",
+      "sounderUp",
+    ]);
+  });
+
+  it("leaving the screen during a source check puts the stored sources back", () => {
+    const r = rig();
+    r.hold(); // Input
+    r.tap(); // Screen key
+    r.hold();
+    r.controller.stop();
+    expect(r.enabled.at(-1)).toEqual(["keyboard", "pointer", "gamepad"]);
+    expect(r.settings.getSettings().enabledSources).toEqual(["keyboard", "pointer", "gamepad"]);
+  });
+});
+
+describe("Settings controller: timing", () => {
+  it("Reset learned timing starts learning again, and Undo in the timing check puts it back", () => {
+    const r = rig();
+    const before = r.session.timing("keyboard").adaptive;
+    r.tap(); // Timing
+    r.hold();
+    for (let i = 0; i < 6; i++) r.tap(); // Reset learned timing
+    r.hold();
+    expect(r.controller.getSnapshot().view.kind).toBe("timing-check");
+    expect(r.session.timing("keyboard").adaptive).not.toBe(before);
+    r.longHold(); // Undo
+    expect(r.session.timing("keyboard").adaptive).toBe(before);
+  });
+});
+
+describe("Settings controller: each kind of effect", () => {
+  it("choosing an option stores it and says so", () => {
+    const r = rig();
+    for (let i = 0; i < 3; i++) r.tap(); // Sound
+    r.hold();
+    r.hold(); // Sound options, Tone highlighted
+    r.tap(); // Sounder
+    r.hold();
+    expect(r.settings.getSettings().soundMode).toBe("sounder");
+    expect(r.controller.getSnapshot().announcement.text).toMatch(/^Sound: Sounder\./);
+  });
+
+  it("choosing a row that cannot be used plays the rejected cue and says why, with no chosen cue", () => {
+    const r = rig();
+    r.hold(); // Input; Keyboard is the switch in use
+    r.sound.calls.length = 0;
+    r.hold();
+    expect(r.sound.calls).toContain("rejected");
+    expect(r.sound.calls).not.toContain("itemChosen");
+    expect(r.settings.getSettings().enabledSources).toContain("keyboard");
+    expect(r.controller.getSnapshot().announcement.text).not.toBe("");
+  });
+
+  it("Reset everything asks first with Cancel highlighted, and runs only on confirm", () => {
+    const r = rig();
+    for (let i = 0; i < 5; i++) r.tap(); // Data
+    r.hold();
+    r.tap();
+    r.tap(); // Reset everything
+    r.hold();
+    expect(r.highlighted()).toBe("Cancel");
+    r.hold(); // Cancel
+    expect(r.data).toEqual([]);
+    r.hold();
+    r.tap();
+    r.hold(); // Confirm
+    expect(r.data).toEqual(["reset-all"]);
+  });
+
+  it("a long hold in the group list leaves for Compose", () => {
+    const r = rig();
+    let leaves = 0;
+    r.controller.onLeave(() => leaves++);
+    r.longHold();
+    expect(leaves).toBe(1);
   });
 });

@@ -219,7 +219,7 @@ test.describe("Compose: suggestions and shorthand", () => {
 
       await longHold(page);
       // Three suggestions, then Space, Delete, Speak, Phrases, Clear message, Clear learned
-      // words, More, Alarm, Close (settings-and-learn Requirement 8.1 added More; was 11).
+      // words, More, Alarm, Close.
       await expect(menuLabels(page)).toHaveCount(12);
       const fit = await page.evaluate(() => {
         const items = [...document.querySelectorAll('[data-testid="menu-item"]')];

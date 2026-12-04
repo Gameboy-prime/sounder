@@ -9,7 +9,7 @@ import type { ComposerInput, ComposerState } from "./types";
 
 const RUNS = { numRuns: 300 };
 
-/** Suggestion text as an engine could produce it: Word_Character runs, any case, single spaces. */
+/** Suggestion text as an engine could produce it: word character runs, any case, single spaces. */
 const suggestionTextArb = fc
   .tuple(phraseArb, fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }))
   .map(([phrase, flips]) =>
@@ -28,7 +28,7 @@ const anyMessageArb = fc.oneof(
 );
 
 describe("accept-suggestion", () => {
-  // Feature: suggestions-and-shorthand, Property 1: Accepting a suggestion replaces only the Current_Token
+  // Feature: suggestions-and-shorthand, Property 1: Accepting a suggestion replaces only the current token
   it("replaces only the current token and adds exactly one space", () => {
     fc.assert(
       fc.property(anyMessageArb, suggestionTextArb, (message, text) => {
@@ -121,7 +121,7 @@ describe("accept-suggestion", () => {
 });
 
 describe("accept-suggestion with replaces: finished-word", () => {
-  /** A Sentence_Case message ending in a Word_Character token plus one space. */
+  /** A sentence case message ending in a word character token plus one space. */
   const finishedMessageArb = fc
     .tuple(
       messageArb,
@@ -132,8 +132,8 @@ describe("accept-suggestion with replaces: finished-word", () => {
       return sentenceCase(`${head}${word} `);
     });
 
-  // Feature: suggestions-and-shorthand, Property 24: Accepting a Finished_Word_Suggestion replaces only the Finished_Word
-  it("replaces only the Finished_Word and keeps exactly one space", () => {
+  // Feature: suggestions-and-shorthand, Property 24: Accepting a finished-word suggestion replaces only the finished word
+  it("replaces only the finished word and keeps exactly one space", () => {
     fc.assert(
       fc.property(
         fc.oneof(finishedMessageArb, anyMessageArb),
@@ -142,7 +142,7 @@ describe("accept-suggestion with replaces: finished-word", () => {
           const finished = finishedWord(message);
           const result = acceptText(message, text, "finished-word");
           if (finished === null) {
-            // No Finished_Word: the Current_Token rule applies.
+            // No finished word: the current token rule applies.
             expect(result).toBe(acceptText(message, text));
             return;
           }
@@ -171,7 +171,7 @@ describe("accept-suggestion with replaces: finished-word", () => {
     );
   });
 
-  it("generates messages with a Finished_Word", () => {
+  it("generates messages with a finished word", () => {
     fc.assert(
       fc.property(finishedMessageArb, (m) => finishedWord(m) !== null),
       RUNS,

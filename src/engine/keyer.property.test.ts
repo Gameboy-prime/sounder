@@ -86,7 +86,7 @@ function buildIdealEvents(text: string, config: TimingConfig): KeyerEvent[] {
 
 /**
  * Key `text` (normalised, single spaces) within the timing-tolerance bands of
- * Requirement 5.11, drawing every press and gap from the whole allowed band:
+ * the timing-tolerance bands in `morse-engine.md`, drawing every press and gap from the whole allowed band:
  *   press            75% to 125% of its ideal length
  *   inside a letter  0 to just under 75% of the letter pause
  *   between letters  125% of the letter pause to 75% of the word pause
@@ -297,7 +297,7 @@ describe("Property 8: Two-switch equivalence", () => {
               // Keep 1 ms inside both limits: a press whose measured length
               // (up − down, after floating-point rounding) falls below the
               // minimum press is ignored, and one that reaches the long hold is
-              // a long hold (Requirement 6.2).
+              // a long hold.
               const length =
                 minPress + 1 + (longHold - minPress - 2) * lengths[k++ % lengths.length];
               const down = e.timestamp + shiftBy;
@@ -418,7 +418,7 @@ const writtenText = (outputs: readonly KeyerOutput[]): string =>
   outputs.map((o) => (o.type === "character" ? o.value : o.type === "space" ? " " : "")).join("");
 
 // ---------------------------------------------------------------------------
-// Property 11: Adaptation end to end (Requirement 4.13)
+// Property 11: Adaptation end to end
 //
 // With adaptation on, for any operator (dot d in [60, 600] ms, dash D in
 // [2.2 d, 4.5 d], jitter up to 15 percent) and any starting unit in range such
@@ -469,7 +469,7 @@ describe("Property 11: Adaptation end to end", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 12: Bounce immunity (Requirement 5.15)
+// Property 12: Bounce immunity
 //
 // Inserting any number of sub-minimum presses into the gaps of a valid keying
 // stream does not change the outputs. Checked with adaptation off and on.
@@ -567,7 +567,7 @@ describe("Property 12: Bounce immunity", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 13: Space follows character (Requirement 5.12)
+// Property 13: Space follows character
 //
 // In any output stream, every space output is immediately preceded by a
 // character output. Streams mix characters, command codes, unknown sequences,

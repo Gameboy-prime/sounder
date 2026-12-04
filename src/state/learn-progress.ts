@@ -1,6 +1,5 @@
 /**
- * Learn_Progress: the finished Lessons and the position in the Lesson in progress
- * (settings-and-learn Requirement 28).
+ * Learn progress: the finished Lessons and the position in the Lesson in progress.
  *
  * The lesson lengths are passed in by the caller, so this module knows nothing about lesson
  * content. Reading sanitises: unknown lessons and positions outside their lesson are dropped and
@@ -26,7 +25,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Valid progress from any value: unknown lessons and out-of-range positions are dropped. */
-export function sanitiseProgress(value: unknown, lengths: LessonLengths): LearnProgress {
+function sanitiseProgress(value: unknown, lengths: LessonLengths): LearnProgress {
   if (!isRecord(value)) return EMPTY_PROGRESS;
   const finishedRaw = Array.isArray(value["finished"]) ? value["finished"] : [];
   const finished = [...lengths.keys()]

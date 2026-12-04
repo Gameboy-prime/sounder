@@ -1,12 +1,12 @@
 /**
  * The six lessons: letters introduced by how often they are used in English, each followed by two
- * practice words that use only letters taught so far (settings-and-learn Requirement 26).
+ * practice words that use only letters taught so far.
  *
  * Every practice word is in the bundled word list, except Lesson 1's "et": E and T make only one
  * real word ("tee"), so the second practice item is a drilling pair, marked as such.
  */
 
-export interface PracticeItem {
+interface PracticeItem {
   readonly text: string;
   /** "word" is in the bundled word list; "pair" is a drill of two letters. */
   readonly kind: "word" | "pair";

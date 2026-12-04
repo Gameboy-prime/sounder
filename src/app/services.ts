@@ -1,17 +1,17 @@
 /**
  * Builds the browser services once: the switch hub, speaker, sound service, haptics, the stores
  * (settings, phrases, vocabulary, welcome choice, lesson progress), the session and the
- * Alarm_Controller. The App shell owns them; screens receive them as dependencies. The stored
+ * alarm controller. The App shell owns them; screens receive them as dependencies. The stored
  * settings are applied to the hub, session, speaker, sound and haptics here, before any screen
  * can take a press, and again on every change.
  *
- * The Alarm_Controller is built with the real hub and is its only subscriber. Every screen
+ * The alarm controller is built with the real hub and is its only subscriber. Every screen
  * subscribes to `alarm.screenHub`, which forwards switch events only while the Alarm is idle.
  */
 
 import { createBrowserEnvironment, createHaptics, createSwitchHub } from "../input";
 import type { BrowserEnvironment, Clock, Haptics, Scheduler, SwitchHub } from "../input";
-import type { WallClock } from "../ui/compose/compose-controller";
+import type { WallClock } from "../ui/shared/wall-clock";
 import { createSuggestionService } from "../ui/compose/suggestion-service";
 import type { SuggestionService } from "../ui/compose/suggestion-service";
 import { createAlarmController } from "../ui/alarm";
@@ -27,7 +27,6 @@ import {
   createOfflineNoteStore,
   createPhrasesStore,
   createSettingsStore,
-  createVocabularyStore,
   createWelcomeChoiceStore,
 } from "../state";
 import type {
@@ -42,9 +41,10 @@ import { createSettingsApplier } from "./apply-settings";
 import { safeSessionStorage, saveCarryOver, takeCarryOver } from "./carry-over";
 import { createPwaStatus } from "./pwa-status";
 import type { PwaAdapter, PwaStatus } from "./pwa-status";
+import { createVocabulary } from "./vocabulary";
 
 export interface AppServices {
-  /** The real Switch_Hub. Only the Alarm_Controller subscribes to it. */
+  /** The real switch hub. Only the alarm controller subscribes to it. */
   readonly hub: SwitchHub;
   readonly clock: Clock;
   readonly wallClock: WallClock;
@@ -62,9 +62,9 @@ export interface AppServices {
   readonly alarm: AlarmController;
   /** The browser environment, for the window and document targets. */
   readonly env: BrowserEnvironment;
-  /** The Ready_Note, the Update_Item and the service worker behind a PwaAdapter. */
+  /** The ready note, the Update item and the service worker behind a PwaAdapter. */
   readonly pwa: PwaStatus;
-  /** Vibration pulses, behind the Pulse_Limiter. */
+  /** Vibration pulses, behind the pulse limiter. */
   readonly haptics: Haptics;
   /** True where the device can vibrate; the Sound group shows Vibration only then. */
   readonly vibrationSupported: boolean;
@@ -94,11 +94,11 @@ export function createServices(options?: ServicesOptions): AppServices {
   const synth: SpeechSynthesisLike | null =
     typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
   // Learned words stay on this device. The store falls back to memory if storage is unavailable.
-  const vocabulary = createVocabularyStore();
+  const vocabulary = createVocabulary();
   const hub = createSwitchHub(env);
   const speaker = createSpeaker(synth);
   const sound = createSoundService(createBrowserAudioContext);
-  // The Message and log carried over from the reload that applied an update, if any (D6).
+  // The message and log carried over from the reload that applied an update, if any.
   const session = createSession(takeCarryOver(safeSessionStorage()));
   const alarm = createAlarmController({
     hub,
@@ -119,12 +119,12 @@ export function createServices(options?: ServicesOptions): AppServices {
   });
   const settings = createSettingsStore();
   const haptics = createHaptics(env.vibration);
-  // Stored settings reach every service now, before any screen can take a press (Requirement 10.10).
+  // Stored settings reach every service now, before any screen can take a press.
   const applySettings = createSettingsApplier({ hub, session, speaker, sound, haptics });
   applySettings(settings.getSettings());
   settings.subscribe(applySettings);
   // The screen hub forwards a press only while the Alarm is idle, so no press pulse can reach
-  // the Alarm_Overlay; the flag also silences letter pulses (Requirement 18.7).
+  // the alarm overlay; the flag also silences letter pulses, so the alarm is the only signal.
   alarm.screenHub.subscribe((event) => {
     if (event.type === "down") haptics.pressPulse(event.timestamp);
   });

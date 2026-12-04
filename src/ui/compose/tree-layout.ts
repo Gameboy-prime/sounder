@@ -19,16 +19,16 @@
  */
 
 import type { Element } from "../../engine";
-import { MAX_BASE_DEPTH, isPrefixOfAnyCode, pathKey, visibleNodes } from "./tree-paths";
+import { MAX_BASE_DEPTH, pathKey, visibleNodes } from "./tree-paths";
 import type { TreePath } from "./tree-paths";
 
-export const MIN_TREE_WIDTH = 320;
-export const MAX_TREE_WIDTH = 1440;
+const MIN_TREE_WIDTH = 320;
+const MAX_TREE_WIDTH = 1440;
 /** Reference width and radii for levels 1 to 4 (design pass: 17, 15, 13, 11 px at 390 px). */
-export const REFERENCE_WIDTH = 390;
-export const REFERENCE_RADII = [17, 15, 13, 11] as const;
+const REFERENCE_WIDTH = 390;
+const REFERENCE_RADII = [17, 15, 13, 11] as const;
 /** Empty space kept between two circles. */
-export const NODE_GAP = 2;
+const NODE_GAP = 2;
 /** Allowance for the stroke drawn outside a circle's radius. */
 export const STROKE_ALLOWANCE = 2;
 export const MIN_FONT_SIZE = 10;
@@ -232,9 +232,4 @@ export function layoutTree(availableWidth: number, sequence: readonly Element[])
     nodes,
     legend: { x: g.width / 2, y: legendY, fontSize: 10.5 },
   };
-}
-
-/** True when the sequence is not the start of any code. Re-exported for the renderer. */
-export function isUnmatched(sequence: readonly Element[]): boolean {
-  return !isPrefixOfAnyCode(sequence);
 }

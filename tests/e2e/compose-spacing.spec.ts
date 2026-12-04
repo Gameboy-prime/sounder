@@ -3,7 +3,7 @@ import { installFakeSpeech } from "./helpers/fake-speech";
 import { keyLetters, openApp, wake } from "./helpers/switch";
 
 /**
- * Farnsworth spacing (Requirement 4.14), with Space keydown and keyup only, on the fake clock.
+ * Farnsworth spacing, with Space keydown and keyup only, on the fake clock.
  *
  * The quick test presses calibrate adaptive timing during the first O, so the old scaling
  * (word pause 9 × the learned unit) would add a space after every later letter. With the

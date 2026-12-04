@@ -64,6 +64,8 @@ export function createGamepadSource(
     try {
       return gamepadProvider();
     } catch {
+      // Some browsers throw outside a secure context; no pads read this frame, keyboard and
+      // pointer still work.
       return [];
     }
   }

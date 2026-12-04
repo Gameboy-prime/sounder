@@ -7,8 +7,8 @@ import {
   parseWelcomeChoice,
 } from "./welcome-choice-store";
 
-describe("Welcome_Choice", () => {
-  // Feature: settings-and-learn, Property 14: Welcome_Choice reads total
+describe("welcome choice", () => {
+  // Feature: settings-and-learn, Property 14: welcome choice reads total
   it("Property 14: any stored value reads as a valid choice or no choice, and never throws", () => {
     const stored = fc.oneof(
       fc.string(),

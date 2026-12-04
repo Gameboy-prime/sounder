@@ -55,15 +55,15 @@ describe("classify", () => {
   });
 
   it("respects minimumPressMs of 0 (all presses count)", () => {
-    const cfg: TimingConfig = { ...BASE_CONFIG, minimumPressMs: 0 };
-    expect(classify(0, cfg)).toBe("dot");
-    expect(classify(1, cfg)).toBe("dot");
+    const config: TimingConfig = { ...BASE_CONFIG, minimumPressMs: 0 };
+    expect(classify(0, config)).toBe("dot");
+    expect(classify(1, config)).toBe("dot");
   });
 
   it("scales with unitMs", () => {
     // unitMs = 200 → dotDash threshold = 400 ms
-    const cfg: TimingConfig = { ...BASE_CONFIG, unitMs: 200 };
-    expect(classify(300, cfg)).toBe("dot");
-    expect(classify(400, cfg)).toBe("dash");
+    const config: TimingConfig = { ...BASE_CONFIG, unitMs: 200 };
+    expect(classify(300, config)).toBe("dot");
+    expect(classify(400, config)).toBe("dash");
   });
 });

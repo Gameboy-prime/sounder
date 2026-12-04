@@ -7,7 +7,7 @@ function count(calls: readonly string[], name: string): number {
   return calls.filter((c) => c === name).length;
 }
 
-describe("Alarm_Controller routing", () => {
+describe("alarm controller routing", () => {
   it("forwards switch events to the screens while idle", () => {
     const rig = createAlarmRig();
     rig.down();
@@ -51,7 +51,7 @@ describe("Alarm_Controller routing", () => {
   });
 });
 
-describe("Alarm_Controller raise", () => {
+describe("alarm controller raise", () => {
   it("starts the alarm sound once and speaks once, after the overlay is shown", () => {
     const rig = createAlarmRig();
     rig.controller.raise();
@@ -138,7 +138,7 @@ describe("Alarm_Controller raise", () => {
   });
 });
 
-describe("Alarm_Controller stop", () => {
+describe("alarm controller stop", () => {
   it("a long hold begun during the Alarm stops it while the switch is still down", () => {
     const rig = createAlarmRig();
     rig.controller.raise();
@@ -190,7 +190,7 @@ describe("Alarm_Controller stop", () => {
     expect(count(rig.sound.calls, "stopAlarm")).toBe(1);
   });
 
-  it("the Stop_Button stops it, and the release of a press in progress is swallowed", () => {
+  it("the stop button stops it, and the release of a press in progress is swallowed", () => {
     const rig = createAlarmRig();
     rig.controller.raise();
     rig.down();
@@ -238,7 +238,7 @@ describe("Alarm_Controller stop", () => {
     }
   });
 
-  it("uses the Effective_Long_Hold of the press's own source", () => {
+  it("uses the effective long hold of the press's own source", () => {
     const rig = createAlarmRig();
     const pointerHold = rig.session.effective("pointer").longHoldThresholdMs;
     rig.controller.raise();
@@ -249,7 +249,7 @@ describe("Alarm_Controller stop", () => {
   });
 });
 
-describe("Alarm_Controller frames", () => {
+describe("alarm controller frames", () => {
   it("requests frames one at a time only while a live press is down", () => {
     const rig = createAlarmRig();
     expect(rig.scheduler.requested).toBe(0);
@@ -284,7 +284,7 @@ describe("Alarm_Controller frames", () => {
   });
 });
 
-describe("Alarm_Controller forced release", () => {
+describe("alarm controller forced release", () => {
   it("listens for blur and visibilitychange in the capture phase", () => {
     const rig = createAlarmRig();
     expect(rig.windowTarget.registered).toEqual([
@@ -340,7 +340,7 @@ describe("Alarm_Controller forced release", () => {
   });
 });
 
-describe("Alarm_Controller timing state", () => {
+describe("alarm controller timing state", () => {
   it("never writes adaptive state", () => {
     const rig = createAlarmRig();
     const before = rig.session.timing("keyboard");

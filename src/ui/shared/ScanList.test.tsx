@@ -78,7 +78,7 @@ describe("ScanList", () => {
     }
   });
 
-  it("shows an Unavailable_Item's reason as visible text and keeps it in the scan order", () => {
+  it("shows an unavailable item's reason as visible text and keeps it in the scan order", () => {
     renderList(2);
     const reason = screen.getByTestId("scan-item-unavailable");
     expect(reason.textContent).toBe(
@@ -151,7 +151,7 @@ describe("ScanList styles", () => {
     new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[1] ??
     "";
 
-  it("draws the Scan_Highlight as a 4 px brass border and a 1.02 scale", () => {
+  it("draws the scan highlight as a 4 px brass border and a 1.02 scale", () => {
     expect(rule(".scan-item")).toContain("border: 4px solid transparent");
     expect(rule(".scan-item.is-highlighted")).toContain("border-color: var(--color-brass)");
     expect(rule(".scan-item.is-highlighted")).toContain("transform: scale(1.02)");

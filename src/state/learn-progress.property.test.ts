@@ -26,8 +26,8 @@ function expectValid(progress: LearnProgress): void {
   }
 }
 
-describe("Learn_Progress", () => {
-  // Feature: settings-and-learn, Property 12: Learn_Progress is always valid
+describe("learn progress", () => {
+  // Feature: settings-and-learn, Property 12: learn progress is always valid
   it("Property 12: any stored value reads as valid progress and never throws", () => {
     const stored = fc.oneof(
       fc.anything(),
@@ -63,7 +63,7 @@ describe("Learn_Progress", () => {
     );
   });
 
-  // Feature: settings-and-learn, Property 13: Learn_Progress round trip
+  // Feature: settings-and-learn, Property 13: learn progress round trip
   it("Property 13: valid progress survives storing and reading back unchanged", () => {
     const valid: fc.Arbitrary<LearnProgress> = fc.record({
       finished: fc.subarray([1, 2, 3, 4, 5, 6]),

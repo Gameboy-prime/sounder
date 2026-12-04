@@ -1,9 +1,9 @@
 /**
- * Node performance check for the Suggest_Engine (Requirement 11.3): a full-size vocabulary,
+ * Node performance check for the suggestion engine: a full-size vocabulary,
  * the real word list and built-in shorthand, timed over thousands of messages.
  * Tests may read performance.now(); production code may not.
  *
- * Why this is stable on a shared two-core CI runner (offline-and-deploy Requirement 9):
+ * Why this is stable on a shared two-core CI runner:
  * - It asserts on the median and the 99th percentile of about 3,000 calls, never on one call.
  *   The 99th percentile ignores the 30 slowest calls, so a few garbage-collection pauses or a
  *   moment of CPU steal from a neighbour on the runner cannot fail it.
@@ -13,8 +13,8 @@
  *   the two cores while it measures.
  *
  * Why the budget still means something on a fast machine:
- * - The budget (median under 2 ms, 99th percentile under 8 ms) is the phone budget from
- *   suggestions-and-shorthand Requirement 11.3, not a number tuned to this runner.
+ * - The budget (median under 2 ms, 99th percentile under 8 ms) is the phone budget for the
+ *   suggestion engine, not a number tuned to this runner.
  * - The regressions that matter on a phone, such as scanning every learned word on each
  *   letter again, multiply the per-call cost. They show first in the 99th percentile, which
  *   on a laptop has about 30 times headroom and on the runner less, so they still fail here.

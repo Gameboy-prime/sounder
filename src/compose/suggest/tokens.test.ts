@@ -28,7 +28,7 @@ describe("tokens", () => {
     expect(suggestMode("I need u")).toBe("completion");
   });
 
-  it("finds the Finished_Word only after a space and only for Word_Characters", () => {
+  it("finds the finished word only after a space and only for word characters", () => {
     expect(finishedWord("Wtr ")).toBe("Wtr");
     expect(finishedWord("I need wtr ")).toBe("wtr");
     expect(finishedWord("wtr, ")).toBeNull();

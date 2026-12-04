@@ -1,5 +1,5 @@
 /**
- * Ready_Note end-to-end (offline-and-deploy Requirements 5.1, 5.2, 5.5, 5.7, 5.8), on the
+ * The ready note end to end, on the
  * production preview at 360 × 640. The operator acts with Space keydown and keyup only.
  */
 import { expect, test } from "@playwright/test";
@@ -36,8 +36,8 @@ test.describe("Ready offline note", () => {
     page,
   }) => {
     await installFakeSpeech(page);
-    // A returning operator, so the first press opens Compose at once (settings-and-learn
-    // Requirement 23.4): the note must appear after that press, not during Welcome_Choices.
+    // A returning operator, so the first press opens Compose at once: the note must appear
+    // after that press, not during welcome choices.
     await page.addInitScript(() =>
       localStorage.setItem("sounder:v1:welcome", JSON.stringify({ version: 1, chosen: "start" })),
     );

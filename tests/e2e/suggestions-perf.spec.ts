@@ -3,7 +3,7 @@ import { installFakeSpeech } from "./helpers/fake-speech";
 
 /**
  * The word-list index is built in steps, one per animation frame, so no main-thread task runs
- * longer than 50 ms (suggestions-and-shorthand Requirement 11.2). Chromium only: CPU
+ * longer than 50 ms. Chromium only: CPU
  * throttling and long-task timing come from the DevTools protocol. Real clock, so frames run.
  * The only input is the Space key.
  *
@@ -25,7 +25,7 @@ test.describe("Suggestions: building the word index", () => {
       await route.continue();
     });
     await installFakeSpeech(page);
-    // A returning operator, so the waking press opens Compose (settings-and-learn Requirement 23.4).
+    // A returning operator, so the waking press opens Compose.
     await page.addInitScript(() =>
       localStorage.setItem("sounder:v1:welcome", JSON.stringify({ version: 1, chosen: "start" })),
     );

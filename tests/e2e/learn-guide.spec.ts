@@ -12,8 +12,8 @@ import {
 } from "./helpers/switch";
 
 /**
- * The guided first minute with the switch alone (settings-and-learn Requirement 32.3): from
- * Welcome_Choices to "You said Hi.", with Space down and up only, on the fake clock.
+ * The guided first minute with the switch alone: from
+ * welcome choices to "You said Hi.", with Space down and up only, on the fake clock.
  */
 test.describe("Learn: the guided first minute", () => {
   test("a dot, a dash, E, T and HI, and Sounder says Hi", async ({ page }) => {

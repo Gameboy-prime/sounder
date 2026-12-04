@@ -16,8 +16,8 @@ import {
 } from "./helpers/switch";
 
 /**
- * The Phrases_Screen, driven with the switch key only (Space down and up), the fake clock and
- * the fake speech. Requirements 1, 4 to 10 and 24.7, 24.8.
+ * The Phrases screen, driven with the switch key only (Space down and up), the fake clock and
+ * the fake speech.
  */
 
 const DEFAULT_PHRASES = [
@@ -105,14 +105,14 @@ test.describe("Phrases with the switch alone", () => {
     await expect(page.getByTestId("phrases-status")).toHaveText("Moved up. 9 of 10");
     await expect(view(page).getByTestId("live-region")).toHaveText("Moved up. 9 of 10");
 
-    // Back to the Edit_List to see the moved list: "Hi" is ninth and still highlighted.
+    // Back to the edit list to see the moved list: "Hi" is ninth and still highlighted.
     await longHold(page);
     await expect(view(page)).toHaveAttribute("data-view", "edit");
     const moved = [...DEFAULT_PHRASES.slice(0, 8), "Hi", "I love you"];
     await expect(phraseLabels(page)).toHaveText(moved);
     await expect(highlightedScanLabel(page)).toHaveText("Hi");
 
-    // Delete with its Confirmation_Step: Cancel first, then Delete.
+    // Delete with its confirmation: Cancel first, then Delete.
     await hold(page);
     await scanListTo(page, "Delete");
     await hold(page);
@@ -125,7 +125,7 @@ test.describe("Phrases with the switch alone", () => {
     await expect(phraseLabels(page)).toHaveText([...DEFAULT_PHRASES.slice(0, 8), "I love you"]);
     await expect(page.getByTestId("phrases-status")).toHaveText("Deleted. Hi");
 
-    // Restore defaults with its Confirmation_Step.
+    // Restore defaults with its confirmation.
     await scanListTo(page, "Restore defaults");
     await hold(page);
     await expect(view(page)).toHaveAttribute("data-view", "confirm-restore");
@@ -152,7 +152,7 @@ test.describe("Phrases with the switch alone", () => {
     await scanListTo(page, "Delete");
     await hold(page);
 
-    // A Confirmation_Step: nothing moves while 60 s pass, then a long hold goes back to the actions.
+    // A confirmation: nothing moves while 60 s pass, then a long hold goes back to the actions.
     await expect(view(page)).toHaveAttribute("data-view", "confirm-delete");
     await expect(highlightedScanLabel(page)).toHaveText("Cancel");
     await wait(page, 60_000);
@@ -165,7 +165,7 @@ test.describe("Phrases with the switch alone", () => {
     // Nothing was deleted.
     await expect(itemLabels(page)).toHaveText(["Move up", "Delete", "Back"]);
 
-    // The Phrase_Actions: still after 60 s, then a long hold goes back to the Edit_List.
+    // The phrase actions: still after 60 s, then a long hold goes back to the edit list.
     await wait(page, 60_000);
     await expect(view(page)).toHaveAttribute("data-view", "actions");
     await expect(highlightedScanLabel(page)).toHaveText("Delete");
@@ -174,7 +174,7 @@ test.describe("Phrases with the switch alone", () => {
     await expect(highlightedScanLabel(page)).toHaveText("No");
     await expect(phraseLabels(page)).toHaveText([...DEFAULT_PHRASES]);
 
-    // The Edit_List: still after 60 s, then a long hold goes back to the top list.
+    // The edit list: still after 60 s, then a long hold goes back to the top list.
     await wait(page, 60_000);
     await expect(view(page)).toHaveAttribute("data-view", "edit");
     await expect(highlightedScanLabel(page)).toHaveText("No");

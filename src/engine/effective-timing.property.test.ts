@@ -7,8 +7,6 @@
  * configured units × the configured unit. When calibrated the effective unit
  * is the estimate (so it may be shorter than the configured unit), and the
  * dot/dash threshold stays below the long hold.
- *
- * Validates: Requirements 4.14, 10.18 (and 11.3)
  */
 
 import { describe, it, expect } from "vitest";

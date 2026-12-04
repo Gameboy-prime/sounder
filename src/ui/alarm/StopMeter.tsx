@@ -4,14 +4,14 @@ import { stopMeterReading } from "./stop-meter";
 interface StopMeterProps {
   /** How long the press begun during the Alarm has been held, or null while no such press is down. */
   readonly elapsedMs: number | null;
-  /** The Effective_Long_Hold of that press, or null. */
+  /** The effective long hold of that press, or null. */
   readonly longHoldMs: number | null;
   readonly reducedMotion: boolean;
 }
 
 /**
- * The Stop_Meter: while a press begun during the Alarm is down, a bar fills toward the
- * operator's Effective_Long_Hold with the text "Keep holding to stop". When it is full the
+ * The stop meter: while a press begun during the Alarm is down, a bar fills toward the
+ * operator's effective long hold with the text "Keep holding to stop". When it is full the
  * Alarm stops, while the switch is still down.
  *
  * Switch path: none. It is information only and has no scan position; the press it shows is the

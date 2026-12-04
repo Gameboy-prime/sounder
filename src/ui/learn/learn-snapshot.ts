@@ -6,16 +6,16 @@ import type { EffectiveTiming, Element } from "../../engine";
 import type { LessonDefinition } from "../../data";
 import type { SwitchSource } from "../../input";
 import type { LearnProgress, LessonLengths, Persistence } from "../../state";
-import type { LiveAnnouncement } from "../shared/LiveRegion";
+import type { LiveAnnouncement } from "../shared/announce";
 import type { ScanItemView } from "../shared/ScanList";
 import { GUIDE_DONE } from "./guide-steps";
-import { keyingScreen, lessonCards } from "./learn-views";
+import { GUIDE_END_ITEMS, keyingScreen, lessonCards } from "./learn-views";
 import type { KeyingScreen, LearnView, LessonCard } from "./learn-views";
 
 export interface LearnSnapshot {
   readonly kind: LearnView["kind"];
   readonly title: string;
-  /** The Lesson_List cards, or the end-of-Guide list. Empty while keying. */
+  /** The lesson list cards, or the end-of-Guide list. Empty while keying. */
   readonly items: readonly (LessonCard | ScanItemView)[];
   readonly index: number;
   /** The Guide or Lesson in progress, or null on a list. */
@@ -43,12 +43,6 @@ export interface LearnSnapshotInput {
   readonly now: number;
   readonly pressStartedAt: number | null;
 }
-
-const GUIDE_END_ITEMS: readonly ScanItemView[] = [
-  { id: "start", label: "Start talking", kind: "card", description: "Go to Compose." },
-  { id: "lessons", label: "Lessons", kind: "card", description: "Learn the next letters." },
-  { id: "close", label: "Close", kind: "back" },
-];
 
 function content(
   input: LearnSnapshotInput,

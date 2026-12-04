@@ -94,7 +94,7 @@ const renderBody = (item: ScanItemView) =>
  *   - Leave: a hold on any section, a hold on Back, or a long hold returns to Compose.
  *
  * Scan order: Story, Timeline, Not a medical device, Privacy, Licence and credits, Version, Back,
- * one highlighted at a time. It is the only focus order; the Brass_Key has no scan position.
+ * one highlighted at a time. It is the only focus order; the brass key has no scan position.
  * Nothing here moves on a timer.
  */
 export function AboutScreen({ deps, onLeave }: AboutScreenProps) {

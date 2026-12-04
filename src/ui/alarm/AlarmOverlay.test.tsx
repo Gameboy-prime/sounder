@@ -128,7 +128,7 @@ describe("AlarmOverlay", () => {
     expect(rig.controller.getSnapshot().active).toBe(false);
   });
 
-  it("the body is the switch target and the Stop_Button is outside it", () => {
+  it("the body is the switch target and the stop button is outside it", () => {
     raised();
     const body = screen.getByTestId("alarm-body");
     expect(body.getAttribute("data-switch-target")).toBe("true");
@@ -174,7 +174,7 @@ describe("AlarmOverlay", () => {
     expect(screen.getByRole("alertdialog").className).toContain("alarm-overlay--reduced-motion");
   });
 
-  it("shows the Stop_Meter with its text only while a press begun during the Alarm is down", () => {
+  it("shows the stop meter with its text only while a press begun during the Alarm is down", () => {
     const rig = raised();
     expect(screen.queryByText(STOP_METER_TEXT)).toBeNull();
     act(() => rig.down());
@@ -188,7 +188,7 @@ describe("AlarmOverlay", () => {
     expect(screen.getByRole("alertdialog")).toBeTruthy();
   });
 
-  it("fills the Stop_Meter in steps with reduced motion", () => {
+  it("fills the stop meter in steps with reduced motion", () => {
     const rig = raised({ reducedMotion: true });
     act(() => rig.down());
     act(() => rig.advance(Math.round(rig.longHoldMs * 0.4)));

@@ -1,5 +1,5 @@
 /**
- * Settings_Store: Zustand with the persist middleware (settings-and-learn Requirements 9 and 10).
+ * Settings store: Zustand with the persist middleware.
  *
  * Stored in localStorage under `sounder:v1:compose-settings`, version 2, through `guardedStorage`:
  * a newer stored version is left untouched and the defaults are used in memory; a read or write

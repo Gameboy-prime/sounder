@@ -1,11 +1,11 @@
 /**
- * Stop_Meter geometry: how far a press during the Alarm has filled toward the operator's
- * Effective_Long_Hold.
+ * Stop meter geometry: how far a press during the Alarm has filled toward the operator's
+ * effective long hold.
  *
  * Continuous: `fraction = clamp(elapsed / longHold, 0, 1)`, and `step` is null.
- * Stepped (Reduced_Motion, Requirement 21.3): the fill moves in `stopMeterSteps(longHold)` equal
+ * Stepped (reduced motion): the fill moves in `stopMeterSteps(longHold)` equal
  * steps. Step boundaries are at least 340 ms apart, so the stepped meter changes at most three
- * times in any second (Requirement 21.1). At the default long hold of 1,680 ms it shows quarters.
+ * times in any second and never flashes. At the default long hold of 1,680 ms it shows quarters.
  *
  * Pure and total: non-finite or non-positive inputs give an empty meter, never NaN.
  */
@@ -18,9 +18,9 @@ export interface StopMeterReading {
 }
 
 /** The shortest time between two changes of the stepped meter. */
-export const STOP_METER_MIN_STEP_MS = 340;
+const STOP_METER_MIN_STEP_MS = 340;
 /** The most steps the stepped meter shows. */
-export const STOP_METER_MAX_STEPS = 4;
+const STOP_METER_MAX_STEPS = 4;
 
 /** Number of steps of the stepped meter: `clamp(floor(longHoldMs / 340), 1, 4)`. */
 export function stopMeterSteps(longHoldMs: number): number {

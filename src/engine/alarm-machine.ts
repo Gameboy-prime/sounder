@@ -1,10 +1,10 @@
 /**
- * Alarm_Machine: a total reducer that decides what the switch does while the Alarm is raised.
+ * Alarm machine: a total reducer that decides what the switch does while the Alarm is raised.
  *
  * Events are raise, down, up, tick, cancel-press and stop-button, each with a timestamp. While the
  * Alarm is active, every switch event is consumed, and only a press that went down during the
- * Alarm and is held for its Effective_Long_Hold stops it. The Effective_Long_Hold arrives with each
- * down event; the machine holds no timing value of its own (Requirement 22.5).
+ * Alarm and is held for its effective long hold stops it. The effective long hold arrives with each
+ * down event; the machine holds no timing value of its own, so it stays pure.
  *
  * States:
  *   idle      no Alarm; switch events pass through to the screen (consumed = false)

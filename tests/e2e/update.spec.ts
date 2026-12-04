@@ -1,5 +1,5 @@
 /**
- * Update_Item end-to-end (offline-and-deploy Requirements 6.2, 6.4, 6.6 to 6.8), on the
+ * Update item end-to-end, on the
  * production build.
  *
  * A real update needs a second build from the same origin. `context.route` does not see the
@@ -60,7 +60,7 @@ test.describe("Update ready", () => {
       timeout: 30_000,
     });
     expect(server.nextWorkerServed).toBeGreaterThan(0);
-    // Nothing reloads on its own, and an update does not show the Ready_Note again.
+    // Nothing reloads on its own, and an update does not show the ready note again.
     await expect(page.getByTestId("ready-note")).toHaveCount(0);
 
     await page.clock.install();

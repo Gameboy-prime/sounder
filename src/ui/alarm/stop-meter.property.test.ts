@@ -9,8 +9,8 @@ const samplesArb = fc.array(fc.double({ min: -1_000, max: 60_000, noNaN: true })
   maxLength: 200,
 });
 
-describe("Stop_Meter", () => {
-  // Feature: phrases-and-alarm, Property 22: The stepped Stop_Meter changes at most three times a second
+describe("stop meter", () => {
+  // Feature: phrases-and-alarm, Property 22: The stepped stop meter changes at most three times a second
   it("the stepped meter is non-decreasing, stepped and changes at most three times a second", () => {
     fc.assert(
       fc.property(longHoldArb, samplesArb, (longHoldMs, samples) => {
@@ -27,7 +27,7 @@ describe("Stop_Meter", () => {
         const allowed = Array.from({ length: steps + 1 }, (_, k) => k / steps);
         // Plain checks first, then one expect on the first failing reading, so the property is
         // the same but costs a few hundred expect calls per run instead of tens of thousands
-        // (it ran close to Vitest's 5 s timeout on a busy machine; offline-and-deploy task 14).
+        // (it ran close to Vitest's 5 s timeout on a busy machine).
         const bad = readings.findIndex(
           (r, i) =>
             !allowed.includes(r.fraction) ||
@@ -80,7 +80,7 @@ describe("Stop_Meter", () => {
     );
   });
 
-  // Feature: phrases-and-alarm, Property 22: The stepped Stop_Meter changes at most three times a second
+  // Feature: phrases-and-alarm, Property 22: The stepped stop meter changes at most three times a second
   it("with reduced motion off, the fill is clamp(elapsed / longHold, 0, 1)", () => {
     fc.assert(
       fc.property(

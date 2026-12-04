@@ -16,7 +16,7 @@ const BASE = "/sounder/";
 const ICONS_DIR = join(process.cwd(), "public", "icons");
 const spec = (file: string) => {
   const found = ICON_SET.find((icon) => icon.file === file);
-  if (!found) throw new Error(`no Icon_Set entry ${file}`);
+  if (!found) throw new Error(`no icon set entry ${file}`);
   return found;
 };
 

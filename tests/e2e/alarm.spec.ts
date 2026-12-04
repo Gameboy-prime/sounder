@@ -15,7 +15,7 @@ import {
 
 /**
  * The Alarm, driven with the switch key only (Space down and up), the fake clock and the fake
- * speech. Requirements 13, 16, 17, 19 and 24.9 to 24.11.
+ * speech.
  */
 
 const SOS = "...---...";

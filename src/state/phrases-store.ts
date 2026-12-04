@@ -1,13 +1,13 @@
 /**
- * Phrases_Store: the operator's Phrase_List, persisted with Zustand's `persist` middleware,
+ * Phrases store: the operator's phrase list, persisted with Zustand's `persist` middleware,
  * following vocabulary-store.ts.
  *
  * Stored in localStorage under `sounder:v1:phrases` as `{ state: { phrases }, version: 1 }`.
  * Anything read back passes through `parsePhrases`, so a damaged value is repaired, never trusted.
  *
  * The storage is wrapped by `guardedStorage` (guarded-storage.ts): a newer stored version freezes
- * the store for the session (design D4, Requirement 12.7), and a read or write that throws keeps
- * the list in memory with `persistence()` reporting "memory-only" (Requirement 12.8).
+ * the store for the session, and a read or write that throws keeps
+ * the list in memory with `persistence()` reporting "memory-only".
  *
  * No React, no import from src/ui, no network, no clock.
  */

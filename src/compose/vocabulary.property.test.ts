@@ -1,42 +1,18 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { createShorthandExpander, mergeShorthand } from "../compose/suggest/expander";
-import { computeSuggestions } from "../compose/suggest/suggest";
-import {
-  TEST_BLOCKLIST_SET,
-  messageArb,
-  phraseArb,
-  spokenTextArb,
-  tokenArb,
-  wordArb,
-  wordListArb,
-} from "../compose/suggest/test-helpers";
-import {
-  checkShorthandEntry,
-  endsSentence,
-  hasLetter,
-  normaliseWord,
-} from "../compose/suggest/tokens";
-import { buildWordIndex } from "../compose/suggest/word-index";
-import { memoryStorage } from "./test-helpers";
+import { phraseArb, spokenTextArb, tokenArb, wordArb } from "./suggest/test-helpers";
+import { checkShorthandEntry, endsSentence, hasLetter, normaliseWord } from "./suggest/tokens";
 import {
   EMPTY_VOCABULARY,
   addShorthandEntry,
-  clearLearned,
   learnFromText,
   sanitiseVocabulary,
   serialiseVocabulary,
 } from "./vocabulary";
 import type { VocabularyLimits, VocabularyState } from "./vocabulary";
-import { createVocabularyStore } from "./vocabulary-store";
-import type { VocabularyStore } from "./vocabulary-store";
 
 const RUNS = { numRuns: 300 };
 const HUGE: VocabularyLimits = { maxWords: 1_000_000, maxPairs: 1_000_000 };
-const BUILT_IN: readonly (readonly [string, string])[] = [
-  ["ty", "thank you"],
-  ["wtr", "water"],
-];
 
 const shorthandEntriesArb = fc.array(fc.tuple(wordArb, phraseArb), { maxLength: 6 });
 
@@ -47,8 +23,8 @@ function stateFrom(
 ): VocabularyState {
   let state = EMPTY_VOCABULARY;
   for (const text of texts) state = learnFromText(state, text, limits);
-  for (const [k, v] of shorthand) {
-    const result = addShorthandEntry(state, k, v);
+  for (const [key, expansion] of shorthand) {
+    const result = addShorthandEntry(state, key, expansion);
     if (result.ok) state = result.state;
   }
   return state;
@@ -66,22 +42,27 @@ function expectedLearning(text: string): {
   const words = new Map<string, number>();
   const pairs = new Map<string, number>();
   let previous: string | null = null;
-  for (const raw of text.split(/[ \t\n\r]+/).filter((t) => t !== "")) {
-    const w = normaliseWord(raw);
-    if (!/[a-z]/.test(w)) {
+  for (const raw of text.split(/[ \t\n\r]+/).filter((token) => token !== "")) {
+    const word = normaliseWord(raw);
+    if (!/[a-z]/.test(word)) {
       previous = null;
       continue;
     }
-    words.set(w, (words.get(w) ?? 0) + 1);
-    if (previous !== null) pairs.set(`${previous} ${w}`, (pairs.get(`${previous} ${w}`) ?? 0) + 1);
-    previous = /[.?!]["'\u201D\u2019)\]]*$/.test(raw) ? null : w;
+    words.set(word, (words.get(word) ?? 0) + 1);
+    if (previous !== null) {
+      const pair = `${previous} ${word}`;
+      pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+    }
+    previous = /[.?!]["'\u201D\u2019)\]]*$/.test(raw) ? null : word;
   }
   return { words, pairs };
 }
 
 function flatPairs(state: VocabularyState): Map<string, { count: number; tick: number }> {
   const out = new Map<string, { count: number; tick: number }>();
-  for (const [a, inner] of state.pairs) for (const [b, e] of inner) out.set(`${a} ${b}`, e);
+  for (const [first, inner] of state.pairs) {
+    for (const [second, entry] of inner) out.set(`${first} ${second}`, entry);
+  }
   return out;
 }
 
@@ -89,12 +70,6 @@ const order = (
   a: { count: number; tick: number; key: string },
   b: { count: number; tick: number; key: string },
 ) => a.count - b.count || a.tick - b.tick || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-
-function storeWith(shorthand: readonly (readonly [string, string])[]): VocabularyStore {
-  const store = createVocabularyStore(memoryStorage());
-  for (const [k, v] of shorthand) store.addShorthand(k, v);
-  return store;
-}
 
 describe("vocabulary", () => {
   // Feature: suggestions-and-shorthand, Property 14: Learning counts exactly what was spoken
@@ -112,13 +87,13 @@ describe("vocabulary", () => {
           if (!expected.words.has(word))
             expect(after.words.get(word)).toEqual(before.words.get(word));
         }
-        const b = flatPairs(before);
-        const a = flatPairs(after);
-        for (const key of new Set([...b.keys(), ...a.keys()])) {
-          expect(a.get(key)?.count ?? 0, key).toBe(
-            (b.get(key)?.count ?? 0) + (expected.pairs.get(key) ?? 0),
+        const pairsBefore = flatPairs(before);
+        const pairsAfter = flatPairs(after);
+        for (const key of new Set([...pairsBefore.keys(), ...pairsAfter.keys()])) {
+          expect(pairsAfter.get(key)?.count ?? 0, key).toBe(
+            (pairsBefore.get(key)?.count ?? 0) + (expected.pairs.get(key) ?? 0),
           );
-          if (!expected.pairs.has(key)) expect(a.get(key)).toEqual(b.get(key));
+          if (!expected.pairs.has(key)) expect(pairsAfter.get(key)).toEqual(pairsBefore.get(key));
         }
         for (const word of after.words.keys()) expect(hasLetter(word)).toBe(true);
         expect(after.shorthand).toEqual(before.shorthand);
@@ -144,71 +119,29 @@ describe("vocabulary", () => {
             expect(next.words.size).toBeLessThanOrEqual(maxWords);
             expect(flatPairs(next).size).toBeLessThanOrEqual(maxPairs);
 
-            const kept = [...next.words].map(([key, e]) => ({ key, ...e }));
+            const kept = [...next.words].map(([key, entry]) => ({ key, ...entry }));
             const evicted = [...unlimited.words]
               .filter(([key]) => !next.words.has(key))
-              .map(([key, e]) => ({ key, ...e }));
-            for (const k of kept)
-              expect(unlimited.words.get(k.key)).toEqual({ count: k.count, tick: k.tick });
-            for (const e of evicted) for (const k of kept) expect(order(e, k)).toBeLessThan(0);
+              .map(([key, entry]) => ({ key, ...entry }));
+            for (const keptWord of kept)
+              expect(unlimited.words.get(keptWord.key)).toEqual({
+                count: keptWord.count,
+                tick: keptWord.tick,
+              });
+            for (const gone of evicted)
+              for (const keptWord of kept) expect(order(gone, keptWord)).toBeLessThan(0);
 
             const fullPairs = flatPairs(unlimited);
             const nextPairs = flatPairs(next);
-            const keptPairs = [...nextPairs].map(([key, e]) => ({ key, ...e }));
+            const keptPairs = [...nextPairs].map(([key, entry]) => ({ key, ...entry }));
             const evictedPairs = [...fullPairs]
               .filter(([key]) => !nextPairs.has(key))
-              .map(([key, e]) => ({ key, ...e }));
-            for (const e of evictedPairs)
-              for (const k of keptPairs) expect(order(e, k)).toBeLessThan(0);
+              .map(([key, entry]) => ({ key, ...entry }));
+            for (const gone of evictedPairs)
+              for (const keptPair of keptPairs) expect(order(gone, keptPair)).toBeLessThan(0);
             for (const inner of next.pairs.values()) expect(inner.size).toBeGreaterThan(0);
             state = next;
           }
-        },
-      ),
-      RUNS,
-    );
-  });
-
-  // Feature: suggestions-and-shorthand, Property 17: Clearing forgets everything learned and keeps shorthand
-  it("clearing forgets everything learned and keeps shorthand", () => {
-    fc.assert(
-      fc.property(
-        fc.array(spokenTextArb, { maxLength: 6 }),
-        shorthandEntriesArb,
-        fc.array(messageArb, { minLength: 1, maxLength: 5 }),
-        wordListArb,
-        (texts, shorthand, messages, list) => {
-          // Store half.
-          const state = stateFrom(texts, shorthand);
-          const cleared = clearLearned(state);
-          expect(cleared.words.size).toBe(0);
-          expect(cleared.pairs.size).toBe(0);
-          expect(cleared.shorthand).toEqual(state.shorthand);
-
-          // Engine half, through the store: speak, clear, compare with a store that never learned.
-          const spoken = storeWith(shorthand);
-          for (const text of texts) spoken.learnFromSpoken(text);
-          spoken.clearLearned();
-          const fresh = storeWith(shorthand);
-          const index = buildWordIndex(list.join("\n"), TEST_BLOCKLIST_SET);
-          const suggest = (store: VocabularyStore, message: string) => {
-            const view = store.getView();
-            return computeSuggestions({
-              message,
-              index,
-              learned: view.learned,
-              pairs: view.pairs,
-              expanders: [
-                createShorthandExpander(mergeShorthand(BUILT_IN, view.operatorShorthand)),
-              ],
-              blocklist: TEST_BLOCKLIST_SET,
-            });
-          };
-          expect(spoken.getView().learned.size).toBe(0);
-          expect(spoken.getView().pairs.size).toBe(0);
-          expect(spoken.listShorthand()).toEqual(fresh.listShorthand());
-          for (const message of messages)
-            expect(suggest(spoken, message)).toEqual(suggest(fresh, message));
         },
       ),
       RUNS,
@@ -227,7 +160,7 @@ describe("vocabulary", () => {
         const reversed: VocabularyState = {
           words: new Map([...state.words].reverse()),
           pairs: new Map(
-            [...state.pairs].reverse().map(([k, inner]) => [k, new Map([...inner].reverse())]),
+            [...state.pairs].reverse().map(([key, inner]) => [key, new Map([...inner].reverse())]),
           ),
           shorthand: new Map([...state.shorthand].reverse()),
           tick: state.tick,
@@ -257,23 +190,23 @@ describe("vocabulary", () => {
       fc.tuple(wordArb, wordArb, fc.integer({ min: 1, max: 9 })),
       fc.tuple(tokenArb, fc.string()),
     );
-    const letterWord = wordArb.filter((w) => hasLetter(w));
+    const letterWord = wordArb.filter((word) => hasLetter(word));
     const validWords = fc.uniqueArray(
       fc.tuple(letterWord, fc.integer({ min: 1, max: 50 }), fc.nat({ max: 100 })),
       {
-        selector: ([w]) => w,
+        selector: ([word]) => word,
         maxLength: 8,
       },
     );
     const validPairs = fc.uniqueArray(
       fc.tuple(letterWord, letterWord, fc.integer({ min: 1, max: 50 }), fc.nat({ max: 100 })),
       {
-        selector: ([a, b]) => `${a} ${b}`,
+        selector: ([first, second]) => `${first} ${second}`,
         maxLength: 8,
       },
     );
     const validShorthand = fc.uniqueArray(fc.tuple(wordArb, phraseArb), {
-      selector: ([k]) => k,
+      selector: ([key]) => key,
       maxLength: 5,
     });
     const interleave = <T>(valid: readonly T[], junk: readonly unknown[]) => {
@@ -313,65 +246,34 @@ describe("vocabulary", () => {
         (sample) => {
           const state = sanitiseVocabulary(sample.value);
           expect(state.words.size).toBeLessThanOrEqual(5_000);
-          for (const [w, e] of state.words) {
-            expect(normaliseWord(w)).toBe(w);
-            expect(hasLetter(w)).toBe(true);
-            expect(Number.isSafeInteger(e.count) && e.count > 0).toBe(true);
-            expect(Number.isSafeInteger(e.tick) && e.tick >= 0 && e.tick <= state.tick).toBe(true);
+          for (const [word, entry] of state.words) {
+            expect(normaliseWord(word)).toBe(word);
+            expect(hasLetter(word)).toBe(true);
+            expect(Number.isSafeInteger(entry.count) && entry.count > 0).toBe(true);
+            expect(
+              Number.isSafeInteger(entry.tick) && entry.tick >= 0 && entry.tick <= state.tick,
+            ).toBe(true);
           }
-          for (const [a, inner] of state.pairs) {
-            for (const [b, e] of inner) {
-              expect(normaliseWord(a) === a && normaliseWord(b) === b).toBe(true);
-              expect(Number.isSafeInteger(e.count) && e.count > 0).toBe(true);
+          for (const [first, inner] of state.pairs) {
+            for (const [second, entry] of inner) {
+              expect(normaliseWord(first) === first && normaliseWord(second) === second).toBe(true);
+              expect(Number.isSafeInteger(entry.count) && entry.count > 0).toBe(true);
             }
           }
-          for (const [k, v] of state.shorthand) expect(checkShorthandEntry(k, v)).toBeNull();
+          for (const [key, expansion] of state.shorthand) {
+            expect(checkShorthandEntry(key, expansion)).toBeNull();
+          }
           // Every valid tuple survives (keys are unique and within the limits).
-          for (const [w, count, tick] of sample.words) {
-            const kept = state.words.get(w);
-            expect(kept, w).toBeDefined();
+          for (const [word, count, tick] of sample.words) {
+            const kept = state.words.get(word);
+            expect(kept, word).toBeDefined();
             expect((kept?.count ?? 0) >= count).toBe(true);
             if (kept?.count === count) expect((kept.tick ?? 0) >= tick).toBe(true);
           }
-          for (const [a, b] of sample.pairs) expect(state.pairs.get(a)?.has(b)).toBe(true);
-          for (const [k] of sample.shorthand) expect(state.shorthand.has(k)).toBe(true);
-        },
-      ),
-      RUNS,
-    );
-  });
-
-  // Feature: suggestions-and-shorthand, Property 20: Operator shorthand entries are validated, listed and removable
-  it("validates, lists and removes operator shorthand", () => {
-    const keyArb = fc.oneof(tokenArb, fc.string({ maxLength: 4 }), fc.constant(""));
-    const expansionArb = fc.oneof(
-      phraseArb,
-      fc.string({ maxLength: 6 }),
-      fc.constant(""),
-      fc.constant("a  b"),
-    );
-    fc.assert(
-      fc.property(
-        fc.array(fc.tuple(keyArb, expansionArb), { minLength: 1, maxLength: 6 }),
-        (entries) => {
-          const store = createVocabularyStore(memoryStorage());
-          for (const [key, expansion] of entries) {
-            const before = store.listShorthand();
-            const result = store.addShorthand(key, expansion);
-            const error = checkShorthandEntry(key, expansion);
-            if (error === null) {
-              expect(result).toEqual({ ok: true });
-              expect(store.listShorthand()).toContainEqual([key.toLowerCase(), expansion]);
-            } else {
-              expect(result).toEqual({ ok: false, error });
-              expect(store.listShorthand()).toEqual(before);
-            }
+          for (const [first, second] of sample.pairs) {
+            expect(state.pairs.get(first)?.has(second)).toBe(true);
           }
-          for (const [key, expansion] of entries) {
-            if (checkShorthandEntry(key, expansion) !== null) continue;
-            store.removeShorthand(key);
-            expect(store.listShorthand().some(([k]) => k === key.toLowerCase())).toBe(false);
-          }
+          for (const [key] of sample.shorthand) expect(state.shorthand.has(key)).toBe(true);
         },
       ),
       RUNS,
@@ -379,7 +281,7 @@ describe("vocabulary", () => {
   });
 
   // Shrunk counter-example from Property 19's first run: the generator offered "'" as a valid
-  // word. It has no letter, so the sanitiser is right to drop the pair (Requirement 6.6).
+  // word. It has no letter, so the sanitiser is right to drop the pair.
   it("drops a stored pair whose first word is a lone apostrophe", () => {
     const state = sanitiseVocabulary({
       words: [],
@@ -391,7 +293,7 @@ describe("vocabulary", () => {
     expect(state.tick).toBe(0);
   });
 
-  it("uses endsSentence for sentence ends (sanity for the independent model)", () => {
+  it("treats a closing quote after a full stop as a sentence end, as the independent model does", () => {
     expect(endsSentence('go."')).toBe(true);
   });
 });

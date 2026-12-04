@@ -17,8 +17,8 @@ import {
 } from "./helpers/switch";
 
 /**
- * Screenshots of every screen and state added by settings-and-learn, in all three themes at
- * 360 by 640, 390 by 844 and 1280 by 800 (Requirement 33). Skipped in the normal run because it
+ * Screenshots of the Settings, Learn and About screens and their states, in all three themes at
+ * 360 by 640, 390 by 844 and 1280 by 800. Skipped in the normal run because it
  * writes files; `npm run screenshots` runs it. Every state is reached with Space keydown and
  * keyup only, on the fake clock; the theme class is test set-up.
  */
@@ -39,7 +39,7 @@ async function settingsStates(page: Page, shot: (name: string) => Promise<void>)
   await hold(page);
   await shot("settings-timing");
 
-  // Unit: the Number_Editor with its ruler and the Timing_Preview.
+  // Unit: the number editor with its ruler and the timing preview.
   await hold(page);
   await tap(page);
   await tap(page);

@@ -29,7 +29,7 @@ describe("suggestionViews", () => {
     expect(view?.label).toBe("wtr \u2192 water");
   });
 
-  it("leaves a Completion_Mode view unchanged", () => {
+  it("leaves a completion mode view unchanged", () => {
     const views = suggestionViews("Wtr", [
       { kind: "expansion", text: "water", trigger: "Wtr", source: "shorthand" },
       { kind: "completion", text: "wtrs" },

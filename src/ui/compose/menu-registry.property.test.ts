@@ -20,7 +20,7 @@ const itemsArb = fc
   );
 
 describe("buildMenuItems", () => {
-  // Feature: compose-screen, Property 19: The Action_Menu list matches the registry, ordered and extensible
+  // Feature: compose-screen, Property 19: The action menu list matches the registry, ordered and extensible
   it("Property 19: contains exactly the registry, sorted by order with ties in input order", () => {
     fc.assert(
       fc.property(itemsArb, (items) => {
@@ -66,7 +66,7 @@ describe("suggestion menu items", () => {
     )
     .map(([text, kind]) => ({ text, kind }));
   const listArb = fc
-    .uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 })
+    .uniqueArray(viewArb, { selector: (view) => view.text, maxLength: 3 })
     .map((list): SuggestionView[] =>
       list.map((s, i) => ({
         id: `suggestion-${i}`,
@@ -108,7 +108,7 @@ describe("suggestion menu items", () => {
   });
 });
 
-describe("Update_Item placement", () => {
+describe("Update item placement", () => {
   const appRegistry = [
     ...coreMenuItems,
     ...vocabularyMenuItems,
@@ -122,7 +122,7 @@ describe("Update_Item placement", () => {
     )
     .map(([text, kind]) => ({ text, kind }));
   const listArb = fc
-    .uniqueArray(viewArb, { selector: (v) => v.text, maxLength: 3 })
+    .uniqueArray(viewArb, { selector: (view) => view.text, maxLength: 3 })
     .map((list): SuggestionView[] =>
       list.map((s, i) => ({
         id: `suggestion-${i}`,
@@ -141,7 +141,7 @@ describe("Update_Item placement", () => {
       ...suggestionMenuItems(list),
     ]).map((item) => item.label);
 
-  // Feature: offline-and-deploy, Property 5: The Update_Item sits after Alarm and before Close, and only while an update waits
+  // Feature: offline-and-deploy, Property 5: The Update item sits after Alarm and before Close, and only while an update waits
   it("Property 5: sits after Alarm and before Close, and only while an update waits", () => {
     fc.assert(
       fc.property(listArb, fc.boolean(), (list, updateWaiting) => {

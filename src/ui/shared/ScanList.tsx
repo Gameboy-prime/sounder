@@ -6,9 +6,9 @@ export interface ScanItemView {
   readonly id: string;
   readonly label: string;
   readonly kind: "phrase" | "action" | "back" | "confirm" | "cancel" | "setting" | "card";
-  /** Reason text when the item is an Unavailable_Item. */
+  /** Reason text when the item is an unavailable item. */
   readonly unavailable?: string;
-  /** A current value, shown on the right in IBM Plex Mono (a Setting_Row). */
+  /** A current value, shown on the right in IBM Plex Mono (a setting row). */
   readonly value?: string;
   /** One line under the label saying what choosing it does (a card). */
   readonly description?: string;
@@ -29,8 +29,8 @@ interface ScanListProps<T extends ScanItemView> {
 
 /**
  * An in-page scan list for the switch screens: one highlighted item at a time with the
- * Scan_Highlight (a 4 px brass border, a slight scale-up and the pointer mark "▶"), large
- * wrapped text and visible "Unavailable: {reason}" lines. A Setting_Row shows its value on the
+ * scan highlight (a 4 px brass border, a slight scale-up and the pointer mark "▶"), large
+ * wrapped text and visible "Unavailable: {reason}" lines. A setting row shows its value on the
  * right in IBM Plex Mono; a card shows a line under its label.
  *
  * Switch path: the list is driven by the screen's controller, never by pointer or scroll.

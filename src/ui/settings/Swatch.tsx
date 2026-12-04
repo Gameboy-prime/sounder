@@ -15,7 +15,8 @@ interface SwatchProps {
 /**
  * A Swatch: four small chips in a theme's background, text, brass and signal colours, drawn
  * inside that theme's palette class so the colours come from theme.css whatever the current
- * theme (Requirement 19.3). The signal chip is the one static use of `--signal` (Decision 20).
+ * theme. The signal chip is the one static use of `--signal`, because a theme cannot be shown
+ * without its live colour.
  *
  * Switch path: none. It decorates a Theme option, which is the scan item; the option's label
  * names the theme, and the chips have a text alternative.

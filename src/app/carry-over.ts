@@ -1,5 +1,5 @@
 /**
- * Carry-over (design D6): the Message and the conversation log survive the one reload that
+ * Carry-over: the message and the conversation log survive the one reload that
  * applies an update. Just before the update, they are written to sessionStorage under
  * `sounder:v1:carry-over`; on the next start they are read once and the key is deleted.
  *
@@ -13,7 +13,7 @@ import type { ComposerState, LogEntry } from "../compose";
 export const CARRY_OVER_KEY = "sounder:v1:carry-over";
 const CARRY_OVER_VERSION = 1;
 
-export interface CarryOverEntry {
+interface CarryOverEntry {
   readonly text: string;
   readonly spokenAt: number;
 }
@@ -42,6 +42,7 @@ export function decodeCarryOver(raw: string | null): CarryOver | null {
   try {
     value = JSON.parse(raw);
   } catch {
+    // Damaged text carries nothing over; the new version starts with an empty message.
     return null;
   }
   if (!isRecord(value) || value["v"] !== CARRY_OVER_VERSION) return null;
@@ -61,7 +62,7 @@ export function decodeCarryOver(raw: string | null): CarryOver | null {
 }
 
 /**
- * A Composer_State from a carry-over. `LogEntry.timestamp` is monotonic clock time, which
+ * A composer state from a carry-over. `LogEntry.timestamp` is monotonic clock time, which
  * restarts near zero after a reload, so entry `i` of `n` gets `i - n`: all negative, in order,
  * and before anything spoken after the reload. `spokenAt` (wall time, display only) is kept.
  */
@@ -83,6 +84,7 @@ export function takeCarryOver(storage: Storage | null): ComposerState | undefine
     raw = storage.getItem(CARRY_OVER_KEY);
     if (raw !== null) storage.removeItem(CARRY_OVER_KEY);
   } catch {
+    // Blocked storage has nothing to carry over; the session starts empty as on any visit.
     return undefined;
   }
   const carry = decodeCarryOver(raw);
@@ -95,7 +97,8 @@ export function saveCarryOver(storage: Storage | null, state: ComposerState): vo
   try {
     storage.setItem(CARRY_OVER_KEY, encodeCarryOver(state));
   } catch {
-    // Storage blocked or full: the update proceeds and the Message and log are lost (D6).
+    // Storage blocked or full: the update still proceeds, because a stale version is worse
+    // than losing one unsent message; the message and log are lost.
   }
 }
 
@@ -104,6 +107,7 @@ export function safeSessionStorage(): Storage | null {
   try {
     return typeof sessionStorage === "undefined" ? null : sessionStorage;
   } catch {
+    // Some private modes throw on access: the update then simply carries nothing over.
     return null;
   }
 }

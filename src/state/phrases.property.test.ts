@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phrase_Ops and restore defaults (phrases-and-alarm design, Properties 1 to 6).
+ * Property tests for the phrase operations and restore defaults (phrases-and-alarm design, Properties 1 to 6).
  */
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -110,7 +110,7 @@ const isInside = (list: PhraseList, i: number) => Number.isInteger(i) && i >= 0 
 
 // ---------------------------------------------------------------------------
 
-describe("Phrase_Ops properties", () => {
+describe("phrase operations properties", () => {
   // Feature: phrases-and-alarm, Property 1: Phrase lists stay valid under any operations
   it("Property 1: lists stay valid and inputs unchanged under any operations", () => {
     fc.assert(

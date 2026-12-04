@@ -11,6 +11,7 @@ import type { Rig } from "./test-helpers";
 afterEach(cleanup);
 
 const DOT = 100;
+const DASH = 600;
 const LONG = 2000;
 
 function mount(rig: Rig) {
@@ -25,7 +26,7 @@ function mount(rig: Rig) {
         sound: rig.sound,
         settings: rig.settings,
         menuRegistry: coreMenuItems,
-        // Its own session, as before: this controller is separate from the rig's controller.
+        // Its own session, so this screen's controller shares nothing with the rig's controller.
         session: createSession(),
       }}
     />,
@@ -100,7 +101,7 @@ describe("ComposeScreen", () => {
       rig.press(LONG);
       rig.press(DOT);
       rig.press(DOT);
-      rig.press(600);
+      rig.press(DASH);
     });
     expect(screen.getByTestId("log-entry").className).toContain("log__entry--large");
     expect(screen.getByTestId("log-entry").textContent).toBe("E");
@@ -113,7 +114,7 @@ describe("ComposeScreen", () => {
       rig.press(LONG);
       rig.press(DOT);
       rig.press(DOT);
-      rig.press(600);
+      rig.press(DASH);
     });
     expect(screen.getByTestId("nothing-to-say")).toBeTruthy();
     act(() => rig.settle(60_000));

@@ -1,10 +1,5 @@
 import "./live-region.css";
-
-/** One announcement. A new `id` makes a repeated text be announced again. */
-export interface LiveAnnouncement {
-  readonly id: number;
-  readonly text: string;
-}
+import type { LiveAnnouncement } from "./announce";
 
 interface LiveRegionProps {
   readonly announcement: LiveAnnouncement | null;

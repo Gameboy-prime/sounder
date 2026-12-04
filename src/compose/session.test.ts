@@ -32,13 +32,13 @@ function learnedAdaptive(): AdaptiveState {
 }
 
 describe("createSession", () => {
-  it("starts with an empty Composer_State, or the one given", () => {
+  it("starts with an empty composer state, or the one given", () => {
     expect(createSession().getComposer()).toEqual(initialComposerState());
     const given = { message: "Hi", log: [], tape: [] };
     expect(createSession(given).getComposer()).toBe(given);
   });
 
-  it("round-trips the Composer_State", () => {
+  it("round-trips the composer state", () => {
     const session = createSession();
     const next = composerReduce(session.getComposer(), {
       type: "character",

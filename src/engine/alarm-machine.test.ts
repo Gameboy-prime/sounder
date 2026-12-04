@@ -34,7 +34,7 @@ function run(events: readonly AlarmEvent[], start: AlarmState = initialAlarmStat
 const last = (results: AlarmResult[]): AlarmResult => results[results.length - 1] as AlarmResult;
 const active = (): AlarmState => alarmReduce(initialAlarmState, raise(0)).state;
 
-describe("Alarm_Machine", () => {
+describe("alarm machine", () => {
   it("raises from idle with a raised output", () => {
     const r = alarmReduce(initialAlarmState, raise(0));
     expect(r.state).toEqual({ kind: "active", press: { kind: "none" } });

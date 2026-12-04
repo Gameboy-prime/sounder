@@ -1,5 +1,5 @@
 /*
- * The frame of the scan-list screens added by settings-and-learn (Settings, About, Welcome
+ * The frame of the scan-list screens (Settings, About, Welcome
  * choices, Learn). Tokens only. It follows the Phrases screen's column: 360 by 640 first, one
  * centred column with 16 px gutters and the 8 px spacing scale; the header, meter and key styles
  * come from src/ui/compose/compose.css.
@@ -91,7 +91,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The key fills at least a third of the viewport height (Requirement 30.3). */
+/* The key fills at least a third of the viewport height (one-switch.md). */
 .switch-screen .brass-key {
   min-height: calc(100dvh / 3);
 }

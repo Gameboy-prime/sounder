@@ -137,7 +137,7 @@ export async function keyLetters(
 
 /**
  * The first press wakes the app from Welcome and is not keyed. On a new device it ends on
- * Welcome_Choices, where Start talking is highlighted first, so a hold opens Compose.
+ * welcome choices, where Start talking is highlighted first, so a hold opens Compose.
  */
 export async function wake(page: Page): Promise<void> {
   await press(page, PRESS.dot);

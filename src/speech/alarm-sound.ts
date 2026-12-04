@@ -1,11 +1,11 @@
 /**
- * Alarm_Sound: one 1000 ms cycle of a slow two-tone alarm, synthesised as samples.
+ * Alarm sound: one 1000 ms cycle of a slow two-tone alarm, synthesised as samples.
  *
  * A 960 Hz sine for 500 ms, then a 720 Hz sine for 500 ms (240 Hz lower). Each tone fades
  * in and out linearly over 6 ms, so the tone change, the loop seam, the start and the stop
- * are all ramped and never click (Requirements 15.2, 15.4).
+ * are all ramped and never click.
  *
- * The Sound_Service puts one cycle in a looping AudioBuffer, so the audio thread repeats it
+ * The sound service puts one cycle in a looping AudioBuffer, so the audio thread repeats it
  * on the context's own clock. No JavaScript timers.
  *
  * Pure: no Web Audio, no clock, no randomness.

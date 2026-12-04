@@ -1,7 +1,7 @@
 /**
  * The dependencies of every screen, built once from the page's services so each screen's
  * controller receives a stable object. The Data group's actions live here because they reach
- * stores that only the App holds together (Requirement 20).
+ * stores that only the App holds together.
  */
 
 import { LESSONS } from "../data";
@@ -13,10 +13,10 @@ import {
   updateMenuItems,
   vocabularyMenuItems,
 } from "../ui/compose/menu-registry";
-import type { ComposeControllerDeps } from "../ui/compose/compose-controller";
-import type { LearnControllerDeps } from "../ui/learn";
+import type { ComposeControllerDeps } from "../ui/compose/compose-controller-types";
+import type { LearnControllerDeps } from "../ui/learn/learn-controller-types";
 import type { PhrasesControllerDeps } from "../ui/phrases/phrases-controller";
-import type { SettingsControllerDeps } from "../ui/settings";
+import type { SettingsControllerDeps } from "../ui/settings/settings-controller";
 import { resolveTheme } from "../ui/shared/display-preferences";
 import type { ScanScreenDeps } from "../ui/shared/scan-screen-controller";
 import { readSystemPreferences } from "../ui/shared/useSystemPreferences";
@@ -27,7 +27,7 @@ export interface ScreenDeps {
   readonly compose: ComposeControllerDeps;
   readonly phrases: PhrasesControllerDeps;
   readonly settings: SettingsControllerDeps;
-  /** About and Welcome_Choices: one fixed scan list each. */
+  /** About and welcome choices: one fixed scan list each. */
   readonly scanScreen: ScanScreenDeps;
   readonly learn: LearnControllerDeps;
 }

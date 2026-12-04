@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { stepIndex, stepValue } from "./value-stepper";
 import type { StepValue } from "./value-stepper";
 
-/** Rising, distinct numbers, sometimes followed by "off", as every Step_Set is. */
+/** Rising, distinct numbers, sometimes followed by "off", as every step set is. */
 const stepSet: fc.Arbitrary<StepValue[]> = fc
   .tuple(
     fc.uniqueArray(fc.integer({ min: -1000, max: 1000 }), { minLength: 1, maxLength: 40 }),
@@ -20,8 +20,8 @@ function tapTimes(set: readonly StepValue[], start: StepValue, taps: number): St
   return value;
 }
 
-describe("Value_Stepper", () => {
-  // Feature: settings-and-learn, Property 3: Stepped values stay inside the Step_Set
+describe("value stepper", () => {
+  // Feature: settings-and-learn, Property 3: Stepped values stay inside the step set
   it("Property 3: from a member or a value between members, every tap lands on a member", () => {
     fc.assert(
       fc.property(
@@ -37,7 +37,7 @@ describe("Value_Stepper", () => {
   });
 
   // Feature: settings-and-learn, Property 4: Stepping wraps
-  it("Property 4: n taps on a Step_Set of n values return to the starting value", () => {
+  it("Property 4: n taps on a step set of n values return to the starting value", () => {
     fc.assert(
       fc.property(
         stepSet.chain((set) => fc.tuple(fc.constant(set), fc.constantFrom(...set))),

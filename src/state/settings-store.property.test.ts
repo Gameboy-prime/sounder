@@ -117,7 +117,7 @@ const validSettings: fc.Arbitrary<Settings> = fc
     }),
   );
 
-describe("Settings_Migration", () => {
+describe("settings migration", () => {
   // Feature: settings-and-learn, Property 1: Settings migration always yields valid settings
   it("Property 1: any stored value of version 0 to 2 migrates to valid current settings", () => {
     fc.assert(

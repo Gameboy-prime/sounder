@@ -8,7 +8,7 @@
  * cut. That only happens for text with no spaces, which the composer never produces.
  */
 
-export const DEFAULT_CHUNK_LENGTH = 160;
+const DEFAULT_CHUNK_LENGTH = 160;
 
 function words(text: string): string[] {
   return text.split(/\s+/).filter((word) => word !== "");

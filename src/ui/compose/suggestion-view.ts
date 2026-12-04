@@ -20,7 +20,7 @@ export interface SuggestionView {
   readonly label: string;
   /** Accessible name: "Water", or "wtr, shorthand for Water". */
   readonly spokenLabel: string;
-  /** "finished-word" when accepting replaces the word just finished (Next_Word_Mode). */
+  /** "finished-word" when accepting replaces the word just finished (next-word mode). */
   readonly replaces?: "finished-word";
 }
 
@@ -31,8 +31,8 @@ export function suggestionViews(
 ): readonly SuggestionView[] {
   return list.map((suggestion, i) => {
     const after = acceptText(message, suggestion.text, suggestion.replaces);
-    // The part of the message that accepting keeps: before the Finished_Word for a
-    // finished-word suggestion, otherwise before the Current_Token.
+    // The part of the message that accepting keeps: before the finished word for a
+    // finished word suggestion, otherwise before the current token.
     const finished = suggestion.replaces === "finished-word" ? finishedWord(message) : null;
     const head =
       finished === null

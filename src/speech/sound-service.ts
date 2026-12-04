@@ -1,13 +1,14 @@
 /**
- * Sound_Service: every sound is synthesised with Web Audio. No audio files.
+ * Sound service: every sound is synthesised with Web Audio. No audio files.
+ * Kept in one file over 300 lines: one audio context owns the sidetone, the cues and the alarm.
  *
  * - tone mode: a 620 Hz sine while the switch is down, with a 5 ms attack and release
  *   so it never clicks.
  * - sounder mode: a short click on down, a lower clack on up.
  * - off: silent.
  * - four quiet cues: letter committed, sequence rejected, menu opened, item chosen.
- * - the Alarm_Sound: one synthesised two-tone cycle in a looping AudioBuffer, at full gain in
- *   every Sound_Mode (including off). While it sounds, sidetone, sounder clicks and cues are
+ * - the alarm sound: one synthesised two-tone cycle in a looping AudioBuffer, at full gain in
+ *   every sound mode (including off). While it sounds, sidetone, sounder clicks and cues are
  *   silent. It is timed by the audio context's own clock; this module sets no timer and
  *   reads no clock.
  *
@@ -33,8 +34,6 @@ import type {
   SoundService,
 } from "./types";
 
-export { CUE_PATTERNS } from "./cue-patterns";
-
 export const SIDETONE_HZ = 620;
 export const ENVELOPE_SECONDS = 0.005;
 const SIDETONE_LEVEL = 0.16;
@@ -42,7 +41,7 @@ const CUE_LEVEL = 0.07;
 const SOUNDER_LEVEL = 0.14;
 /** How long the tone sample sounds, and how long after the click the sounder sample clacks. */
 const SAMPLE_SECONDS = 0.15;
-/** The alarm source is stopped this long after the stop ramp begins (within 50 ms, Requirement 19.1). */
+/** The alarm source is stopped this long after the stop ramp begins, so it falls silent within 50 ms. */
 export const ALARM_STOP_AFTER_SECONDS = 0.02;
 /** Used when a context does not report its sample rate. */
 const FALLBACK_SAMPLE_RATE = 44100;
@@ -69,6 +68,8 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     try {
       context = factory();
     } catch {
+      // No audio context (blocked or unsupported): every sound becomes a no-op and the visual
+      // cues carry the feedback.
       context = null;
     }
     if (context?.addEventListener) {
@@ -95,10 +96,10 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
   }
 
   /** Resumes a suspended context. The returned promise settling also refreshes the alarm status. */
-  function resumeIfSuspended(ctx: AudioContextLike): void {
-    if (ctx.state !== "suspended") return;
+  function resumeIfSuspended(audio: AudioContextLike): void {
+    if (audio.state !== "suspended") return;
     try {
-      ctx.resume().then(refreshAlarmStatus, refreshAlarmStatus);
+      audio.resume().then(refreshAlarmStatus, refreshAlarmStatus);
     } catch {
       // Resume can throw before a user gesture; the next press tries again.
     }
@@ -112,24 +113,24 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     level: number,
     type: string,
   ): void {
-    const ctx = getContext();
-    if (!ctx) return;
+    const audio = getContext();
+    if (!audio) return;
     try {
-      const start = ctx.currentTime + startOffset;
+      const start = audio.currentTime + startOffset;
       const end = start + duration;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(hz, start);
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(level, start + ENVELOPE_SECONDS / 2);
       gain.gain.linearRampToValueAtTime(0, end);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audio.destination);
       osc.start(start);
       osc.stop(end + 0.01);
     } catch {
-      // Audio failed; the visual cue is still shown.
+      // Audio failed; the visual cue is still shown, so the operator still sees the press.
     }
   }
 
@@ -143,16 +144,16 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
   function stopSidetone(): void {
     const current = sidetone;
     sidetone = null;
-    const ctx = context;
-    if (!current || !ctx) return;
+    const audio = context;
+    if (!current || !audio) return;
     try {
-      const now = ctx.currentTime;
+      const now = audio.currentTime;
       current.gain.gain.cancelScheduledValues(now);
       current.gain.gain.setValueAtTime(current.level, now);
       current.gain.gain.linearRampToValueAtTime(0, now + ENVELOPE_SECONDS);
       current.osc.stop(now + ENVELOPE_SECONDS + 0.005);
     } catch {
-      // Already stopped.
+      // Already stopped: stopping twice is harmless and the alarm is silent either way.
     }
   }
 
@@ -167,33 +168,36 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     if (alarmOn) return;
     alarmOn = true;
     stopSidetone();
-    const ctx = getContext();
-    if (!ctx || !ctx.createBuffer || !ctx.createBufferSource) {
+    const audio = getContext();
+    if (!audio || !audio.createBuffer || !audio.createBufferSource) {
       setAlarmStatus("unavailable");
       return;
     }
     let source: BufferSourceLike | null = null;
     try {
-      resumeIfSuspended(ctx);
+      resumeIfSuspended(audio);
       const rate =
-        ctx.sampleRate !== undefined && ctx.sampleRate > 0 ? ctx.sampleRate : FALLBACK_SAMPLE_RATE;
+        audio.sampleRate !== undefined && audio.sampleRate > 0
+          ? audio.sampleRate
+          : FALLBACK_SAMPLE_RATE;
       const samples = cycleFor(rate);
-      const buffer = ctx.createBuffer(1, samples.length, rate);
+      const buffer = audio.createBuffer(1, samples.length, rate);
       if (buffer.copyToChannel) buffer.copyToChannel(samples, 0);
       else buffer.getChannelData(0).set(samples);
-      source = ctx.createBufferSource();
+      source = audio.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
-      const gain = ctx.createGain();
-      const now = ctx.currentTime;
+      const gain = audio.createGain();
+      const now = audio.currentTime;
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(ALARM_GAIN, now + ALARM_RAMP_SECONDS);
       source.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audio.destination);
       source.start(now);
       alarmNodes = { source, gain };
-      setAlarmStatus(ctx.state === "running" ? "playing" : "blocked");
+      setAlarmStatus(audio.state === "running" ? "playing" : "blocked");
     } catch {
+      // The alarm could not start; the status becomes "unavailable" so the screen can say so.
       try {
         source?.stop();
       } catch {
@@ -209,10 +213,10 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     alarmOn = false;
     const nodes = alarmNodes;
     alarmNodes = null;
-    const ctx = context;
-    if (nodes && ctx) {
+    const audio = context;
+    if (nodes && audio) {
       try {
-        const now = ctx.currentTime;
+        const now = audio.currentTime;
         const param = nodes.gain.gain;
         // Hold the level reached so far, then ramp to silence: no click on stop.
         const level = param.value;
@@ -229,8 +233,8 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
 
   return {
     ensureRunning() {
-      const ctx = getContext();
-      if (ctx) resumeIfSuspended(ctx);
+      const audio = getContext();
+      if (audio) resumeIfSuspended(audio);
     },
     setMode(next) {
       mode = next;
@@ -238,22 +242,23 @@ export function createSoundService(factory: () => AudioContextLike | null): Soun
     },
     startSidetone() {
       if (mode !== "tone" || sidetone || alarmOn) return;
-      const ctx = getContext();
-      if (!ctx) return;
+      const audio = getContext();
+      if (!audio) return;
       try {
-        const now = ctx.currentTime;
+        const now = audio.currentTime;
         const level = SIDETONE_LEVEL * volume;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(SIDETONE_HZ, now);
         gain.gain.setValueAtTime(0, now);
         gain.gain.linearRampToValueAtTime(level, now + ENVELOPE_SECONDS);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audio.destination);
         osc.start(now);
         sidetone = { osc, gain, level };
       } catch {
+        // Audio could not start; with no sidetone object the up event has nothing to stop.
         sidetone = null;
       }
     },

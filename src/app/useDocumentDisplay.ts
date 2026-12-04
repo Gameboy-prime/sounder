@@ -15,7 +15,7 @@ const THEME_CLASSES = Object.values(THEME_CLASS).filter((name): name is string =
 
 /**
  * Puts the theme class, the text size and the motion classes on the document root, in a layout
- * effect so a change shows in the same frame (Requirements 10.2 and 10.4). Each runs only when
+ * effect so a change shows in the same frame. Each runs only when
  * its own value changes, so nothing else that sets a root class is undone on every render.
  */
 export function useDocumentDisplay({

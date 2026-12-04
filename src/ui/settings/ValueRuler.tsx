@@ -1,6 +1,6 @@
 interface ValueRulerProps {
   readonly stepCount: number;
-  /** The pending value's place in the Step_Set, 0 to stepCount − 1. */
+  /** The pending value's place in the step set, 0 to stepCount − 1. */
   readonly position: number;
   readonly minLabel: string;
   readonly maxLabel: string;
@@ -18,11 +18,11 @@ function tickIndices(count: number): number[] {
 }
 
 /**
- * The Value_Ruler: a thin horizontal rule with a tick for the steps of the range and a brass
- * marker at the pending value, the minimum and maximum labelled at the ends (Requirement 21.3).
+ * The value ruler: a thin horizontal rule with a tick for the steps of the range and a brass
+ * marker at the pending value, the minimum and maximum labelled at the ends.
  * With reduced motion the marker jumps to each step with no transition.
  *
- * Switch path: none, and no scan position. It shows the Number_Editor's pending value; the
+ * Switch path: none, and no scan position. It shows the number editor's pending value; the
  * editor's text says the same in words, and the ruler is hidden from assistive technology.
  */
 export function ValueRuler({

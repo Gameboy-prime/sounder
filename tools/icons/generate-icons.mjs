@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Icon_Generator: renders the Icon_Set in public/icons/ from public/icons/icon.svg.
+ * Icon generator: renders the icon set in public/icons/ from public/icons/icon.svg.
  *
  *   node tools/icons/generate-icons.mjs          write the PNGs to public/icons/
  *   node tools/icons/generate-icons.mjs --check  render twice into temporary folders and
@@ -48,7 +48,7 @@ async function launchChromium() {
   }
 }
 
-/** Renders every Icon_Set file into `outDir`. */
+/** Renders every icon set file into `outDir`. */
 async function renderAll(browser, svg, outDir) {
   const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
   const context = await browser.newContext({ deviceScaleFactor: 1 });
@@ -69,6 +69,7 @@ async function renderAll(browser, svg, outDir) {
           await img.decode();
           return img.naturalWidth > 0;
         } catch {
+          // An icon that cannot be decoded is reported as broken by the caller.
           return false;
         }
       });

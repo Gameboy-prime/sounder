@@ -1,6 +1,6 @@
 /**
- * Scan_Screen_Controller: one fixed scan list driven by the switch, for the simple screens
- * (About, Welcome_Choices). Tap moves to the next item and wraps, hold chooses it, long hold goes
+ * Scan screen controller: one fixed scan list driven by the switch, for the simple screens
+ * (About, welcome choices). Tap moves to the next item and wraps, hold chooses it, long hold goes
  * back; the last item is always Back (one-switch.md rules 2 and 3). Presses are classified with
  * `scanGesture` and the session's effective timing for their source, as on every switch screen.
  *
@@ -8,14 +8,15 @@
  */
 
 import type { Session } from "../../compose";
-import { scanReduce } from "../../engine";
 import type { EffectiveTiming } from "../../engine";
 import type { SwitchSource } from "../../input";
 import type { SettingsStore } from "../../state";
-import type { LiveAnnouncement } from "./LiveRegion";
+import type { LiveAnnouncement } from "./announce";
 import { joinSentences } from "./announce";
+import { createAnnouncer, createEmitter } from "./emitter";
 import type { ScanItemView } from "./ScanList";
 import { scanGesture } from "./scan-gesture";
+import { nextScanIndex } from "./scan-step";
 import { createSwitchPresses } from "./switch-presses";
 import type { FinishedPress, SwitchPressesDeps } from "./switch-presses";
 
@@ -64,22 +65,11 @@ export function createScanScreenController<T extends ScanItemView>(
   const { items } = options;
   let index = Math.min(Math.max(0, options.initialIndex ?? 0), Math.max(0, items.length - 1));
   const first = items[index];
-  let announcement: LiveAnnouncement = {
-    id: 1,
-    text: joinSentences(options.title, first ? announceItem(first) : ""),
-  };
-  const listeners = new Set<() => void>();
-  const chooseListeners = new Set<(item: T) => void>();
-  const backListeners = new Set<() => void>();
+  const announcer = createAnnouncer(joinSentences(options.title, first ? announceItem(first) : ""));
+  const changes = createEmitter();
+  const chosen = createEmitter<T>();
+  const backs = createEmitter();
   let snapshot: ScanScreenSnapshot<T>;
-
-  function announce(text: string): void {
-    announcement = { id: announcement.id + 1, text };
-  }
-
-  function back(): void {
-    for (const listener of [...backListeners]) listener();
-  }
 
   function onPress(press: FinishedPress): void {
     const gesture = scanGesture(
@@ -89,16 +79,16 @@ export function createScanScreenController<T extends ScanItemView>(
       press.switchId,
     );
     if (gesture === "next") {
-      index = scanReduce({ listLength: items.length, index }, { type: "next" }).state.index;
+      index = nextScanIndex(index, items.length);
       const item = items[index];
-      if (item) announce(announceItem(item));
+      if (item) announcer.announce(announceItem(item));
     } else if (gesture === "back") {
-      back();
+      backs.emit();
     } else if (gesture === "choose") {
       const item = items[index];
       deps.sound.playItemChosen();
-      if (!item || item.kind === "back") back();
-      else for (const listener of [...chooseListeners]) listener(item);
+      if (!item || item.kind === "back") backs.emit();
+      else chosen.emit(item);
     }
   }
 
@@ -109,7 +99,7 @@ export function createScanScreenController<T extends ScanItemView>(
     snapshot = {
       items,
       index,
-      announcement,
+      announcement: announcer.current(),
       activeSource: source,
       timing: deps.session.effective(source ?? "keyboard"),
       now: presses.now(),
@@ -119,35 +109,20 @@ export function createScanScreenController<T extends ScanItemView>(
 
   function emit(): void {
     rebuild();
-    for (const listener of [...listeners]) listener();
+    changes.emit();
   }
 
   rebuild();
 
   return {
     getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: changes.subscribe,
     start() {
       presses.start();
       emit();
     },
     stop: () => presses.stop(),
-    onChoose(listener) {
-      chooseListeners.add(listener);
-      return () => {
-        chooseListeners.delete(listener);
-      };
-    },
-    onBack(listener) {
-      backListeners.add(listener);
-      return () => {
-        backListeners.delete(listener);
-      };
-    },
+    onChoose: chosen.subscribe,
+    onBack: backs.subscribe,
   };
 }

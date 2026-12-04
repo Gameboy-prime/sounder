@@ -5,13 +5,10 @@
  * src/compose/suggest.
  */
 
-/** A letter A to Z (either case) or an apostrophe. */
-export const WORD_CHARACTER = /^[A-Za-z']$/;
-
-/** One or more Word_Characters. */
+/** One or more word characters. */
 export const WORD_TOKEN = /^[A-Za-z']+$/;
 
-/** Word_Character runs joined by single spaces. */
+/** Word character runs joined by single spaces. */
 const WORD_PHRASE = /^[A-Za-z']+(?: [A-Za-z']+)*$/;
 
 /** Characters after the last space; "" when the message is empty or ends with a space. */
@@ -28,8 +25,8 @@ export function previousRaw(message: string): string | null {
 }
 
 /**
- * The Finished_Word: in Next_Word_Mode, the Previous_Word as typed when it consists of
- * Word_Characters only ("Wtr " gives "Wtr"; "wtr, " and "Done. " give null). Null when the
+ * The finished word: in next-word mode, the previous word as typed when it consists of
+ * word characters only ("Wtr " gives "Wtr"; "wtr, " and "Done. " give null). Null when the
  * message does not end with a space.
  */
 export function finishedWord(message: string): string | null {
@@ -50,7 +47,7 @@ export function suggestMode(message: string): SuggestMode {
   return message.endsWith(" ") ? "next-word" : "completion";
 }
 
-/** Lower-cases and strips leading and trailing characters that are not Word_Characters. */
+/** Lower-cases and strips leading and trailing characters that are not word characters. */
 export function normaliseWord(raw: string): string {
   return raw.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, "");
 }
@@ -65,7 +62,7 @@ export function endsSentence(raw: string): boolean {
   return /[.?!]["'\u201D\u2019)\]]*$/.test(raw);
 }
 
-/** Shorthand format (Requirement 4.8): key of one or more Word_Characters, expansion of Word_Character runs joined by single spaces. */
+/** Shorthand format: key of one or more word characters, expansion of word character runs joined by single spaces. */
 export type ShorthandFormatError =
   "empty-key" | "key-not-word-characters" | "empty-expansion" | "expansion-not-words";
 

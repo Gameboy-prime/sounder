@@ -25,13 +25,13 @@ function outputs(result: ReturnType<typeof reduce>): KeyerOutput[] {
 // Helper: run a sequence of events and collect all outputs
 function runEvents(
   events: Array<{ type: "down" | "up" | "tick"; timestamp: number; switchId?: string }>,
-  cfg = CONFIG,
+  config = CONFIG,
   initialState?: KeyerState,
 ) {
   let s = initialState ?? initialKeyerState();
   const allOutputs: KeyerOutput[] = [];
   for (const e of events) {
-    const r = reduce(s, e, cfg, null);
+    const r = reduce(s, e, config, null);
     s = r.state;
     allOutputs.push(...r.outputs);
   }
@@ -144,9 +144,9 @@ describe("character emission", () => {
     const { outputs: allOut } = runEvents(events);
     const rejected = allOut.filter((o) => o.type === "rejected");
     expect(rejected).toHaveLength(1);
-    const rej = rejected[0] as Extract<KeyerOutput, { type: "rejected" }>;
-    expect(rej.sequence).toHaveLength(6);
-    expect(rej.sequence.every((e) => e === "dash")).toBe(true);
+    const rejection = rejected[0] as Extract<KeyerOutput, { type: "rejected" }>;
+    expect(rejection.sequence).toHaveLength(6);
+    expect(rejection.sequence.every((e) => e === "dash")).toBe(true);
   });
 });
 
@@ -380,8 +380,8 @@ describe("word pause off", () => {
     const off: TimingConfig = { ...CONFIG, wordPauseUnits: null };
     let s = initialKeyerState();
     const all: KeyerOutput[] = [];
-    const step = (e: { type: "down" | "up" | "tick"; timestamp: number }, cfg: TimingConfig) => {
-      const r = reduce(s, e, cfg, null);
+    const step = (e: { type: "down" | "up" | "tick"; timestamp: number }, config: TimingConfig) => {
+      const r = reduce(s, e, config, null);
       s = r.state;
       all.push(...r.outputs);
     };
@@ -415,7 +415,7 @@ describe("two-switch boundaries", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Regression: Farnsworth spacing (Requirement 4.14)
+// Regression: Farnsworth spacing
 //
 // Reported in hands-on review: with quick 120 ms dots and about a second
 // between letters, every letter got a space, because the word pause scaled

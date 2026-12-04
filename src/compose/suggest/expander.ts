@@ -1,19 +1,19 @@
 /**
- * Expanders turn the Current_Token into replacement text. The Suggest_Engine takes an
+ * Expanders turn the current token into replacement text. The suggestion engine takes an
  * ordered list of them and puts their candidates first, in that order, so a sentence-level
  * expander can be appended later without changing the engine.
  *
  * Pure: no React, no DOM, no clock.
  */
 
-export interface ExpanderContext {
+interface ExpanderContext {
   readonly message: string;
-  /** The Current_Token as typed (Completion_Mode only). */
+  /** The current token as typed (completion mode only). */
   readonly token: string;
 }
 
-export interface ExpansionCandidate {
-  /** Replacement text for the Current_Token. */
+interface ExpansionCandidate {
+  /** Replacement text for the current token. */
   readonly text: string;
 }
 
@@ -25,7 +25,7 @@ export interface Expander {
 
 export type ShorthandEntry = readonly [key: string, expansion: string];
 
-/** Operator entries win over built-in entries with the same key (Requirement 4.3). Keys are lower-cased. */
+/** Operator entries win over built-in entries with the same key. Keys are lower-cased. */
 export function mergeShorthand(
   builtIn: readonly ShorthandEntry[],
   operator: readonly ShorthandEntry[],

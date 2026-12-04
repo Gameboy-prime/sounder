@@ -6,7 +6,7 @@ import { Header } from "./Header";
 import { HoldMeter } from "./HoldMeter";
 import type { HoldZone } from "./hold-meter";
 import { LiveRegion } from "./LiveRegion";
-import type { LiveAnnouncement } from "./LiveRegion";
+import type { LiveAnnouncement } from "./announce";
 import "../compose/compose.css";
 import "./switch-screen.css";
 
@@ -34,15 +34,15 @@ interface SwitchScreenFrameProps {
 }
 
 /**
- * The frame every scan-list screen added by settings-and-learn shares with Compose and Phrases:
+ * The frame every scan-list screen (Settings, About, Welcome choices, Learn) shares with Compose and Phrases:
  * the Header, a title in Fraunces, the content, a status line repeating the latest
- * announcement, the Hold_Meter and the Brass_Key at the bottom, and a polite live region.
+ * announcement, the hold meter and the brass key at the bottom, and a polite live region.
  *
- * Switch path: none of its own. The Brass_Key is the pointer switch target; the screen's
+ * Switch path: none of its own. The brass key is the pointer switch target; the screen's
  * controller reads every press. Nothing here moves on a timer.
  *
  * Scan order: the one scan list in `children` is the only focus order, with one highlighted
- * item. The Brass_Key has no scan position (it is the switch itself); the header, title,
+ * item. The brass key has no scan position (it is the switch itself); the header, title,
  * notices, status line and meter are information only.
  */
 export function SwitchScreenFrame({

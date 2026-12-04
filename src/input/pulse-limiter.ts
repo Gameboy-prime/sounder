@@ -1,5 +1,5 @@
 /**
- * Pulse_Limiter: the rate rule for vibration pulses (Requirement 18.6). Nothing flashes, or
+ * Pulse limiter: the rate rule for vibration pulses. Nothing flashes, or
  * buzzes, more than three times a second (one-switch.md).
  *
  * Pure: the caller passes the start times of the pulses already let through and the time of the

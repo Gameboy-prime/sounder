@@ -1,6 +1,5 @@
 /**
- * The Step_Sets of the Number_Rows and the Safe_Timing rule as it applies to them
- * (Requirement 13).
+ * The step sets of the number rows and the safe timing rule as it applies to them.
  *
  * Every timing set takes its limits from the ranges `clampTimingConfig` enforces, so stepping
  * can never produce a value the engine would change. The unit is stepped in whole words per
@@ -16,7 +15,7 @@ import type { TimingSettings } from "../../state";
 import type { StepValue } from "./value-stepper";
 
 /** PARIS standard: one unit in ms is 1200 divided by words per minute. */
-export const MS_PER_UNIT_AT_ONE_WPM = 1200;
+const MS_PER_UNIT_AT_ONE_WPM = 1200;
 
 const LOWEST = clampTimingConfig({
   unitMs: Number.NEGATIVE_INFINITY,
@@ -72,7 +71,7 @@ export function wpmForUnitMs(unitMs: number): number {
   return MS_PER_UNIT_AT_ONE_WPM / unitMs;
 }
 
-/** The minimum press values that keep Safe_Timing at `unitMs`. */
+/** The minimum press values that keep safe timing at `unitMs`. */
 export function minimumPressSteps(unitMs: number): readonly number[] {
   return ALL_MINIMUM_PRESS_STEPS.filter((ms) => isSafeTiming({ unitMs, minimumPressMs: ms }));
 }
@@ -87,7 +86,7 @@ export function largestMinimumPressStep(unitMs: number): number {
  * value when the new unit would leave no tap. `adjusted` says whether it was lowered, so the
  * screen can announce it.
  */
-export function withUnit(
+function withUnit(
   timing: TimingSettings,
   unitMs: number,
 ): { timing: TimingSettings; adjusted: boolean } {
@@ -102,7 +101,7 @@ export function withUnit(
 
 export type TimingRow = "unit" | "long-hold" | "letter-pause" | "word-pause" | "minimum-press";
 
-/** The Step_Set a timing row steps through, given the timing in force. */
+/** The step set a timing row steps through, given the timing in force. */
 export function timingStepSet(row: TimingRow, timing: TimingSettings): readonly StepValue[] {
   switch (row) {
     case "unit":
@@ -118,7 +117,7 @@ export function timingStepSet(row: TimingRow, timing: TimingSettings): readonly 
   }
 }
 
-/** A timing row's current value in its Step_Set's terms (words per minute for the unit). */
+/** A timing row's current value in its step set's terms (words per minute for the unit). */
 export function timingValue(row: TimingRow, timing: TimingSettings): StepValue {
   switch (row) {
     case "unit":
@@ -134,7 +133,7 @@ export function timingValue(row: TimingRow, timing: TimingSettings): StepValue {
   }
 }
 
-/** The timing with one row confirmed at `value`, keeping Safe_Timing. */
+/** The timing with one row confirmed at `value`, keeping safe timing. */
 export function withTimingValue(
   row: TimingRow,
   timing: TimingSettings,

@@ -6,10 +6,11 @@
  * valid state. Side effects are returned as effects for the PWA_Status controller to perform.
  *
  * - The note shows on the first `offline-ready` of this page load when the seen flag is not
- *   stored, and hides on the release of the first press that began after it appeared (D5).
+ *   stored, and hides on the release of the first press that began after it appeared, so the
+ *   press that was already down when it appeared cannot hide it unread.
  *   No timer hides it (one-switch.md: nothing important disappears on a timer).
  * - An update is applied only on the operator's request, once, and never while the Alarm is
- *   active (offline-and-deploy Requirements 6.1, 6.7, 6.9).
+ *   active, so a call for help is never cut off by a reload.
  */
 
 export interface PwaAnnouncement {
@@ -21,7 +22,7 @@ export interface PwaNotesState {
   readonly readyNote: "hidden" | "shown";
   /** True once a press has begun since the note appeared. */
   readonly pressSinceShown: boolean;
-  /** The note has been shown during this page load (Requirement 5.9). */
+  /** The note has been shown during this page load, so it never shows twice in one visit. */
   readonly shownThisLoad: boolean;
   readonly updateWaiting: boolean;
   readonly applying: boolean;

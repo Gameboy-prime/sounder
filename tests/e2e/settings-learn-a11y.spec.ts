@@ -15,8 +15,8 @@ import {
 } from "./helpers/switch";
 
 /**
- * Accessibility of the screens added by settings-and-learn: axe with the colour-contrast rule on,
- * in every theme (Requirement 32.5), and the 360 by 640 layout (Requirement 30.3). Every state is
+ * Accessibility of the Settings, Learn and About screens: axe with the colour-contrast rule on,
+ * in every theme, and the 360 by 640 layout. Every state is
  * reached with Space keydown and keyup only; the theme class is test set-up.
  */
 
@@ -31,7 +31,7 @@ async function axe(page: Page) {
 
 const STATES: readonly { name: string; testId: string; reach: (page: Page) => Promise<void> }[] = [
   {
-    name: "Welcome_Choices",
+    name: "welcome choices",
     testId: "welcome-choices",
     reach: async (page) => {
       await tap(page);
@@ -39,7 +39,7 @@ const STATES: readonly { name: string; testId: string; reach: (page: Page) => Pr
     },
   },
   {
-    name: "the Settings_Screen",
+    name: "the Settings screen",
     testId: "settings",
     reach: async (page) => {
       await wake(page);
@@ -57,7 +57,7 @@ const STATES: readonly { name: string; testId: string; reach: (page: Page) => Pr
     },
   },
   {
-    name: "the About_Screen",
+    name: "the About screen",
     testId: "about",
     reach: async (page) => {
       await wake(page);

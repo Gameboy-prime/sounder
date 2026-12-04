@@ -5,11 +5,9 @@ import { hold, keyLetters, longHold, openApp, scanTo, tap, wait, wake } from "./
 const highlighted = (page: import("@playwright/test").Page) =>
   page.locator('[data-testid="menu-item"][data-highlighted="true"] .action-menu__label');
 
-// The App's menu now has Phrases right after Speak and Alarm right before Close
-// (phrases-and-alarm Requirement 1.3), after "Clear learned words" (suggestions-and-shorthand
-// Requirement 7.1), More before Alarm (settings-and-learn Requirement 8.1), and suggestions
-// come first whenever the message ends in a token (Requirement 13.1). These tests follow that
-// contract with the same switch-only flows.
+// The App's menu has Phrases right after Speak and Alarm right before Close, "Clear learned
+// words" before More, More before Alarm, and suggestions first whenever the message ends in a
+// token. These tests follow that order with the same switch-only flows.
 const MENU_LABELS = [
   "Space",
   "Delete",

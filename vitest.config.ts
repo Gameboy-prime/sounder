@@ -42,16 +42,4 @@ export default defineConfig({
       },
     ],
   },
-  resolve: {
-    alias: {
-      "@engine": new URL("src/engine", import.meta.url).pathname,
-      "@input": new URL("src/input", import.meta.url).pathname,
-      "@compose": new URL("src/compose", import.meta.url).pathname,
-      "@speech": new URL("src/speech", import.meta.url).pathname,
-      "@state": new URL("src/state", import.meta.url).pathname,
-      "@data": new URL("src/data", import.meta.url).pathname,
-      "@ui": new URL("src/ui", import.meta.url).pathname,
-      "@app": new URL("src/app", import.meta.url).pathname,
-    },
-  },
 });

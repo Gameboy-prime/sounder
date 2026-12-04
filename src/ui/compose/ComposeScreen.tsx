@@ -14,7 +14,8 @@ import { StatusLine } from "./StatusLine";
 import { SuggestionStrip } from "./SuggestionStrip";
 import { Tape } from "./Tape";
 import { useComposeController } from "./useComposeController";
-import type { ComposeControllerDeps, NavigationTarget } from "./compose-controller";
+import type { ComposeControllerDeps } from "./compose-controller-types";
+import type { NavigationTarget } from "./menu-registry";
 import "./compose.css";
 
 interface ComposeScreenProps {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createLearnController } from "./learn-controller";
-import type { LearnControllerDeps, LearnOpening } from "./learn-controller";
+import type { LearnControllerDeps, LearnOpening } from "./learn-controller-types";
 import type { LearnSnapshot } from "./learn-snapshot";
 
 export interface LearnCallbacks {
@@ -9,7 +9,7 @@ export interface LearnCallbacks {
 }
 
 /**
- * React binding for the Learn_Controller. `deps` and `opening` must be stable between renders;
+ * React binding for the learn controller. `deps` and `opening` must be stable between renders;
  * the App builds them once per visit.
  */
 export function useLearnController(

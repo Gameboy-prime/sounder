@@ -53,7 +53,7 @@ const inputArb: fc.Arbitrary<SuggestInput> = fc
     blocklist: TEST_BLOCKLIST_SET,
   }));
 
-/** A Completion_Mode message whose token is a generated token. */
+/** A completion mode message whose token is a generated token. */
 const completionMessageArb = fc
   .tuple(messageArb, tokenArb)
   .map(([head, token]) => sentenceCase(head === "" ? token : `${head.trimEnd()} ${token}`));
@@ -93,8 +93,7 @@ describe("computeSuggestions", () => {
   });
 
   // Feature: suggestions-and-shorthand, Property 5: Mode gating
-  // Amended in the follow-up (item 2), requirement-driven (Requirement 19): Next_Word_Mode may
-  // now start with Finished_Word_Suggestions, and only those carry `replaces`.
+  // Next-word mode may start with finished-word suggestions, and only those carry `replaces`.
   it("gates kinds by mode", () => {
     fc.assert(
       fc.property(inputArb, (input) => {
@@ -131,10 +130,9 @@ describe("computeSuggestions", () => {
   });
 
   // Feature: suggestions-and-shorthand, Property 6: List shape, and the Blocklist filters only the bundled list
-  // Amended in the follow-up (item 5), at the user's request: the Blocklist no longer filters
-  // learned words, pairs or expansions. Requirement-driven change of behaviour, not a weakening:
-  // the test now states what must be offered (the result with an empty `blocklist` field) as
-  // well as what must not (an unlearned Blocklist completion).
+  // The blocklist no longer filters learned words, pairs or expansions. The test states what
+  // must be offered (the result with an empty `blocklist` field) as
+  // well as what must not (an unlearned blocklist completion).
   it("returns at most three distinct suggestions, and the Blocklist filters only the bundled list", () => {
     fc.assert(
       fc.property(inputArb, (input) => {
@@ -230,7 +228,7 @@ describe("computeSuggestions", () => {
           });
           const seen = new Set<string>();
           const expected: Suggestion[] = [];
-          // Follow-up (item 5), requirement-driven: no Blocklist filter on learned words or
+          // No blocklist filter on learned words or
           // expansions. List words are already absent from the index (`filteredList`).
           for (const s of [
             ...expansions,
@@ -284,13 +282,12 @@ describe("computeSuggestions", () => {
           }
           const position = new Map(filteredList(list).map((w, i) => [w, i]));
           const rank = (w: string) => (index ? position.get(w) : undefined) ?? ABSENT_RANK;
-          // Follow-up (item 5), requirement-driven: the Blocklist no longer filters pairs.
-          // Follow-up (item 2), requirement-driven (Requirement 19.4): the next words follow the
-          // Finished_Word_Suggestions, minus texts those already offer, in the slots they leave.
+          // The blocklist does not filter pairs. The next words follow the
+          // finished-word suggestions, minus texts those already offer, in the slots they leave.
           const finishedTexts = actual.filter((s) => s.replaces === "finished-word");
           const prefixLength = finishedTexts.length;
-          // With no expanders and no learned words, the only Finished_Word_Suggestions are
-          // completions of a Finished_Word that is not in the index.
+          // With no expanders and no learned words, the only finished-word suggestions are
+          // completions of a finished word that is not in the index.
           const fw = finishedWord(message);
           if (fw === null || (index !== null && position.has(fw.toLowerCase())))
             expect(finishedTexts).toEqual([]);
@@ -299,8 +296,10 @@ describe("computeSuggestions", () => {
           const offered = new Set(finishedTexts.map((s) => s.text.toLowerCase()));
           const expected = [...(pairs.get(normaliseWord(raw)) ?? new Map<string, number>())]
             .sort(
-              ([wa, ca], [wb, cb]) =>
-                cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0),
+              ([wordA, countA], [wordB, countB]) =>
+                countB - countA ||
+                rank(wordA) - rank(wordB) ||
+                (wordA < wordB ? -1 : wordA > wordB ? 1 : 0),
             )
             .map(([w]) => w)
             .filter((w) => !offered.has(w))
@@ -308,7 +307,7 @@ describe("computeSuggestions", () => {
           const nextWords = actual.slice(prefixLength);
           expect(texts(nextWords)).toEqual(expected);
           for (const s of nextWords) expect(s).toEqual({ kind: "next-word", text: s.text });
-          // No history: no next words, over any index; only the Finished_Word_Suggestions remain.
+          // No history: no next words, over any index; only the finished-word suggestions remain.
           expect(
             computeSuggestions({
               message,
@@ -359,7 +358,7 @@ describe("computeSuggestions", () => {
           if (firstCompletion !== -1) expect(lastExpansion).toBeLessThan(firstCompletion);
 
           // Expander order: expected order of every non-empty, distinct expansion text.
-          // Follow-up (item 5), requirement-driven: expansions are no longer Blocklist-filtered.
+          // Expansions are not blocklist-filtered.
           const token = currentToken(message);
           const order: string[] = [];
           for (const e of expanders) {
@@ -466,9 +465,9 @@ describe("computeSuggestions", () => {
     );
   });
 
-  // Feature: suggestions-and-shorthand, Property 25: Next_Word_Mode order: expansions, unknown-word completions, then next words
-  it("orders Next_Word_Mode as expansions, unknown-word completions, then next words", () => {
-    // Finished_Words biased towards shorthand keys and prefixes of learned and list words.
+  // Feature: suggestions-and-shorthand, Property 25: next-word mode order: expansions, unknown-word completions, then next words
+  it("orders next-word mode as expansions, unknown-word completions, then next words", () => {
+    // finished words biased towards shorthand keys and prefixes of learned and list words.
     const caseOf = (word: string, flips: readonly boolean[]) =>
       [...word].map((ch, i) => (flips[i % flips.length] ? ch.toUpperCase() : ch)).join("");
     fc.assert(
@@ -563,8 +562,10 @@ describe("computeSuggestions", () => {
           }
           const next = [...(pairs.get(normaliseWord(raw)) ?? new Map<string, number>())]
             .sort(
-              ([wa, ca], [wb, cb]) =>
-                cb - ca || rank(wa) - rank(wb) || (wa < wb ? -1 : wa > wb ? 1 : 0),
+              ([wordA, countA], [wordB, countB]) =>
+                countB - countA ||
+                rank(wordA) - rank(wordB) ||
+                (wordA < wordB ? -1 : wordA > wordB ? 1 : 0),
             )
             .map(([w]): Suggestion => ({ kind: "next-word", text: w }));
           const seen = new Set<string>();
@@ -589,7 +590,7 @@ describe("computeSuggestions", () => {
               replaces: "finished-word",
             });
           }
-          // A Known_Word with no expansion gives next words only.
+          // A known word with no expansion gives next words only.
           if (f !== null && forFinished.length === 0)
             for (const s of actual) expect(s.kind).toBe("next-word");
         },

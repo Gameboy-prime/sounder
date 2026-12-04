@@ -55,7 +55,7 @@ export class FakeEventTarget implements EventTarget_ {
   }
 }
 
-export class FakeDocumentTarget extends FakeEventTarget implements DocumentTarget {
+class FakeDocumentTarget extends FakeEventTarget implements DocumentTarget {
   visibilityState: "visible" | "hidden" = "visible";
 }
 
@@ -163,7 +163,7 @@ export function fakeEvent(fields: Record<string, unknown>): FakeEvent {
 // Raw-event streams for the hub property tests
 // ---------------------------------------------------------------------------
 
-export const GENERATED_KEYS = ["Space", "KeyF", "KeyJ", "KeyA"] as const;
+const GENERATED_KEYS = ["Space", "KeyF", "KeyJ", "KeyA"] as const;
 
 export type RawEvent =
   | { kind: "keydown"; code: string; repeat: boolean; dt: number }

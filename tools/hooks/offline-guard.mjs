@@ -144,8 +144,8 @@ export function findViolations(source) {
   const seen = new Set();
   return found
     .sort((a, b) => a.line - b.line)
-    .filter((v) => {
-      const key = `${v.line}:${v.message}`;
+    .filter((violation) => {
+      const key = `${violation.line}:${violation.message}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -166,7 +166,8 @@ export function checkFile(file, read = (f) => readFileSync(f, "utf8")) {
   const source = read(file);
   const lines = source.split("\n");
   const violations = findViolations(source).map(
-    (v) => `${file}:${v.line}: ${v.message}: ${(lines[v.line - 1] ?? "").trim()}`,
+    (violation) =>
+      `${file}:${violation.line}: ${violation.message}: ${(lines[violation.line - 1] ?? "").trim()}`,
   );
   return { ok: violations.length === 0, lines: violations };
 }

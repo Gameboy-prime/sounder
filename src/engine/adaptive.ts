@@ -9,7 +9,7 @@
  * - Clustering on raw durations avoids the chicken-and-egg problem of
  *   partitioning by the current threshold.
  * - Medians rather than means so one tremor spike barely moves the estimate.
- * - No step limit: medians provide natural robustness (Property 4.7), and
+ * - No step limit: medians already resist a single odd press, and
  *   removing the limit ensures the 12-press convergence guarantee holds
  *   exactly, regardless of starting unit.
  * - Threshold = geometric mean of dot-cluster median and dash-cluster median,

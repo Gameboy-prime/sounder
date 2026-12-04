@@ -1,6 +1,6 @@
 /**
- * The Number_Rows: what each one steps through, how its value reads, its range in words, and
- * the settings change a confirmed value makes (Requirements 12, 13 and 16).
+ * The number rows: what each one steps through, how its value reads, its range in words, and
+ * the settings change a confirmed value makes.
  *
  * Pure: no React, no DOM, no store.
  */
@@ -25,7 +25,7 @@ import type { StepValue } from "./value-stepper";
 export type NumberRowId = TimingRow | "voice-rate" | "voice-pitch" | "volume" | "text-size";
 
 /** A confirmed number: the change to store, and whether the minimum press had to be lowered. */
-export interface NumberChange {
+interface NumberChange {
   readonly change: Partial<Settings>;
   readonly minimumPressLowered: boolean;
 }
@@ -33,7 +33,7 @@ export interface NumberChange {
 export interface NumberRow {
   readonly id: NumberRowId;
   readonly label: string;
-  /** Timing rows that could stop presses being read as before are checked (Decision 3). */
+  /** Timing rows that could change how presses are read go through the timing check. */
   readonly needsTimingCheck: boolean;
   steps(settings: Settings): readonly StepValue[];
   read(settings: Settings): StepValue;

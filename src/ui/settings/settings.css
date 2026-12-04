@@ -1,5 +1,5 @@
 /*
- * Settings screen styles: the Swatch, the Number_Editor, the Value_Ruler and the previews.
+ * Settings screen styles: the Swatch, the number editor, the value ruler and the previews.
  * Tokens only; the frame, the scan list and its highlight live in src/ui/shared.
  */
 
@@ -33,7 +33,7 @@
   background-color: var(--color-signal);
 }
 
-/* ── Number_Editor ───────────────────────────────────────────────────────── */
+/* ── Number editor ───────────────────────────────────────────────────────── */
 
 .number-editor {
   flex: 1 1 auto;
@@ -85,7 +85,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ── Value_Ruler ─────────────────────────────────────────────────────────── */
+/* ── Value ruler ─────────────────────────────────────────────────────────── */
 
 .value-ruler {
   padding: 0 7px;

@@ -10,9 +10,9 @@ interface NumberEditorProps {
 }
 
 /**
- * The Number_Editor: the setting's pending value in large IBM Plex Mono, its range in words,
- * the Value_Ruler, and, where it helps, a live preview of the effect: the Hold_Meter's zones at
- * the pending timing (Timing_Preview) or a sample line at the pending text size.
+ * The number editor: the setting's pending value in large IBM Plex Mono, its range in words,
+ * the value ruler, and, where it helps, a live preview of the effect: the hold meter's zones at
+ * the pending timing (timing preview) or a sample line at the pending text size.
  *
  * Switch path: tap steps the value up and wraps at the end of its range, hold confirms, long
  * hold cancels; the controller reads every press. Scan position: none, it replaces the list

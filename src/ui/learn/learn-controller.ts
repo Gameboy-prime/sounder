@@ -1,88 +1,59 @@
 /**
- * Learn_Controller: the Lesson_List, the guided first minute and the Lessons (settings-and-learn
- * Requirements 24 to 28). It owns the Learn screen's view, runs the real keyer with the session's
- * timing so the operator learns on the same switch reading as Compose, turns keyer outputs into
- * Lesson_Engine events, saves progress, and publishes one immutable snapshot.
+ * Learn controller: the lesson list, the guided first minute and the lessons. It runs the real
+ * keyer with the session's timing, so the operator learns on the same switch reading as
+ * Compose, feeds the lesson engine, saves progress and publishes one immutable snapshot.
  *
  * Switch path (one-switch.md):
- *   - Lesson_List and the end of the Guide: tap next, hold choose, long hold back.
- *   - Guide and Lessons: tap is a dot, hold is a dash, long hold leaves (saving the position).
- *     SOS keyed as one unbroken sequence raises the Alarm, as in Compose.
+ *   - Lesson list and the end of the Guide: tap next, hold choose, long hold back.
+ *   - Guide and lessons: tap is a dot, hold is a dash, long hold leaves (saving the position).
+ *     SOS keyed as one unbroken sequence raises the alarm, as in Compose.
  * Nothing here runs on a timer: frames run only while the switch is down or a letter waits.
  */
 
-import type { Session } from "../../compose";
-import {
-  initialKeyerState,
-  keyerReduce,
-  lessonReduce,
-  buildTargets,
-  startGuide,
-  startLesson,
-} from "../../engine";
-import type { KeyerOutput, KeyerState, LessonEvent, LessonResult } from "../../engine";
+import { keyWithSession } from "../../compose";
+import { initialKeyerState, lessonReduce } from "../../engine";
+import type { KeyerEvent, KeyerState, LessonEvent } from "../../engine";
 import type { LessonDefinition } from "../../data";
-import type { Haptics, SwitchEvent } from "../../input";
-import type { LearnProgressStore, LessonLengths, SettingsStore } from "../../state";
-import type { Speaker } from "../../speech";
-import type { LiveAnnouncement } from "../shared/LiveRegion";
+import type { SwitchSource } from "../../input";
+import { createAnnouncer, createEmitter } from "../shared/emitter";
 import { scanGesture } from "../shared/scan-gesture";
 import { createSwitchPresses } from "../shared/switch-presses";
-import type { FinishedPress, SwitchPressesDeps } from "../shared/switch-presses";
-import { GUIDE_DONE, GUIDE_LETTERS, GUIDE_WORD, guidance, guideInstruction } from "./guide-steps";
-import { firstUnfinishedIndex, keyingScreen, lessonCards } from "./learn-views";
-import type { GuideOpener, LearnView } from "./learn-views";
+import type { FinishedPress } from "../shared/switch-presses";
+import { GUIDE_DONE, GUIDE_WORD, guidance, guideInstruction } from "./guide-steps";
+import { lessonEventFor } from "./keyer-to-lesson";
+import type { LearnController, LearnControllerDeps, LearnOpening } from "./learn-controller-types";
+import { learnNavReduce } from "./learn-nav";
+import type { LearnNavContext, LearnNavEffect } from "./learn-nav";
+import {
+  cardAfter,
+  firstUnfinishedIndex,
+  guideView,
+  isKeying,
+  keyingScreen,
+  lessonCards,
+  lessonView,
+  withGuidance,
+} from "./learn-views";
+import type { GuideOpener, KeyingView, LearnView } from "./learn-views";
 import { buildLearnSnapshot } from "./learn-snapshot";
 import type { LearnSnapshot } from "./learn-snapshot";
-
-export interface LearnControllerDeps extends SwitchPressesDeps {
-  readonly session: Session;
-  readonly settings: Pick<SettingsStore, "getSettings">;
-  readonly speaker: Speaker;
-  readonly haptics: Pick<Haptics, "letterPulse">;
-  readonly progress: LearnProgressStore;
-  readonly lessons: readonly LessonDefinition[];
-  readonly lessonLengths: LessonLengths;
-}
-
-/** The Learn screen opens on the Lesson_List (from More) or in the Guide (from Welcome_Choices). */
-export type LearnOpening =
-  { readonly kind: "list" } | { readonly kind: "guide"; readonly from: GuideOpener };
-
-export interface LearnController {
-  getSnapshot(): LearnSnapshot;
-  subscribe(listener: () => void): () => void;
-  start(): void;
-  stop(): void;
-  /** Keyed SOS. */
-  onAlarm(listener: () => void): () => void;
-  /** The operator left Learn for Compose. */
-  onLeave(listener: () => void): () => void;
-}
-
-const GUIDE_END_ITEMS = 3;
 
 export function createLearnController(
   deps: LearnControllerDeps,
   opening: LearnOpening,
 ): LearnController {
   const { session, sound, speaker, progress, lessons } = deps;
-  let view: LearnView = openingView(opening);
+  const announcer = createAnnouncer();
+  const changes = createEmitter();
+  const alarms = createEmitter();
+  const leaves = createEmitter();
+  let view: LearnView =
+    opening.kind === "guide" ? guideView(opening.from) : { kind: "list", index: firstUnfinished() };
   let keyer: KeyerState = freshKeyer();
-  let announcement: LiveAnnouncement = { id: 0, text: "" };
-  const listeners = new Set<() => void>();
-  const alarmListeners = new Set<() => void>();
-  const leaveListeners = new Set<() => void>();
   let snapshot: LearnSnapshot;
 
-  function openingView(open: LearnOpening): LearnView {
-    if (open.kind === "guide")
-      return { kind: "guide", state: startGuide(GUIDE_LETTERS), from: open.from, guidance: null };
-    return listView();
-  }
-
-  function listView(index?: number): Extract<LearnView, { kind: "list" }> {
-    return { kind: "list", index: index ?? firstUnfinishedIndex(lessons, progress.get()) };
+  function firstUnfinished(): number {
+    return firstUnfinishedIndex(lessons, progress.get());
   }
 
   function freshKeyer(): KeyerState {
@@ -90,74 +61,62 @@ export function createLearnController(
     return initialKeyerState(twoSwitch ? { twoSwitch: true, dotSwitchId: "dot" } : undefined);
   }
 
-  function announce(text: string): void {
-    announcement = { id: announcement.id + 1, text };
-  }
-
-  function leave(): void {
-    for (const listener of [...leaveListeners]) listener();
-  }
-
-  function lessonOf(number: number | null): LessonDefinition | undefined {
-    return lessons.find((lesson) => lesson.number === number);
+  function navContext(): LearnNavContext {
+    return { cards: lessonCards(lessons, progress.get(), deps.lessonLengths), lessons };
   }
 
   // ── entering views ──────────────────────────────────────────────────────
 
-  function showList(index?: number): void {
-    const next = listView(index);
-    view = next;
-    const card = lessonCards(lessons, progress.get(), deps.lessonLengths)[next.index];
-    announce(`Learn. ${card?.label ?? ""}`);
+  function showList(index = firstUnfinished()): void {
+    view = { kind: "list", index };
+    const card = navContext().cards[index];
+    announcer.announce(`Learn. ${card?.label ?? ""}`);
   }
 
-  function announceTarget(): void {
-    if (view.kind !== "guide" && view.kind !== "lesson") return;
-    const screen = keyingScreen(view, lessonOf(view.state.lesson));
-    announce(screen.target ? `${screen.instruction} ${screen.target.words}` : screen.instruction);
+  function announceTarget(current: KeyingView): void {
+    const lesson = lessons.find((candidate) => candidate.number === current.state.lesson);
+    const screen = keyingScreen(current, lesson);
+    announcer.announce(
+      screen.target ? `${screen.instruction} ${screen.target.words}` : screen.instruction,
+    );
   }
 
   function openLesson(lesson: LessonDefinition): void {
-    // A lesson in progress resumes; a finished one starts again from its first letter.
-    const saved = progress.get().inProgress;
-    const resume = saved?.lesson === lesson.number ? saved.position : 0;
-    const targets = buildTargets(
-      lesson.letters,
-      lesson.practice.map((item) => item.text),
-    );
-    view = { kind: "lesson", state: startLesson(lesson.number, targets, resume), guidance: null };
+    const next = lessonView(lesson, progress.get());
+    view = next;
     keyer = freshKeyer();
-    announceTarget();
+    announceTarget(next);
   }
 
   function openGuide(from: GuideOpener): void {
-    view = { kind: "guide", state: startGuide(GUIDE_LETTERS), from, guidance: null };
+    view = guideView(from);
     keyer = freshKeyer();
-    announce(guideInstruction(0));
+    announcer.announce(guideInstruction(0));
   }
 
   // ── lesson engine ───────────────────────────────────────────────────────
 
-  function applyLesson(event: LessonEvent): void {
-    if (view.kind !== "guide" && view.kind !== "lesson") return;
-    const result: LessonResult = lessonReduce(view.state, event);
-    const current = view;
-    view = { ...current, state: result.state };
+  function applyLesson(current: KeyingView, event: LessonEvent): void {
+    const result = lessonReduce(current.state, event);
+    let next: KeyingView = { ...current, state: result.state };
+    view = next;
     for (const effect of result.effects) {
       switch (effect.type) {
         case "advance":
           keyer = freshKeyer();
-          view = { ...view, guidance: null } as LearnView;
+          next = withGuidance(next, null);
+          view = next;
           if (!result.state.finished && result.state.lesson !== null) {
             progress.savePosition(result.state.lesson, effect.position);
           }
-          announceTarget();
+          announceTarget(next);
           break;
         case "relight": {
-          const target = targetOf(current);
+          const target = current.state.targets[current.state.position];
           const text = target ? guidance(target, effect.committed) : "";
-          view = { ...view, guidance: text } as LearnView;
-          announce(text);
+          next = withGuidance(next, text);
+          view = next;
+          announcer.announce(text);
           break;
         }
         case "finished":
@@ -170,98 +129,78 @@ export function createLearnController(
     }
   }
 
-  function targetOf(v: LearnView) {
-    if (v.kind !== "guide" && v.kind !== "lesson") return null;
-    return v.state.targets[v.state.position] ?? null;
-  }
-
-  function finish(current: LearnView): void {
+  function finish(current: KeyingView): void {
     if (current.kind === "guide") {
       speaker.speak(GUIDE_WORD);
       view = { kind: "guide-end", from: current.from, index: 0 };
-      announce(`${GUIDE_DONE} Start talking`);
+      announcer.announce(`${GUIDE_DONE} Start talking`);
       return;
     }
-    if (current.kind !== "lesson" || current.state.lesson === null) return;
     const number = current.state.lesson;
+    if (number === null) return;
     progress.markFinished(number);
-    showList(lessons.findIndex((lesson) => lesson.number === number) + 1);
-    announce(`Lesson ${number} done`);
+    showList(cardAfter(lessons, number));
+    announcer.announce(`Lesson ${number} done`);
   }
 
-  function leaveKeying(current: LearnView, position: number): void {
+  function leaveKeying(current: KeyingView, position: number): void {
     if (current.kind === "guide") {
-      if (current.from === "welcome") leave();
+      if (current.from === "welcome") leaves.emit();
       else showList(0);
       return;
     }
-    if (current.kind !== "lesson" || current.state.lesson === null) return;
     const number = current.state.lesson;
+    if (number === null) return;
     if (!current.state.finished) progress.savePosition(number, position);
-    showList(lessons.findIndex((lesson) => lesson.number === number) + 1);
+    showList(cardAfter(lessons, number));
   }
 
   // ── keyer ───────────────────────────────────────────────────────────────
 
-  function handleOutput(output: KeyerOutput): void {
-    switch (output.type) {
-      case "element":
-        applyLesson({ type: "element", value: output.value });
-        break;
-      case "character":
-        sound.playLetterCommitted();
-        deps.haptics.letterPulse(output.timestamp);
-        applyLesson({ type: "letter", value: output.value });
-        break;
-      case "command":
-        if (output.value === "cmd:alarm") {
-          for (const listener of [...alarmListeners]) listener();
-          break;
-        }
-        sound.playRejected();
-        applyLesson({ type: "wrong" });
-        break;
-      case "rejected":
-        sound.playRejected();
-        applyLesson({ type: "wrong" });
-        break;
-      case "long-hold":
-        applyLesson({ type: "back" });
-        break;
-      case "space":
-        // Lessons ignore word pauses (Requirement 26.12).
-        break;
-    }
-  }
-
-  function runKeyer(event: Parameters<typeof keyerReduce>[1], source: SwitchEvent["source"]): void {
-    if (view.kind !== "guide" && view.kind !== "lesson") return;
-    const timing = session.timing(source);
-    const result = keyerReduce(keyer, event, timing.config, timing.adaptive);
-    keyer = result.state;
-    session.setAdaptive(source, result.adaptive);
+  function runKeyer(event: KeyerEvent, source: SwitchSource): void {
+    if (!isKeying(view)) return;
+    const result = keyWithSession(session, keyer, event, source);
+    keyer = result.keyer;
     for (const output of result.outputs) {
-      handleOutput(output);
-      if (view.kind !== "guide" && view.kind !== "lesson") break;
+      const step = lessonEventFor(output);
+      if (step === "alarm") alarms.emit();
+      else if (step !== null) {
+        if (step.cue === "letter") {
+          sound.playLetterCommitted();
+          deps.haptics.letterPulse(output.timestamp);
+        } else if (step.cue === "rejected") {
+          sound.playRejected();
+        }
+        if (isKeying(view)) applyLesson(view, step.event);
+      }
+      // A finished or left lesson takes no more outputs from this press.
+      if (!isKeying(view)) break;
     }
   }
 
   // ── scan lists ──────────────────────────────────────────────────────────
 
-  function chooseInList(index: number): void {
-    const cards = lessonCards(lessons, progress.get(), deps.lessonLengths);
-    const card = cards[index];
-    if (!card || card.kind === "back") return leave();
-    if (card.id === "first-minute") return openGuide("list");
-    const lesson = lessons[index - 1];
-    if (lesson) openLesson(lesson);
-  }
-
-  function chooseAtGuideEnd(from: GuideOpener, index: number): void {
-    if (index === 0) return leave();
-    if (index === 1) return showList();
-    if (from === "welcome") leave();
-    else showList(0);
+  function carryOut(effect: LearnNavEffect): void {
+    switch (effect.type) {
+      case "announce":
+        announcer.announce(effect.text);
+        break;
+      case "item-chosen":
+        sound.playItemChosen();
+        break;
+      case "leave":
+        leaves.emit();
+        break;
+      case "open-guide":
+        openGuide("list");
+        break;
+      case "open-lesson":
+        openLesson(effect.lesson);
+        break;
+      case "show-list":
+        showList(effect.index);
+        break;
+    }
   }
 
   function onScanPress(press: FinishedPress): void {
@@ -273,28 +212,9 @@ export function createLearnController(
       press.switchId,
     );
     if (gesture === "ignored") return;
-    const length =
-      view.kind === "list"
-        ? lessonCards(lessons, progress.get(), deps.lessonLengths).length
-        : GUIDE_END_ITEMS;
-    if (gesture === "next") {
-      view = { ...view, index: (view.index + 1) % length };
-      announce(scanLabel(view));
-      return;
-    }
-    sound.playItemChosen();
-    if (view.kind === "list") return gesture === "back" ? leave() : chooseInList(view.index);
-    return chooseAtGuideEnd(view.from, gesture === "back" ? 2 : view.index);
-  }
-
-  function scanLabel(v: LearnView): string {
-    if (v.kind === "list") {
-      const card = lessonCards(lessons, progress.get(), deps.lessonLengths)[v.index];
-      return card
-        ? `${card.label}${card.value ? `: ${card.value}` : ""}. ${card.description ?? ""}`
-        : "";
-    }
-    return v.kind === "guide-end" ? (["Start talking", "Lessons", "Close"][v.index] ?? "") : "";
+    const result = learnNavReduce(view, gesture, navContext());
+    view = result.view;
+    for (const effect of result.effects) carryOut(effect);
   }
 
   // ── presses ─────────────────────────────────────────────────────────────
@@ -307,7 +227,7 @@ export function createLearnController(
       );
     },
     onPress(press) {
-      if (view.kind === "guide" || view.kind === "lesson") {
+      if (isKeying(view)) {
         runKeyer({ type: "up", timestamp: press.upAt, switchId: press.switchId }, press.source);
       } else {
         onScanPress(press);
@@ -316,8 +236,7 @@ export function createLearnController(
     onFrame(now) {
       runKeyer({ type: "tick", timestamp: now }, presses.activeSource() ?? "keyboard");
     },
-    wantsFrames: () =>
-      (view.kind === "guide" || view.kind === "lesson") && keyer.sequence.length > 0,
+    wantsFrames: () => isKeying(view) && keyer.sequence.length > 0,
     onInterrupt() {
       keyer = freshKeyer();
     },
@@ -333,7 +252,7 @@ export function createLearnController(
       lessonLengths: deps.lessonLengths,
       persistence: progress.persistence(),
       sequence: keyer.sequence,
-      announcement,
+      announcement: announcer.current(),
       activeSource: source,
       timing: session.effective(source ?? "keyboard"),
       now: presses.now(),
@@ -343,37 +262,22 @@ export function createLearnController(
 
   function emit(): void {
     rebuild();
-    for (const listener of [...listeners]) listener();
+    changes.emit();
   }
 
-  if (view.kind === "guide") announce(guideInstruction(0));
+  if (view.kind === "guide") announcer.announce(guideInstruction(0));
   else if (view.kind === "list") showList(view.index);
   rebuild();
 
   return {
     getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: changes.subscribe,
     start() {
       presses.start();
       emit();
     },
     stop: () => presses.stop(),
-    onAlarm(listener) {
-      alarmListeners.add(listener);
-      return () => {
-        alarmListeners.delete(listener);
-      };
-    },
-    onLeave(listener) {
-      leaveListeners.add(listener);
-      return () => {
-        leaveListeners.delete(listener);
-      };
-    },
+    onAlarm: alarms.subscribe,
+    onLeave: leaves.subscribe,
   };
 }

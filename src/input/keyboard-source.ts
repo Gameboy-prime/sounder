@@ -28,11 +28,11 @@ const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
 function isEditable(target: unknown): boolean {
   if (typeof target !== "object" || target === null) return false;
-  const el = target as ElementLike;
-  if (typeof el.tagName === "string" && EDITABLE_TAGS.has(el.tagName.toUpperCase())) {
+  const element = target as ElementLike;
+  if (typeof element.tagName === "string" && EDITABLE_TAGS.has(element.tagName.toUpperCase())) {
     return true;
   }
-  return typeof el.closest === "function" && el.closest(EDITABLE_SELECTOR) != null;
+  return typeof element.closest === "function" && element.closest(EDITABLE_SELECTOR) != null;
 }
 
 function validate(config: KeyboardConfig): void {

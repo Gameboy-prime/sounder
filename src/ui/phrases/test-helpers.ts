@@ -1,5 +1,5 @@
 /**
- * Fakes for the Phrases_Controller and Phrases_Screen tests. Never imported by production code.
+ * The Phrases controller rig for controller and screen tests. Never imported by production code.
  */
 
 import { createSession } from "../../compose";
@@ -14,33 +14,18 @@ import type { PhraseList, PhrasesStore } from "../../state";
 import { memoryStorage } from "../../state/test-helpers";
 import {
   createFakeClock,
-  createFakeHub,
   createFakeScheduler,
+  createFakeScreenHub,
   createFakeWallClock,
-} from "../compose/test-helpers";
-import type { FakeClock, FakeHub, FakeScheduler, FakeWallClock } from "../compose/test-helpers";
+} from "../shared/test-helpers";
+import type {
+  FakeClock,
+  FakeScheduler,
+  FakeScreenHub,
+  FakeWallClock,
+} from "../shared/test-helpers";
 import { createPhrasesController } from "./phrases-controller";
 import type { PhrasesController, PhrasesControllerDeps } from "./phrases-controller";
-
-/** The fake hub with the ScreenHub's `onInterrupt`, and a way to fire it. */
-export interface FakeScreenHub extends FakeHub {
-  onInterrupt(listener: () => void): () => void;
-  interrupt(): void;
-}
-
-export function createFakeScreenHub(): FakeScreenHub {
-  const base = createFakeHub();
-  const interrupts = new Set<() => void>();
-  return Object.assign(base, {
-    onInterrupt(listener: () => void) {
-      interrupts.add(listener);
-      return () => void interrupts.delete(listener);
-    },
-    interrupt() {
-      for (const listener of [...interrupts]) listener();
-    },
-  });
-}
 
 export interface PhrasesRig {
   controller: PhrasesController;
@@ -114,9 +99,9 @@ export function createPhrasesRig(options?: {
     longHold: timing.longHoldThresholdMs + 200,
   };
 
-  function press(holdMs: number, opts?: { source?: SwitchSource; switchId?: SwitchId }): void {
-    const source = opts?.source ?? "keyboard";
-    const switchId = opts?.switchId ?? "primary";
+  function press(holdMs: number, options?: { source?: SwitchSource; switchId?: SwitchId }): void {
+    const source = options?.source ?? "keyboard";
+    const switchId = options?.switchId ?? "primary";
     const downAt = clock.now();
     hub.emit({ type: "down", switchId, source, timestamp: downAt });
     clock.set(downAt + holdMs);

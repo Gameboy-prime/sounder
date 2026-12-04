@@ -1,6 +1,6 @@
 /**
  * Suggestion announcements for the polite live region: only when the list changes, never for
- * an empty list (Requirement 14).
+ * an empty list, so a screen reader user hears each new list once.
  */
 
 import type { SuggestionView } from "./suggestion-view";

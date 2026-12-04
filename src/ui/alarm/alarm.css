@@ -1,5 +1,5 @@
 /*
- * Alarm_Overlay. Tokens only. --color-alarm is used for the heading and the border band, the
+ * Alarm overlay. Tokens only. --color-alarm is used for the heading and the border band, the
  * two alarm indicators, and nowhere else. The background never changes.
  */
 
@@ -133,7 +133,7 @@
   border: 0;
 }
 
-/* Stop_Meter: a live signal, so --color-signal, as the Hold_Meter. Room is kept for it. */
+/* Stop meter: a live signal, so --color-signal, as the hold meter. Room is kept for it. */
 .alarm-stop-meter {
   display: flex;
   flex-direction: column;

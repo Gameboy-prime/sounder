@@ -17,7 +17,7 @@ function reference(list: readonly string[], blocklist: ReadonlySet<string>): str
 }
 
 describe("word index", () => {
-  // Feature: suggestions-and-shorthand, Property 13: The Word_Index agrees with a linear filter
+  // Feature: suggestions-and-shorthand, Property 13: The word index agrees with a linear filter
   it("agrees with a linear filter, for any step size", () => {
     fc.assert(
       fc.property(

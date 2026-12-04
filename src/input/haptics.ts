@@ -1,16 +1,16 @@
 /**
- * Haptics: short vibration pulses for presses and committed letters (Requirement 18).
+ * Haptics: short vibration pulses for presses and committed letters.
  *
  * A very short pulse on every switch down and a slightly longer one on every committed letter,
  * while the vibration setting is on. No pulse while the Alarm shows, and never more than three
- * in a second (the Pulse_Limiter). Timestamps come in as parameters from the injected Clock; the
+ * in a second (the pulse limiter). Timestamps come in as parameters from the injected Clock; the
  * browser is reached only through `VibrationApi`.
  */
 
 import { allowPulse, recentPulses } from "./pulse-limiter";
 
-export const PRESS_PULSE_MS = 10;
-export const LETTER_PULSE_MS = 30;
+const PRESS_PULSE_MS = 10;
+const LETTER_PULSE_MS = 30;
 
 /** The only part of `navigator.vibrate` Sounder uses. */
 export interface VibrationApi {

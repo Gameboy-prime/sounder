@@ -1,10 +1,8 @@
 /**
- * Compose layer public surface
+ * Compose layer public surface: what other folders use.
  *
- * Message composition logic. No React imports. The UI subscribes to state from here.
- *
- * Implemented: composer (message, conversation log, tape history), suggestions and
- * shorthand (pure logic in ./suggest, re-exported below).
+ * Message composition logic, the vocabulary rules and the suggestions. No React imports; the
+ * UI subscribes to state from here.
  *
  * Composer invariants (from morse-engine.md):
  *   - Delete after adding a character returns the message to what it was.
@@ -13,19 +11,9 @@
  *   - Speaking moves the message to the log unchanged (trimmed), leaves composer empty.
  */
 
-export type {
-  AcceptSuggestion,
-  ComposerAction,
-  ComposerEvent,
-  ComposerInput,
-  ComposerResult,
-  ComposerState,
-  LogEntry,
-  LogPhrase,
-  MenuCommand,
-  TapeEntry,
-} from "./types";
-export { acceptText, composerReduce, initialComposerState, sentenceCase } from "./composer";
-export { createSession } from "./session";
-export type { Session, SourceTiming } from "./session";
+export type { ComposerEvent, ComposerInput, ComposerState, LogEntry, TapeEntry } from "./types";
+export { acceptText, composerReduce } from "./composer";
+export { createSession, keyWithSession } from "./session";
+export type { AdaptiveSnapshot, Session } from "./session";
+export { createVocabularyRules } from "./vocabulary";
 export * from "./suggest";

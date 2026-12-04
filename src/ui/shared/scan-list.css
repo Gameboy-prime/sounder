@@ -2,7 +2,7 @@
  * ScanList: an in-page scan list for the switch screens (Phrases and later screens).
  * Colours come only from the tokens in src/ui/theme.css.
  *
- * The Scan_Highlight (one-switch.md, design-language.md): a 4 px brass border, a slight
+ * The scan highlight (one-switch.md, design-language.md): a 4 px brass border, a slight
  * scale-up and a pointer mark, so it never relies on colour alone. Declared once here as
  * `.scan-item.is-highlighted`.
  */
@@ -99,7 +99,7 @@
   color: var(--color-muted);
 }
 
-/* A Setting_Row: label on the left, current value on the right in IBM Plex Mono. */
+/* A setting row: label on the left, current value on the right in IBM Plex Mono. */
 .scan-item--setting {
   align-items: center;
   font-size: calc(1.125rem * var(--text-scale, 1));

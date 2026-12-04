@@ -3,7 +3,7 @@ import type { SwitchSource } from "../../input";
 import { sourceLabel } from "./source-label";
 
 /** The gestures as they work on Compose. Other screens pass their own `hint`. */
-export const COMPOSE_KEY_HINT = "Tap dot · Hold dash · Long hold menu";
+const COMPOSE_KEY_HINT = "Tap dot · Hold dash · Long hold menu";
 
 interface BrassKeyProps {
   readonly pressed: boolean;

@@ -6,7 +6,7 @@
  * The service worker sits behind the small `PwaAdapter` interface (src/app/pwa-register.ts
  * in the browser, a fake in tests). The hub subscription is passive: it only reads `down` and
  * `up`, never prevents a default, never moves focus and never touches the Compose controller,
- * so switch processing is the same with or without the Ready_Note.
+ * so switch processing is the same with or without the ready note.
  */
 
 import type { SwitchEvent } from "../input";
@@ -35,11 +35,11 @@ export interface PwaStatusDeps {
   readonly hub: Pick<ScreenHub, "subscribe">;
   readonly seen: OfflineNoteStore;
   readonly isAlarmActive: () => boolean;
-  /** Called just before an update is applied, to keep the Message and log (D6). */
+  /** Called just before an update is applied, to keep the message and log. */
   readonly saveCarryOver: () => void;
 }
 
-export interface PwaSnapshot {
+interface PwaSnapshot {
   readonly readyNote: "hidden" | "shown";
   readonly updateWaiting: boolean;
   /** onOfflineReady fired during this page load (a test hook). */
@@ -55,7 +55,7 @@ export interface PwaStatus {
   start(): void;
   /** Unsubscribes from the hub. */
   stop(): void;
-  /** The Update_Item's confirmed action. Ignored unless an update waits and the Alarm is idle. */
+  /** The Update item's confirmed action. Ignored unless an update waits and the Alarm is idle. */
   requestUpdate(): void;
 }
 
@@ -99,7 +99,7 @@ export function createPwaStatus(deps: PwaStatusDeps): PwaStatus {
       else if (effect === "apply-update") {
         deps.saveCarryOver();
         void deps.adapter?.applyUpdate().catch(() => {
-          // The page keeps running the current version; `applying` stays set (Error Handling).
+          // The page keeps running the current version, which still works; `applying` stays set.
         });
       }
     }

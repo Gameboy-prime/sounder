@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LetterPauseRing } from "./LetterPauseRing";
 import { remainingPause } from "./pause-ring";
 
-// Split out of HoldMeter.test.tsx when the HoldMeter moved to src/ui/shared (phrases-and-alarm 8.1).
+// Split out of HoldMeter.test.tsx when the hold meter moved to src/ui/shared.
 // The ring stays in Compose, so its tests stay here, unchanged.
 
 afterEach(cleanup);

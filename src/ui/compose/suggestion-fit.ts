@@ -1,5 +1,5 @@
 /**
- * How many suggestion pills fit in one row, in rank order (Requirement 12.4). Pure.
+ * How many suggestion pills fit in one row, in rank order. Pure.
  */
 export function visiblePillCount(
   rowWidth: number,

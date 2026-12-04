@@ -9,7 +9,7 @@ import { useReducedMotion } from "./useReducedMotion";
 import { useScanScreen } from "./useScanScreen";
 import "./welcome-choices.css";
 
-export const WELCOME_CHOICES_TITLE = "Choose how to begin";
+const WELCOME_CHOICES_TITLE = "Choose how to begin";
 
 const ITEMS: readonly ScanItemView[] = [
   {
@@ -39,14 +39,14 @@ interface WelcomeChoicesProps {
 }
 
 /**
- * Welcome_Choices: after the first press on the Welcome screen, two large cards, Start talking
+ * Welcome choices: after the first press on the Welcome screen, two large cards, Start talking
  * and Learn Morse first, each with one line saying what happens next, then Back.
  *
  * Switch path (one-switch.md): tap moves between the cards and Back and wraps; hold chooses;
  * long hold, or Back, returns to the Welcome screen.
  *
  * Scan order: Start talking (highlighted first), Learn Morse first, Back. It is the only focus
- * order; the Brass_Key has no scan position. Nothing here moves on a timer.
+ * order; the brass key has no scan position. Nothing here moves on a timer.
  */
 export function WelcomeChoices({ deps, onChoose, onBack }: WelcomeChoicesProps) {
   const options = useMemo(() => ({ title: WELCOME_CHOICES_TITLE, items: ITEMS }), []);

@@ -24,7 +24,7 @@ function input(message: string, extra: Partial<SuggestInput> = {}): SuggestInput
   };
 }
 
-describe("computeSuggestions in Next_Word_Mode", () => {
+describe("computeSuggestions in next-word mode", () => {
   it('"Wtr " offers the "water" expansion first, marked to replace the finished word', () => {
     const pairs = new Map([["wtr", new Map([["please", 2]])]]);
     expect(computeSuggestions(input("Wtr ", { pairs }))).toEqual([
@@ -39,7 +39,7 @@ describe("computeSuggestions in Next_Word_Mode", () => {
     ]);
   });
 
-  it('"Need " (a Known_Word) offers next words only', () => {
+  it('"Need " (a known word) offers next words only', () => {
     const pairs = new Map([
       [
         "need",
@@ -64,14 +64,14 @@ describe("computeSuggestions in Next_Word_Mode", () => {
     ]);
   });
 
-  it('"Wtr, " has no Finished_Word and offers only next words', () => {
+  it('"Wtr, " has no finished word and offers only next words', () => {
     const pairs = new Map([["wtr", new Map([["please", 2]])]]);
     expect(computeSuggestions(input("Wtr, ", { pairs }))).toEqual([
       { kind: "next-word", text: "please" },
     ]);
   });
 
-  it("a learned Blocklist word is offered for its prefix; a Blocklist word only in the Word_List is not", () => {
+  it("a learned Blocklist word is offered for its prefix; a Blocklist word only in the word list is not", () => {
     expect(computeSuggestions(input("Ba")).map((s) => s.text)).toEqual(["badge"]);
     expect(
       computeSuggestions(input("Ba", { learned: new Map([["bad", 1]]) })).map((s) => s.text),

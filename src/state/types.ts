@@ -1,5 +1,5 @@
 /**
- * Settings types (settings-and-learn Requirement 9).
+ * Settings types.
  *
  * Timing values are stored in their natural units (ms or units) and kept inside the ranges
  * `clampTimingConfig` enforces (morse-engine.md).
@@ -22,7 +22,7 @@ export interface KeyboardKeys {
   readonly dash: string;
 }
 
-/** The configured timing, one profile for every switch source (Decision 6). */
+/** The configured timing, one profile for every switch source; each source still adapts on its own. */
 export interface TimingSettings {
   /** 60 to 1200 ms. */
   readonly unitMs: number;
@@ -32,7 +32,7 @@ export interface TimingSettings {
   readonly letterPauseUnits: number;
   /** 6 to 30 units, or null for Off. */
   readonly wordPauseUnits: number | null;
-  /** 0 to 500 ms, always shorter than the dot/dash threshold (Safe_Timing). */
+  /** 0 to 500 ms, always shorter than the dot/dash threshold (safe timing). */
   readonly minimumPressMs: number;
 }
 
@@ -81,7 +81,7 @@ export interface SettingsStore {
   setTheme(theme: Theme | null): void;
   setTextScale(scale: number): void;
   setReducedMotion(mode: ReducedMotionSetting): void;
-  /** Voice, Sound and Display back to their defaults; Input and Timing stay (Decision 12). */
+  /** Voice, Sound and Display back to their defaults; Input and Timing stay, so the switch keeps working. */
   resetVoiceSoundDisplay(): void;
   subscribe(listener: (settings: Settings) => void): () => void;
   /** "memory-only" when settings cannot be saved on this device. */

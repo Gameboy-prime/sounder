@@ -1,5 +1,5 @@
 /**
- * Property tests for the Alarm_Machine (phrases-and-alarm design, Properties 17 to 21).
+ * Property tests for the alarm machine (phrases-and-alarm design, Properties 17 to 21).
  */
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -86,8 +86,8 @@ const isRaiseOrStop = (o: AlarmOutput) => o.type === "raised" || o.type === "sto
 
 // ---------------------------------------------------------------------------
 
-describe("Alarm_Machine properties", () => {
-  // Feature: phrases-and-alarm, Property 17: The Alarm_Machine is total
+describe("alarm machine properties", () => {
+  // Feature: phrases-and-alarm, Property 17: The alarm machine is total
   it("Property 17: any event sequence gives a valid state, live only with a usable long hold", () => {
     fc.assert(
       fc.property(events(ALL_KINDS, 80), (list) => {

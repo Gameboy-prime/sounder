@@ -1,6 +1,6 @@
 /**
- * What the Learn screen shows in each of its views, built from the Lesson_Engine state and the
- * saved progress (Requirements 24 to 26). Pure: the learn controller calls these after every
+ * What the Learn screen shows in each of its views, built from the lesson engine state and the
+ * saved progress. Pure: the learn controller calls these after every
  * event, and the screen only renders the result.
  *
  *   list       First minute, Lesson 1 to 6, Back
@@ -9,12 +9,12 @@
  *   lesson     one Lesson, keyed with Morse
  */
 
-import { currentTarget, encode } from "../../engine";
+import { buildTargets, currentTarget, encode, startGuide, startLesson } from "../../engine";
 import type { Element, LessonState, LessonTarget } from "../../engine";
 import type { LessonDefinition } from "../../data";
 import type { LearnProgress } from "../../state";
 import type { ScanItemView } from "../shared/ScanList";
-import { GUIDE_STEP_COUNT, guideInstruction, guideStep } from "./guide-steps";
+import { GUIDE_LETTERS, GUIDE_STEP_COUNT, guideInstruction, guideStep } from "./guide-steps";
 
 /** Where the Guide returns on Close or a long hold. */
 export type GuideOpener = "welcome" | "list";
@@ -34,10 +34,52 @@ export interface LessonCard extends ScanItemView {
   readonly stamped: boolean;
 }
 
-export const LEARN_TITLE = "Learn";
-export const FIRST_MINUTE_LABEL = "First minute";
+/** The views where the operator keys Morse. */
+export type KeyingView = Extract<LearnView, { kind: "guide" | "lesson" }>;
+/** The views that are scan lists. */
+export type LearnListView = Extract<LearnView, { kind: "list" | "guide-end" }>;
 
-/** The Lesson_List: First minute, one card per lesson, then Back (Requirement 25). */
+const LEARN_TITLE = "Learn";
+const FIRST_MINUTE_LABEL = "First minute";
+
+/** The end of the Guide: where to go next, then Close. */
+export const GUIDE_END_ITEMS: readonly ScanItemView[] = [
+  { id: "start", label: "Start talking", kind: "card", description: "Go to Compose." },
+  { id: "lessons", label: "Lessons", kind: "card", description: "Learn the next letters." },
+  { id: "close", label: "Close", kind: "back" },
+];
+
+/** The same Guide or Lesson, showing `text` as the hint under the target, or none for null. */
+export function withGuidance(view: KeyingView, text: string | null): KeyingView {
+  return { ...view, guidance: text };
+}
+
+export function isKeying(view: LearnView): view is KeyingView {
+  return view.kind === "guide" || view.kind === "lesson";
+}
+
+/** The Guide at its first step. */
+export function guideView(from: GuideOpener): KeyingView {
+  return { kind: "guide", state: startGuide(GUIDE_LETTERS), from, guidance: null };
+}
+
+/** A lesson in progress resumes where it was left; any other starts from its first letter. */
+export function lessonView(lesson: LessonDefinition, progress: LearnProgress): KeyingView {
+  const saved = progress.inProgress;
+  const resume = saved?.lesson === lesson.number ? saved.position : 0;
+  const targets = buildTargets(
+    lesson.letters,
+    lesson.practice.map((item) => item.text),
+  );
+  return { kind: "lesson", state: startLesson(lesson.number, targets, resume), guidance: null };
+}
+
+/** The lesson list card after a lesson's own, so finishing or leaving it offers the next one. */
+export function cardAfter(lessons: readonly LessonDefinition[], lesson: number): number {
+  return lessons.findIndex((candidate) => candidate.number === lesson) + 1;
+}
+
+/** The lesson list: First minute, one card per lesson, then Back. */
 export function lessonCards(
   lessons: readonly LessonDefinition[],
   progress: LearnProgress,
@@ -85,7 +127,7 @@ export function firstUnfinishedIndex(
   return index === -1 ? 0 : index + 1;
 }
 
-export interface KeyingTarget {
+interface KeyingTarget {
   /** The letter, or null for a dot or dash step. */
   readonly letter: string | null;
   /** The code drawn as shapes under the letter. */
@@ -103,7 +145,7 @@ export interface KeyingScreen {
   readonly guidance: string | null;
 }
 
-export function targetView(target: LessonTarget): KeyingTarget {
+function targetView(target: LessonTarget): KeyingTarget {
   if (target.kind === "element") {
     return { letter: null, code: [target.element], words: target.element };
   }

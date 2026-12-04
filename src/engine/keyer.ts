@@ -1,5 +1,7 @@
 /**
  * Keyer reducer.
+ * Kept in one file over 300 lines: it is one state machine, and its timing rules are pinned
+ * together by the engine's property tests.
  *
  * A pure reducer over {down, up, tick} events that:
  *   - classifies press durations into dots, dashes, long-holds, and ignored
@@ -42,7 +44,7 @@ import { effectiveTiming } from "./effective-timing.js";
 // ---------------------------------------------------------------------------
 
 /** Return a fresh KeyerState (message not yet started). */
-export function initialKeyerState(opts?: {
+export function initialKeyerState(options?: {
   twoSwitch?: boolean;
   dotSwitchId?: string;
 }): KeyerState {
@@ -52,8 +54,8 @@ export function initialKeyerState(opts?: {
     lastUpTime: 0,
     lastDownTime: 0,
     spaceArmed: false,
-    twoSwitch: opts?.twoSwitch ?? false,
-    dotSwitchId: opts?.dotSwitchId ?? null,
+    twoSwitch: options?.twoSwitch ?? false,
+    dotSwitchId: options?.dotSwitchId ?? null,
   };
 }
 
@@ -271,17 +273,17 @@ function checkGap(
 ): GapCheckResult {
   const gapMs = timestamp - state.lastUpTime;
   const outputs: KeyerOutput[] = [];
-  let cur = state;
+  let current = state;
 
   // ── Letter pause: commit pending sequence ─────────────────────────────────
   // Commit and space outputs carry the moment the pause ran out, not the time
   // of the event that noticed it. That keeps outputs independent of how often
   // the caller ticks and of any bounce that arrives during the pause.
-  if (cur.phase === "gap" && gapMs >= timing.letterPauseMs && cur.sequence.length > 0) {
-    const committed = commitSequence(cur.sequence, state.lastUpTime + timing.letterPauseMs);
+  if (current.phase === "gap" && gapMs >= timing.letterPauseMs && current.sequence.length > 0) {
+    const committed = commitSequence(current.sequence, state.lastUpTime + timing.letterPauseMs);
     outputs.push(...committed.outputs);
-    cur = {
-      ...cur,
+    current = {
+      ...current,
       sequence: [],
       phase: "gap", // stay in gap so the word-pause check can run
       // Arm space only on a character commit, and only while word pause is
@@ -295,15 +297,15 @@ function checkGap(
   // and there is no pending sequence.
   if (
     timing.wordPauseMs !== null &&
-    cur.spaceArmed &&
-    cur.sequence.length === 0 &&
+    current.spaceArmed &&
+    current.sequence.length === 0 &&
     gapMs >= timing.wordPauseMs
   ) {
     outputs.push({ type: "space", timestamp: state.lastUpTime + timing.wordPauseMs });
-    cur = { ...cur, spaceArmed: false };
+    current = { ...current, spaceArmed: false };
   }
 
-  return { state: cur, outputs, adaptive };
+  return { state: current, outputs, adaptive };
 }
 
 // ---------------------------------------------------------------------------

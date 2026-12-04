@@ -68,7 +68,7 @@ The first time the app has been cached for offline use, a small "Ready offline" 
 - **Sound** (`src/speech/sound-service.ts`). A sine sidetone while the switch is down (Tone, the default), click and clack (Sounder), or Off, with quiet cues for a committed letter, a rejected sequence, the menu opening and an item chosen. Synthesised with the Web Audio API; there are no audio files.
 - **Suggestions** (`src/compose/suggest/`, `src/ui/compose/suggestion-service.ts`). Up to three completions of the word being keyed, ranked by a bundled list of 9,964 English words and lifted by the words the operator has spoken; next-word suggestions after a space, from the operator's own word pairs. The word list loads as a separate chunk after Compose first shows.
 - **Shorthand** (`src/data/shorthand.ts`). Telegraph-style abbreviations expand when accepted: `pls` please, `ty` thank you, `u` you, `ur` your, `wtr` water, `msg` message, `tmrw` tomorrow, `abt` about, `ok` okay, `rn` right now. Shorthand is never expanded automatically.
-- **Learned words** (`src/state/vocabulary*.ts`). Words and word pairs are learned only from spoken messages. "Clear learned words" in the menu forgets them after a confirmation.
+- **Learned words** (`src/compose/vocabulary.ts`, `src/state/vocabulary-store.ts`). Words and word pairs are learned only from spoken messages. The rules for learning live in `src/compose`; the store in `src/state` saves them and keeps data written by a newer version untouched. "Clear learned words" in the menu forgets them after a confirmation.
 - **Quick phrases** (`src/ui/phrases/`, `src/state/phrases*.ts`). Yes, No, Thank you, I need help, I am in pain, I am thirsty, I need the bathroom, Please wait and I love you, then "Add current message", "Edit phrases" (Move up, Delete, Restore defaults) and "Back".
 - **Alarm** (`src/engine/alarm-machine.ts`, `src/speech/alarm-sound.ts`, `src/ui/alarm/`). Keying SOS (`...---...`) or choosing Alarm in the menu shows a full-screen "Help needed" overlay over any screen, sounds a loud, slow two-tone alarm and speaks "I need help" once. Taps and holds do not stop it; a long hold does, as soon as the press reaches the long hold. A carer can also press the "Stop alarm" button.
 - **Offline and installable** (`vite.config.ts`, `src/app/pwa-*.ts`). A web manifest and a service worker that precaches the app shell, the fonts, the word list and all data, so after the first load Sounder works with no connection. It can be installed to the home screen from the browser's menu.
@@ -164,7 +164,7 @@ One-time setup: in the repository, Settings > Pages > Build and deployment > Sou
 | `npm run test` | Vitest: the `unit` project (unit and property tests), then the `perf` project (the suggestion timing test, alone) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run check` | Typecheck, lint, `npm run format:check` and `npm run test`. Run before every commit |
+| `npm run check` | Typecheck, lint, `npm run format:check`, `npm run test` and `knip` (no unused file, export, type or dependency; configured in `knip.json`). Run before every commit |
 | `npm run format` | Prettier over the repository at width 100 (Markdown and the workflow files are left as written) |
 | `npm run format:check` | Fail when a file is not Prettier-formatted |
 | `npm run test:e2e` | Playwright: the switch flows on the dev server (Desktop Chrome and Pixel 5), plus the offline, deploy-path, "Ready offline" and update tests and the performance test on the production preview |
@@ -173,7 +173,7 @@ One-time setup: in the repository, Settings > Pages > Build and deployment > Sou
 
 End-to-end tests need the Playwright browsers: `npx playwright install --with-deps`.
 
-- **Property-based tests.** 51 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`, with the lesson engine's (it advances exactly on the target letter and always has a way back). Settings migration, value stepping and safe timing, the vibration rate limit, and lesson progress have their own.
+- **Property-based tests.** 59 `*.property.test.ts` files (fast-check) sit next to the code in `src/` and `tools/`. The Morse engine invariants (round trip, no collisions, timing tolerance, adaptive convergence and bounds, totality, one press one meaning, two-switch equivalence, single space, scan wrap, pause floor) are in `src/engine/`, with the lesson engine's (it advances exactly on the target letter and always has a way back). Settings migration, value stepping and safe timing, the vibration rate limit, and lesson progress have their own.
 - **Switch-only end-to-end tests.** Every flow in `tests/e2e/` is driven with Space keydown and keyup only, with Playwright's fake clock and a fake `speechSynthesis`. `offline.spec.ts` loads the production build, goes offline, reloads and keys a letter; `update.spec.ts` serves a second build and applies it from the menu; `settings-theme.spec.ts` chooses High contrast and reloads; `learn-guide.spec.ts` completes the first minute and hears "Hi"; `about.spec.ts` opens About. The tests emulate a dark-preferring device, so the first-run theme is Telegraph.
 - **Accessibility.** `@axe-core/playwright` checks Welcome, Compose, the menu, Phrases, a confirmation and the Alarm with colour contrast on; Compose, Phrases, the Edit list, a confirmation, the Alarm, Welcome choices, Settings, the Display group, About and a lesson are also checked in the High contrast and Paper themes.
 - **Timing test.** `src/compose/suggest/suggest.perf.test.ts` asserts the median and 99th percentile of about 3,000 suggestion lookups after a warm-up, running on its own, so it is stable on a shared two-core CI runner. The comment at the top of the file explains why. `.github/workflows/perf-soak.yml` runs `npm run check` 20 times on GitHub's runner to confirm it.
@@ -187,19 +187,19 @@ public/icons/       icon.svg and the PNG icons generated from it
 src/
   engine/           Morse codec, press classifier, adaptive and effective timing, keyer, scan, alarm state machine, lesson engine
   input/            Keyboard, pointer and gamepad sources, the hub that merges them, and haptics
-  compose/          Message composer, session (message, log and timing across screens)
+  compose/          Message composer, session (message, log, timing and the keyer step across screens), vocabulary rules
     suggest/        Suggestion logic: tokens, word index, ranking, shorthand, learning
   speech/           Speech synthesis, sidetone and cues, alarm sound
-  state/            Persisted stores: settings, vocabulary, phrases, welcome choice, lesson progress, the "Ready offline" flag
+  state/            Persisted stores over one guarded storage: settings, vocabulary, phrases, welcome choice, lesson progress, the "Ready offline" flag
   data/             Word list (lazy chunk), blocklist, shorthand, default phrases, lessons
   ui/
     about/          About screen and timeline
     alarm/          Alarm overlay, stop meter and alarm controller
-    compose/        Compose screen: tree, tape, message, log, suggestions, action menu, controller
-    learn/          Lesson list, the first minute and lessons: views, controller and screen
+    compose/        Compose screen: tree, tape, message, log, suggestions, action menu; the controller connects the menu navigator, suggestion tracker and menu actions
+    learn/          Lesson list, the first minute and lessons: navigator, views, controller and screen
     phrases/        Quick phrases screen, navigator and controller
-    settings/       Settings screen: groups and rows, number editor, switch and timing checks, navigator and controller
-    shared/         Welcome and its choices, header, brass key, hold meter, scan list, switch screen frame, live region, "Ready offline" note, screen hub
+    settings/       Settings screen: groups and rows, number editor, switch and timing checks, navigator, checks, timing guard and controller
+    shared/         Welcome and its choices, header, brass key, hold meter, scan list, switch screen frame, live region, "Ready offline" note, screen hub, shared press handling, emitter and announcer, test fakes
     theme.css       Design tokens
   app/              App shell, screen switching, services, settings applied to them, PWA registration and status, carry-over
 tests/e2e/          Playwright tests, switch-only
@@ -208,10 +208,10 @@ tools/
   icons/            Icon generator and PNG reader
   hooks/            Scripts run by Kiro hooks (offline-guard, write-guard)
   word-list/        Word-list and blocklist generator and checker
-docs/               Build log and screenshots
+docs/               Build log, code review and screenshots
 ```
 
-Dependencies point one way: `engine ← input ← compose ← ui ← app`, with `speech` and `state` beside them. The engine imports nothing from React, the DOM or any other folder, and `ui` never imports `app`. `src/compose/layering.test.ts` checks these rules for the compose, state, speech, data, alarm and phrases code.
+Dependencies point one way: `engine ← input ← compose ← ui ← app`, with `speech` and `state` beside them. The engine imports nothing from React, the DOM or any other folder, `state` never imports `compose`, and `ui` never imports `app`. `src/compose/layering.test.ts` checks these rules for the compose, state, speech, data, alarm and phrases code, and that no controller calls the keyer, classifier or scan reducer directly.
 
 ## How Kiro built Sounder
 
@@ -236,7 +236,7 @@ Sounder was built with the Kiro CLI (`kiro-cli chat`) in headless sessions. For 
 **Custom agents** (`.kiro/agents/`):
 
 - `switch-auditor` uses the running app the way a one-switch operator would, with only Space down and up through the Playwright MCP server, and reports findings against `one-switch.md` without editing files.
-- `code-reviewer` reads `src`, `tests`, `tools` and the configuration against the Code style section of `tech.md`, the layering in `structure.md` and `one-switch.md`, runs `npm run check` and `npx knip`, and reports findings ordered by impact. It has no write tool, and its permissions deny file writes and shell commands that change files or git state.
+- `code-reviewer` reads `src`, `tests`, `tools` and the configuration against the Code style section of `tech.md`, the layering in `structure.md` and `one-switch.md`, runs `npm run check` and `npx knip`, and reports findings ordered by impact. It has no write tool, and its permissions deny file writes and shell commands that change files or git state. Its first report, `docs/reviews/2026-12-03-code-review.md`, was resolved by the `code-health` spec in `.kiro/specs/code-health`; the Resolution section at the end of the report says what changed.
 
 **MCP servers** (`.kiro/settings/mcp.json`): `context7`, used to read current library documentation before calling an API (vite-plugin-pwa, Vitest, Playwright and the Kiro agent format), and `playwright`, used by the switch-auditor agent to drive a browser and for the screenshot review of the settings-and-learn screens.
 

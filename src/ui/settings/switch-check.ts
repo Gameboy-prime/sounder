@@ -1,7 +1,7 @@
 /**
- * Switch_Check and Key_Capture: changes that could lose the switch take effect only after the
- * operator proves the new configuration works, while the current one still cancels
- * (Requirements 14 and 15, Decisions 2 and 3). No timer: each step waits for the operator.
+ * The switch check and key capture: changes that could lose the switch take effect only after the
+ * operator proves the new configuration works, while the current one still cancels. No timer:
+ * each step waits for the operator.
  *
  * A source change is proved by a hold from a switch that stays on, which reaches the screen
  * through the hub as usual. A keying mode or key change is proved by presses of the proposed
@@ -51,7 +51,7 @@ export function proofKeys(proposal: InputProposal, settings: Settings): readonly
   return [];
 }
 
-/** The keys the hub delivers now, which a Key_Capture leaves to the hub. */
+/** The keys the hub delivers now, which a key capture leaves to the hub. */
 export function activeSwitchKeys(settings: Settings): readonly string[] {
   const keys = settings.keyboardKeys;
   return settings.keyingMode === "one-switch" ? [keys.primary] : [keys.dot, keys.dash];
@@ -69,7 +69,7 @@ export function keyRefusal(code: string, row: KeyRowId, settings: Settings): str
     : `${keyName(code)} is the ${KEY_ROLE[other]}. Choose another key.`;
 }
 
-/** The one line that says which presses keep the change (Requirement 14.2). */
+/** The one line that says which presses keep the change. */
 export function checkInstruction(proposal: InputProposal, settings: Settings): string {
   const keys = settings.keyboardKeys;
   switch (proposal.kind) {

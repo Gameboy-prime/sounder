@@ -9,13 +9,13 @@ import { sentenceCase } from "../composer";
 import type { Expander } from "./expander";
 
 /** A fixed test blocklist whose words the generators produce often. */
-export const TEST_BLOCKLIST: readonly string[] = ["bad", "dab", "fed"];
+const TEST_BLOCKLIST: readonly string[] = ["bad", "dab", "fed"];
 export const TEST_BLOCKLIST_SET: ReadonlySet<string> = new Set(TEST_BLOCKLIST);
 
 const SMALL = "abcdefgh'".split("");
 const FULL = "abcdefghijklmnopqrstuvwxyz'".split("");
 
-/** A lower-case word of Word_Characters, length 1 to 8. */
+/** A lower-case word of word characters, length 1 to 8. */
 export const wordArb: fc.Arbitrary<string> = fc.oneof(
   {
     weight: 4,
@@ -38,7 +38,7 @@ function mixCase(word: string, flips: readonly boolean[]): string {
     .join("");
 }
 
-/** A token as typed: mixed case, sometimes with a character that is not a Word_Character. */
+/** A token as typed: mixed case, sometimes with a character that is not a word character. */
 export const tokenArb: fc.Arbitrary<string> = fc.oneof(
   {
     weight: 5,
@@ -56,7 +56,7 @@ export const tokenArb: fc.Arbitrary<string> = fc.oneof(
   },
 );
 
-/** A message in Sentence_Case satisfying the Composer invariants, in any of the three modes. */
+/** A message in sentence case satisfying the Composer invariants, in any of the three modes. */
 export const messageArb: fc.Arbitrary<string> = fc
   .tuple(
     fc.array(fc.tuple(tokenArb, fc.constantFrom("", "", "", ",", ".", "?", "!", '."')), {
@@ -79,12 +79,12 @@ export const wordListArb: fc.Arbitrary<string[]> = fc.array(
   { maxLength: 300 },
 );
 
-/** Learned_Vocabulary entries, including words absent from any list and blocklisted words. */
+/** Learned vocabulary entries, including words absent from any list and blocklisted words. */
 export const learnedArb: fc.Arbitrary<Map<string, number>> = fc
   .array(fc.tuple(wordArb, fc.integer({ min: 1, max: 30 })), { maxLength: 30 })
   .map((entries) => new Map(entries));
 
-/** Word_Pairs, including blocklisted words. */
+/** Word pairs, including blocklisted words. */
 export const pairsArb: fc.Arbitrary<Map<string, Map<string, number>>> = fc
   .array(fc.tuple(wordArb, wordArb, fc.integer({ min: 1, max: 30 })), { maxLength: 40 })
   .map((entries) => {
@@ -97,7 +97,7 @@ export const pairsArb: fc.Arbitrary<Map<string, Map<string, number>>> = fc
     return pairs;
   });
 
-/** A phrase of Word_Character runs joined by single spaces. */
+/** A phrase of word character runs joined by single spaces. */
 export const phraseArb: fc.Arbitrary<string> = fc
   .array(wordArb, { minLength: 1, maxLength: 3 })
   .map((words) => words.join(" "));

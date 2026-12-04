@@ -4,30 +4,29 @@
  * Pure reducers, a canonical serialiser and a sanitiser that never throws. No clock: "oldest"
  * means the least recently learned, measured by a learning counter (`tick`).
  *
- * Imports only the pure word rules from src/compose/suggest, so cleaning and format rules
- * have one definition. No React, no import from src/ui, no network.
+ * The rules live here, beside the word rules in ./suggest they share, so cleaning and format
+ * rules have one definition. The persisted store in src/state receives them through
+ * `createVocabularyRules`, so the state layer never imports this one.
  */
 
-import { extractLearning } from "../compose/suggest/learn";
-import { checkShorthandEntry, hasLetter, normaliseWord } from "../compose/suggest/tokens";
-import type { ShorthandFormatError } from "../compose/suggest/tokens";
+import { extractLearning } from "./suggest/learn";
+import { checkShorthandEntry, hasLetter, normaliseWord } from "./suggest/tokens";
+import type { ShorthandFormatError } from "./suggest/tokens";
 
-export const VOCABULARY_KEY = "sounder:v1:vocabulary";
-export const VOCABULARY_VERSION = 1;
-export const MAX_LEARNED_WORDS = 5_000;
-export const MAX_WORD_PAIRS = 20_000;
+const MAX_LEARNED_WORDS = 5_000;
+const MAX_WORD_PAIRS = 20_000;
 
 export interface VocabularyLimits {
   readonly maxWords: number;
   readonly maxPairs: number;
 }
 
-export const DEFAULT_LIMITS: VocabularyLimits = {
+const DEFAULT_LIMITS: VocabularyLimits = {
   maxWords: MAX_LEARNED_WORDS,
   maxPairs: MAX_WORD_PAIRS,
 };
 
-export interface CountEntry {
+interface CountEntry {
   readonly count: number;
   readonly tick: number;
 }
@@ -53,6 +52,13 @@ export interface VocabularyData {
   readonly tick: number;
 }
 
+/** What the suggestions read: counts only, without the learning counter. */
+export interface VocabularyCounts {
+  readonly learned: ReadonlyMap<string, number>;
+  readonly pairs: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly operatorShorthand: readonly (readonly [string, string])[];
+}
+
 export const EMPTY_VOCABULARY: VocabularyState = {
   words: new Map(),
   pairs: new Map(),
@@ -72,17 +78,14 @@ function evictionOrder(
 
 const PAIR_SEPARATOR = " ";
 
-export function enforceLimits(
-  state: VocabularyState,
-  limits: VocabularyLimits = DEFAULT_LIMITS,
-): VocabularyState {
+function enforceLimits(state: VocabularyState, limits: VocabularyLimits): VocabularyState {
   let { words, pairs } = state;
 
   if (words.size > limits.maxWords) {
-    const entries = [...words].map(([key, e]) => ({ key, count: e.count, tick: e.tick }));
+    const entries = [...words].map(([key, entry]) => ({ key, ...entry }));
     entries.sort(evictionOrder);
     const drop = new Set(
-      entries.slice(0, words.size - Math.max(0, limits.maxWords)).map((e) => e.key),
+      entries.slice(0, words.size - Math.max(0, limits.maxWords)).map((entry) => entry.key),
     );
     words = new Map([...words].filter(([key]) => !drop.has(key)));
   }
@@ -93,23 +96,17 @@ export function enforceLimits(
     const entries: { key: string; first: string; second: string; count: number; tick: number }[] =
       [];
     for (const [first, inner] of pairs) {
-      for (const [second, e] of inner) {
-        entries.push({
-          key: first + PAIR_SEPARATOR + second,
-          first,
-          second,
-          count: e.count,
-          tick: e.tick,
-        });
+      for (const [second, entry] of inner) {
+        entries.push({ key: first + PAIR_SEPARATOR + second, first, second, ...entry });
       }
     }
     entries.sort(evictionOrder);
     const kept = entries.slice(pairCount - Math.max(0, limits.maxPairs));
     const next = new Map<string, Map<string, CountEntry>>();
-    for (const e of kept) {
-      const inner = next.get(e.first) ?? new Map<string, CountEntry>();
-      inner.set(e.second, { count: e.count, tick: e.tick });
-      next.set(e.first, inner);
+    for (const entry of kept) {
+      const inner = next.get(entry.first) ?? new Map<string, CountEntry>();
+      inner.set(entry.second, { count: entry.count, tick: entry.tick });
+      next.set(entry.first, inner);
     }
     pairs = next;
   }
@@ -156,7 +153,7 @@ export function addShorthandEntry(
   return { ok: true, state: { ...state, shorthand } };
 }
 
-export function removeShorthandEntry(state: VocabularyState, key: string): VocabularyState {
+function removeShorthandEntry(state: VocabularyState, key: string): VocabularyState {
   const lower = key.toLowerCase();
   if (!state.shorthand.has(lower)) return state;
   const shorthand = new Map(state.shorthand);
@@ -168,16 +165,16 @@ export function removeShorthandEntry(state: VocabularyState, key: string): Vocab
 export function serialiseVocabulary(state: VocabularyState): VocabularyData {
   const words = [...state.words]
     .sort(([a], [b]) => byCode(a, b))
-    .map(([word, e]) => [word, e.count, e.tick] as const);
+    .map(([word, entry]) => [word, entry.count, entry.tick] as const);
   const pairs: (readonly [string, string, number, number])[] = [];
   for (const [first, inner] of [...state.pairs].sort(([a], [b]) => byCode(a, b))) {
-    for (const [second, e] of [...inner].sort(([a], [b]) => byCode(a, b))) {
-      pairs.push([first, second, e.count, e.tick]);
+    for (const [second, entry] of [...inner].sort(([a], [b]) => byCode(a, b))) {
+      pairs.push([first, second, entry.count, entry.tick]);
     }
   }
   const shorthand = [...state.shorthand]
     .sort(([a], [b]) => byCode(a, b))
-    .map(([k, v]) => [k, v] as const);
+    .map(([key, expansion]) => [key, expansion] as const);
   return { words, pairs, shorthand, tick: state.tick };
 }
 
@@ -193,8 +190,8 @@ const isCount = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n > 0;
 const isTick = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-const isWord = (w: unknown): w is string =>
-  typeof w === "string" && normaliseWord(w) === w && hasLetter(w);
+const isWord = (word: unknown): word is string =>
+  typeof word === "string" && normaliseWord(word) === word && hasLetter(word);
 
 /** Keeps the higher count, then the higher tick. */
 function better(existing: CountEntry | undefined, candidate: CountEntry): boolean {
@@ -217,23 +214,23 @@ export function sanitiseVocabulary(
     const words = new Map<string, CountEntry>();
     for (const tuple of list(input["words"])) {
       if (!Array.isArray(tuple) || tuple.length !== 3) continue;
-      const [word, count, t] = tuple as unknown[];
-      if (!isWord(word) || !isCount(count) || !isTick(t)) continue;
-      const entry = { count, tick: t };
+      const [word, count, wordTick] = tuple as unknown[];
+      if (!isWord(word) || !isCount(count) || !isTick(wordTick)) continue;
+      const entry = { count, tick: wordTick };
       if (better(words.get(word), entry)) words.set(word, entry);
-      tick = Math.max(tick, t);
+      tick = Math.max(tick, wordTick);
     }
 
     const pairs = new Map<string, Map<string, CountEntry>>();
     for (const tuple of list(input["pairs"])) {
       if (!Array.isArray(tuple) || tuple.length !== 4) continue;
-      const [first, second, count, t] = tuple as unknown[];
-      if (!isWord(first) || !isWord(second) || !isCount(count) || !isTick(t)) continue;
+      const [first, second, count, pairTick] = tuple as unknown[];
+      if (!isWord(first) || !isWord(second) || !isCount(count) || !isTick(pairTick)) continue;
       const inner = pairs.get(first) ?? new Map<string, CountEntry>();
-      const entry = { count, tick: t };
+      const entry = { count, tick: pairTick };
       if (better(inner.get(second), entry)) inner.set(second, entry);
       pairs.set(first, inner);
-      tick = Math.max(tick, t);
+      tick = Math.max(tick, pairTick);
     }
 
     const shorthand = new Map<string, string>();
@@ -247,6 +244,38 @@ export function sanitiseVocabulary(
 
     return enforceLimits({ words, pairs, shorthand, tick }, limits);
   } catch {
+    // Stored data from any source is untrusted; anything that defeats the checks above
+    // starts the operator from an empty vocabulary rather than breaking suggestions.
     return EMPTY_VOCABULARY;
   }
+}
+
+/** The counts the suggestions read, built from the state. */
+export function vocabularyCounts(state: VocabularyState): VocabularyCounts {
+  const learned = new Map<string, number>();
+  for (const [word, entry] of state.words) learned.set(word, entry.count);
+  const pairs = new Map<string, Map<string, number>>();
+  for (const [first, inner] of state.pairs) {
+    pairs.set(first, new Map([...inner].map(([second, entry]) => [second, entry.count])));
+  }
+  const operatorShorthand = serialiseVocabulary({
+    ...EMPTY_VOCABULARY,
+    shorthand: state.shorthand,
+  }).shorthand;
+  return { learned, pairs, operatorShorthand };
+}
+
+/** The rules the persisted vocabulary store follows, within `limits`. */
+export function createVocabularyRules(limits: VocabularyLimits = DEFAULT_LIMITS) {
+  return {
+    empty: EMPTY_VOCABULARY,
+    sanitise: (value: unknown) => sanitiseVocabulary(value, limits),
+    serialise: serialiseVocabulary,
+    learn: (state: VocabularyState, spokenText: string) => learnFromText(state, spokenText, limits),
+    clearLearned,
+    hasLearned: (state: VocabularyState) => state.words.size > 0 || state.pairs.size > 0,
+    addShorthand: addShorthandEntry,
+    removeShorthand: removeShorthandEntry,
+    counts: vocabularyCounts,
+  };
 }

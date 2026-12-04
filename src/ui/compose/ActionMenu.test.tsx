@@ -92,7 +92,7 @@ describe("ActionMenu", () => {
     expect(labels(container)[3]).toBe("Phrases");
   });
 
-  it("renders the Update_Item as a plain text label after Alarm and before Close", () => {
+  it("renders the Update item as a plain text label after Alarm and before Close", () => {
     const registry = [...coreMenuItems, ...alarmMenuItems];
     const rig = createRig({
       menuRegistry: registry,

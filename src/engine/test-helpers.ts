@@ -112,7 +112,7 @@ export function warmUpEvents(
  * operator's own rhythm, against `config` (the configured timings the keyer
  * runs with). Gaps are scaled to the operator's dot length d and lengthened to
  * the tolerance band of the configured pause wherever the pause floor
- * (Farnsworth spacing, Requirement 4.14) holds that pause at its configured
+ * (Farnsworth spacing) holds that pause at its configured
  * value. With u = config.unitMs, L = letterPauseUnits and W = wordPauseUnits:
  *   inside a letter   0.25 d to 1.25 d
  *   between letters   max(5 d, 1.25 L u) to max(7 d, 0.75 W u)

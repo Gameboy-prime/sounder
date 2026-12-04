@@ -140,7 +140,7 @@ describe("PhrasesScreen", () => {
     expect(add?.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("shows the rejected reason on screen when an Unavailable_Item is chosen", () => {
+  it("shows the rejected reason on screen when an unavailable item is chosen", () => {
     const rig = createPhrasesRig({ start: false });
     mount(rig);
     for (let i = 0; i < DEFAULT_PHRASES.length; i++) act3(rig, "tap");
@@ -151,7 +151,7 @@ describe("PhrasesScreen", () => {
     expect(highlightedLabel()).toBe("Add current message");
   });
 
-  it("walks to a Confirmation_Step with Cancel first and calls onLeave from the top list", () => {
+  it("walks to a confirmation with Cancel first and calls onLeave from the top list", () => {
     const rig = createPhrasesRig({ start: false });
     let left = 0;
     mount(rig, () => left++);

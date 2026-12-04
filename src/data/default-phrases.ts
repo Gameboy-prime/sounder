@@ -1,5 +1,5 @@
 /**
- * The Default_Phrases: the quick phrases a new operator starts with, in this order.
+ * The default phrases: the quick phrases a new operator starts with, in this order.
  * Our own strings, so NOTICE.md lists nothing for them.
  */
 export const DEFAULT_PHRASES: readonly string[] = Object.freeze([

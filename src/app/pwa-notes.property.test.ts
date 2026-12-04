@@ -36,8 +36,8 @@ function trace(events: readonly PwaNotesEvent[]): Step[] {
 }
 
 describe("PWA notes reducer properties", () => {
-  // Feature: offline-and-deploy, Property 1: Ready_Note visibility follows the model
-  it("Property 1: Ready_Note visibility follows the model", () => {
+  // Feature: offline-and-deploy, Property 1: ready note visibility follows the model
+  it("Property 1: ready note visibility follows the model", () => {
     fc.assert(
       fc.property(eventsArb, (events) => {
         let shown = false;

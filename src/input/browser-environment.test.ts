@@ -39,7 +39,7 @@ describe("createBrowserEnvironment", () => {
   it("the scheduler runs a callback on the next frame and can cancel it", () => {
     const callbacks: Array<() => void> = [];
     const cancelled: number[] = [];
-    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => callbacks.push(cb));
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => callbacks.push(callback));
     vi.stubGlobal("cancelAnimationFrame", (id: number) => cancelled.push(id));
     const env = createBrowserEnvironment();
     let ran = 0;

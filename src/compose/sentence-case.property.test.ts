@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sentenceCase } from "./composer";
 import { SUPPORTED_CHARS } from "../engine";
 
-/** Whole words that are a Pronoun_I, including the incomplete contractions. */
+/** Whole words that are a pronoun I, including the incomplete contractions. */
 const PRONOUN_WORDS = ["i", "i'm", "i'll", "i've", "i'd", "i'", "i'l", "i'v"] as const;
 /** Words that contain or start with "i" but are not the pronoun. */
 const LOOK_ALIKES = ["it", "is", "hi", "ill", "pi", "i2", "i'x"] as const;
@@ -65,7 +65,7 @@ const ALPHABET = [...new Set([...SUPPORTED_CHARS].flatMap((ch) => [ch, ch.toLowe
 /** Characters that end a word: anything here that is not a letter, digit or apostrophe. */
 const BOUNDARY_CHARS = [" ", ...ALPHABET.filter((ch) => ch !== "'" && !/^[\p{L}\p{N}]$/u.test(ch))];
 
-/** Arbitrary strings over ALPHABET, biased towards the pieces of a Pronoun_I so they occur often. */
+/** Arbitrary strings over ALPHABET, biased towards the pieces of a pronoun I so they occur often. */
 const messageArb: fc.Arbitrary<string> = fc
   .array(
     fc.oneof(
@@ -76,7 +76,7 @@ const messageArb: fc.Arbitrary<string> = fc
   )
   .map((chars) => chars.join(""));
 
-/** "" or a string ending in a Word_Boundary character. */
+/** "" or a string ending in a word boundary character. */
 const prefixArb: fc.Arbitrary<string> = fc.oneof(
   fc.constant(""),
   fc.tuple(messageArb, fc.constantFrom(...BOUNDARY_CHARS)).map(([m, end]) => m + end),
@@ -84,7 +84,7 @@ const prefixArb: fc.Arbitrary<string> = fc.oneof(
 
 describe("sentence case", () => {
   // Feature: compose-screen, Property 20: The pronoun I is always capitalised
-  it("Property 20: every Pronoun_I is I and every other mid-sentence i is i", () => {
+  it("Property 20: every pronoun I is I and every other mid-sentence i is i", () => {
     fc.assert(
       fc.property(wordsArb, (words) => {
         const message = join(words);
@@ -142,7 +142,7 @@ describe("sentence case", () => {
   });
 
   // Feature: compose-screen, Property 21: Sentence case is idempotent, case-blind and stable on completed words
-  it("Property 21: text up to a Word_Boundary never changes when more is added", () => {
+  it("Property 21: text up to a word boundary never changes when more is added", () => {
     fc.assert(
       fc.property(prefixArb, messageArb, (p, s) => {
         expect(

@@ -6,9 +6,9 @@ import type { TestTheme } from "./helpers/switch";
 import { hold, longHold, openApp, scanListTo, scanTo, setTheme, wake } from "./helpers/switch";
 
 /**
- * Accessibility of the Phrases_Screen and the Alarm_Overlay: axe with colour contrast enabled
+ * Accessibility of the Phrases screen and the alarm overlay: axe with colour contrast enabled
  * in every theme, and the 360 × 640 layout. Every state is reached with Space keydown and keyup
- * only; the theme class is test set-up. Requirements 3.4, 3.7, 14.8 and 24.12.
+ * only; the theme class is test set-up.
  */
 
 const THEMES: readonly TestTheme[] = ["telegraph", "high-contrast", "paper"];
@@ -29,9 +29,9 @@ async function openPhrases(page: Page): Promise<void> {
 }
 
 const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] = [
-  { name: "the Phrases_Screen", reach: openPhrases },
+  { name: "the Phrases screen", reach: openPhrases },
   {
-    name: "the Edit_List",
+    name: "the edit list",
     reach: async (page) => {
       await openPhrases(page);
       await scanListTo(page, "Edit phrases");
@@ -40,7 +40,7 @@ const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] 
     },
   },
   {
-    name: "the Delete Confirmation_Step",
+    name: "the Delete confirmation",
     reach: async (page) => {
       await openPhrases(page);
       await scanListTo(page, "Edit phrases");
@@ -53,7 +53,7 @@ const STATES: readonly { name: string; reach: (page: Page) => Promise<void> }[] 
     },
   },
   {
-    name: "the Alarm_Overlay",
+    name: "the alarm overlay",
     reach: async (page) => {
       await longHold(page);
       await scanTo(page, "Alarm");

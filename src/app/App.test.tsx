@@ -20,7 +20,7 @@ function key(type: "keydown" | "keyup", code = "Space"): void {
 }
 
 describe("App", () => {
-  it("shows Welcome first; the first press ends on Welcome_Choices and is not keyed", () => {
+  it("shows Welcome first; the first press ends on welcome choices and is not keyed", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Sounder" })).toBeTruthy();
     expect(screen.queryByTestId("compose")).toBeNull();
@@ -79,7 +79,7 @@ describe("App", () => {
       const labels = screen
         .getAllByTestId("menu-item")
         .map((item) => item.querySelector(".action-menu__label")?.textContent);
-      // phrases-and-alarm Requirement 1.3, with More added by settings-and-learn Requirement 8.1.
+      // The menu order: the core items, then More, then Alarm and Close.
       expect(labels).toEqual([
         "Space",
         "Delete",
@@ -123,6 +123,13 @@ function expectScreen(name: Screen): void {
   }
 }
 
+/** "Next" on a list. */
+const TAP_MS = 150;
+/** "Choose" on a list. */
+const HOLD_MS = 800;
+/** "Back", or open the action menu in Compose. */
+const LONG_HOLD_MS = 2500;
+
 /**
  * Steps the clock the browser environment reads (`performance.now`), keeping it monotonic
  * with the real time already seen.
@@ -138,9 +145,9 @@ function virtualTime() {
     offset += 200;
   };
   return {
-    tap: () => press(150),
-    hold: () => press(800),
-    longHold: () => press(2500),
+    tap: () => press(TAP_MS),
+    hold: () => press(HOLD_MS),
+    longHold: () => press(LONG_HOLD_MS),
     /** A press in two halves, so a test can look at the screen while the switch is down. */
     down: () => act(() => key("keydown")),
     up: (ms: number) => {
@@ -257,7 +264,7 @@ describe("App shell: alarm and navigation", () => {
   });
 });
 
-describe("App shell: offline and update (offline-and-deploy)", () => {
+describe("App shell: offline and update", () => {
   const liveTexts = () =>
     screen.getAllByTestId("live-region").map((region) => region.textContent ?? "");
   const menuLabels = () =>

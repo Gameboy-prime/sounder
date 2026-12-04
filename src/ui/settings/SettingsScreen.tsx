@@ -38,18 +38,18 @@ function notices(snapshot: SettingsSnapshot): string[] {
 const renderSwatch = (item: SettingsItem) => (item.swatch ? <Swatch theme={item.swatch} /> : null);
 
 /**
- * The Settings screen: grouped scan lists for every setting, a Number_Editor that steps a value
+ * The Settings screen: grouped scan lists for every setting, a number editor that steps a value
  * on a ruler, live theme swatches, a text size sample and a timing preview.
  *
  * Switch path (one-switch.md):
  *   - Reach: in Compose, long hold opens the menu; tap to More, hold; Settings is first, hold.
- *   - Move: tap moves to the next item and wraps. Hold chooses. In the Number_Editor tap steps
+ *   - Move: tap moves to the next item and wraps. Hold chooses. In the number editor tap steps
  *     the value, hold confirms and long hold cancels.
  *   - Leave: long hold goes back one level from every view, and to Compose from the group list.
  *     Every list ends with Back, or starts with Cancel.
  *
  * Scan order: the one scan list, top to bottom, is the only focus order, with one highlighted
- * item; the Number_Editor replaces it while open. The Brass_Key has no scan position. Nothing
+ * item; the number editor replaces it while open. The brass key has no scan position. Nothing
  * here moves on a timer. The component renders the snapshot and holds no settings logic.
  */
 export function SettingsScreen({ deps, onLeave }: SettingsScreenProps) {

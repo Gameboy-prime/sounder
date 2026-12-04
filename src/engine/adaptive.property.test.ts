@@ -48,7 +48,7 @@ function feed(config: TimingConfig, durations: readonly number[]): AdaptiveState
 }
 
 // ---------------------------------------------------------------------------
-// Property 4: Adaptive convergence (Requirement 4.3)
+// Property 4: Adaptive convergence
 //
 // For any operator with dot length d and dash length D >= 2.2 d, press jitter
 // up to 15 percent, and any starting unit in range whose long hold exceeds the
@@ -115,7 +115,7 @@ describe("Property 4: Adaptive convergence, worst case", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 5: Adaptive bounds (Requirement 4.4)
+// Property 5: Adaptive bounds
 // ---------------------------------------------------------------------------
 
 describe("Property 5: Adaptive bounds", () => {
@@ -139,7 +139,7 @@ describe("Property 5: Adaptive bounds", () => {
 
           const timing = effectiveTiming(config, state);
           const u = timing.unitMs;
-          // The pause floor (Requirement 4.14) holds the long hold and the
+          // The pause floor holds the long hold and the
           // pauses at their configured values for a fast operator, so their
           // upper bounds count in the larger of the two units.
           const pauseUnit = Math.max(u, config.unitMs);
@@ -176,7 +176,7 @@ describe("Property 5: Adaptive bounds", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 14: Estimate robustness (Requirement 4.7)
+// Property 14: Estimate robustness
 //
 // Adding one arbitrary press to a window that already holds at least 5 presses
 // in each cluster changes the estimated unit by at most 25 percent. The window

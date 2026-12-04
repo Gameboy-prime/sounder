@@ -1,5 +1,6 @@
 /**
- * Phrases navigator: the views of the Phrases_Screen as a pure reducer.
+ * Phrases navigator: the views of the Phrases screen as a pure reducer.
+ * Kept in one file over 300 lines so every transition of the screen can be read in one place.
  *
  * Views and their scan lists (one-switch.md: tap next, hold choose, long hold back):
  *
@@ -9,11 +10,11 @@
  *   confirm-delete   "Cancel", "Delete"                                            (title: Delete "the phrase"?)
  *   confirm-restore  "Cancel", "Restore defaults"                                  (title: Restore the default phrases? ...)
  *
- * Every list ends with Back, and each Confirmation_Step starts with Cancel. `back` (a long hold)
+ * Every list ends with Back, and each confirmation starts with Cancel. `back` (a long hold)
  * goes up one level: confirm-delete → actions at Delete, confirm-restore → edit at Restore
  * defaults, actions → edit at the same phrase, edit → list at Edit phrases, list → leave.
  *
- * The reducer computes the Phrase_List after its effects with the Phrase_Ops, and the
+ * The reducer computes the phrase list after its effects with the phrase operations, and the
  * controller applies the same operation to the store, so both agree. Every index is clamped
  * with the engine's `updateListLength` before use, so a list that changed underneath can never
  * leave the highlight out of range.
@@ -39,13 +40,13 @@ export type PhrasesView =
   | { readonly kind: "confirm-delete"; readonly phrase: number; readonly index: number }
   | { readonly kind: "confirm-restore"; readonly index: number };
 
-export interface NavContext {
+export interface PhrasesNavContext {
   readonly phrases: PhraseList;
   /** The Compose Message, for Add current message. */
   readonly message: string;
 }
 
-export type NavEffect =
+export type PhrasesNavEffect =
   | { readonly type: "speak"; readonly text: string }
   | { readonly type: "add"; readonly text: string }
   | { readonly type: "move-up"; readonly index: number }
@@ -55,23 +56,23 @@ export type NavEffect =
   | { readonly type: "rejected"; readonly reason: string }
   | { readonly type: "announce"; readonly text: string };
 
-export interface NavResult {
+export interface PhrasesNavResult {
   readonly view: PhrasesView;
-  /** The list after the effects; the same object as ctx.phrases when nothing changed. */
+  /** The list after the effects; the same object as context.phrases when nothing changed. */
   readonly phrases: PhraseList;
-  readonly effects: readonly NavEffect[];
+  readonly effects: readonly PhrasesNavEffect[];
 }
 
-export type NavInput = "next" | "choose" | "back";
+export type PhrasesNavInput = "next" | "choose" | "back";
 
-export const INITIAL_VIEW: PhrasesView = { kind: "list", index: 0 };
+export const INITIAL_PHRASES_VIEW: PhrasesView = { kind: "list", index: 0 };
 
-export const PHRASES_TITLE = "Phrases";
-export const EDIT_TITLE = "Edit phrases";
+const PHRASES_TITLE = "Phrases";
+const EDIT_TITLE = "Edit phrases";
 export const RESTORE_TITLE = "Restore the default phrases? Phrases you added will be removed.";
 export const ALREADY_FIRST = "Already first.";
 
-export const LABELS = {
+const LABELS = {
   add: "Add current message",
   edit: "Edit phrases",
   back: "Back",
@@ -88,13 +89,13 @@ const ADD_REASONS: Readonly<Record<AddRejection, string>> = {
   full: "Your list is full. Delete a phrase first.",
 };
 
-/** The visible reason for an unavailable Add current message (Requirements 6.4 to 6.7). */
+/** The visible reason for an unavailable Add current message. */
 export function addReasonText(reason: AddRejection): string {
   return ADD_REASONS[reason];
 }
 
-/** Title of the delete Confirmation_Step, with the phrase quoted. */
-export function deleteTitle(phrase: string): string {
+/** Title of the delete confirmation, with the phrase quoted. */
+function deleteTitle(phrase: string): string {
   return `Delete "${phrase}"?`;
 }
 
@@ -106,33 +107,35 @@ function phraseItems(phrases: PhraseList): ScanItemView[] {
  * The view with its phrase and index made valid for the current context. A phrase view whose
  * phrase no longer exists falls back to the edit view.
  */
-export function normaliseView(view: PhrasesView, ctx: NavContext): PhrasesView {
-  const count = ctx.phrases.length;
-  let v: PhrasesView = view;
-  if (v.kind === "actions" || v.kind === "confirm-delete") {
+export function normaliseView(view: PhrasesView, context: PhrasesNavContext): PhrasesView {
+  const count = context.phrases.length;
+  let current: PhrasesView = view;
+  if (current.kind === "actions" || current.kind === "confirm-delete") {
     if (count === 0) {
-      v = { kind: "edit", index: 0 };
+      current = { kind: "edit", index: 0 };
     } else {
-      const phrase = Number.isInteger(v.phrase) ? Math.min(Math.max(v.phrase, 0), count - 1) : 0;
-      if (phrase !== v.phrase) v = { ...v, phrase };
+      const phrase = Number.isInteger(current.phrase)
+        ? Math.min(Math.max(current.phrase, 0), count - 1)
+        : 0;
+      if (phrase !== current.phrase) current = { ...current, phrase };
     }
   }
-  const length = itemsFor(v, ctx).length;
-  const raw = Number.isInteger(v.index) && v.index >= 0 ? v.index : 0;
+  const length = itemsFor(current, context).length;
+  const raw = Number.isInteger(current.index) && current.index >= 0 ? current.index : 0;
   const index = updateListLength({ listLength: length, index: raw }, length).index;
-  return index === v.index ? v : { ...v, index };
+  return index === current.index ? current : { ...current, index };
 }
 
-function itemsFor(view: PhrasesView, ctx: NavContext): readonly ScanItemView[] {
+function itemsFor(view: PhrasesView, context: PhrasesNavContext): readonly ScanItemView[] {
   switch (view.kind) {
     case "list": {
-      const reason = addRejection(ctx.phrases, ctx.message);
+      const reason = addRejection(context.phrases, context.message);
       const add: ScanItemView =
         reason === null
           ? { id: "add", label: LABELS.add, kind: "action" }
           : { id: "add", label: LABELS.add, kind: "action", unavailable: addReasonText(reason) };
       return [
-        ...phraseItems(ctx.phrases),
+        ...phraseItems(context.phrases),
         add,
         { id: "edit", label: LABELS.edit, kind: "action" },
         { id: "back", label: LABELS.back, kind: "back" },
@@ -140,7 +143,7 @@ function itemsFor(view: PhrasesView, ctx: NavContext): readonly ScanItemView[] {
     }
     case "edit":
       return [
-        ...phraseItems(ctx.phrases),
+        ...phraseItems(context.phrases),
         { id: "restore", label: LABELS.restore, kind: "action" },
         { id: "back", label: LABELS.back, kind: "back" },
       ];
@@ -169,22 +172,22 @@ function itemsFor(view: PhrasesView, ctx: NavContext): readonly ScanItemView[] {
 }
 
 /** The scan items of a view, in scan order. */
-export function navItems(view: PhrasesView, ctx: NavContext): readonly ScanItemView[] {
-  return itemsFor(normaliseView(view, ctx), ctx);
+export function navItems(view: PhrasesView, context: PhrasesNavContext): readonly ScanItemView[] {
+  return itemsFor(normaliseView(view, context), context);
 }
 
 /** The visible title of a view. */
-export function navTitle(view: PhrasesView, ctx: NavContext): string {
-  const v = normaliseView(view, ctx);
-  switch (v.kind) {
+export function navTitle(view: PhrasesView, context: PhrasesNavContext): string {
+  const valid = normaliseView(view, context);
+  switch (valid.kind) {
     case "list":
       return PHRASES_TITLE;
     case "edit":
       return EDIT_TITLE;
     case "actions":
-      return ctx.phrases[v.phrase] ?? EDIT_TITLE;
+      return context.phrases[valid.phrase] ?? EDIT_TITLE;
     case "confirm-delete":
-      return deleteTitle(ctx.phrases[v.phrase] ?? "");
+      return deleteTitle(context.phrases[valid.phrase] ?? "");
     case "confirm-restore":
       return RESTORE_TITLE;
   }
@@ -203,83 +206,88 @@ export function itemAnnouncement(item: ScanItemView | undefined): string {
     : join(item.label, `Unavailable. ${item.unavailable}`);
 }
 
-/** The title of a view followed by its highlighted item (Requirement 7.6). */
-function viewAnnouncement(view: PhrasesView, ctx: NavContext): string {
-  const v = normaliseView(view, ctx);
-  return join(navTitle(v, ctx), itemAnnouncement(itemsFor(v, ctx)[v.index]));
+/** The title of a view followed by its highlighted item. */
+function viewAnnouncement(view: PhrasesView, context: PhrasesNavContext): string {
+  const valid = normaliseView(view, context);
+  return join(navTitle(valid, context), itemAnnouncement(itemsFor(valid, context)[valid.index]));
 }
 
 /** Moves to `view` and announces its title and highlighted item. */
-function enter(view: PhrasesView, ctx: NavContext, effects: readonly NavEffect[] = []): NavResult {
-  const v = normaliseView(view, ctx);
+function enter(
+  view: PhrasesView,
+  context: PhrasesNavContext,
+  effects: readonly PhrasesNavEffect[] = [],
+): PhrasesNavResult {
+  const valid = normaliseView(view, context);
   return {
-    view: v,
-    phrases: ctx.phrases,
-    effects: [...effects, { type: "announce", text: viewAnnouncement(v, ctx) }],
+    view: valid,
+    phrases: context.phrases,
+    effects: [...effects, { type: "announce", text: viewAnnouncement(valid, context) }],
   };
 }
 
 /** One level up (a long hold, or Back or Cancel chosen). */
-function back(view: PhrasesView, ctx: NavContext): NavResult {
+function back(view: PhrasesView, context: PhrasesNavContext): PhrasesNavResult {
   switch (view.kind) {
     case "list":
-      return { view, phrases: ctx.phrases, effects: [{ type: "leave" }] };
+      return { view, phrases: context.phrases, effects: [{ type: "leave" }] };
     case "edit":
-      return enter({ kind: "list", index: ctx.phrases.length + 1 }, ctx);
+      return enter({ kind: "list", index: context.phrases.length + 1 }, context);
     case "actions":
-      return enter({ kind: "edit", index: view.phrase }, ctx);
+      return enter({ kind: "edit", index: view.phrase }, context);
     case "confirm-delete":
-      return enter({ kind: "actions", phrase: view.phrase, index: 1 }, ctx);
+      return enter({ kind: "actions", phrase: view.phrase, index: 1 }, context);
     case "confirm-restore":
-      return enter({ kind: "edit", index: ctx.phrases.length }, ctx);
+      return enter({ kind: "edit", index: context.phrases.length }, context);
   }
 }
 
-function rejected(view: PhrasesView, ctx: NavContext, reason: string): NavResult {
-  return { view, phrases: ctx.phrases, effects: [{ type: "rejected", reason }] };
+function rejected(view: PhrasesView, context: PhrasesNavContext, reason: string): PhrasesNavResult {
+  return { view, phrases: context.phrases, effects: [{ type: "rejected", reason }] };
 }
 
-function choose(view: PhrasesView, ctx: NavContext): NavResult {
-  const items = itemsFor(view, ctx);
+function choose(view: PhrasesView, context: PhrasesNavContext): PhrasesNavResult {
+  const items = itemsFor(view, context);
   const item = items[view.index];
-  const count = ctx.phrases.length;
-  if (!item) return { view, phrases: ctx.phrases, effects: [] };
-  if (item.id === "back" || item.id === "cancel") return back(view, ctx);
+  const count = context.phrases.length;
+  if (!item) return { view, phrases: context.phrases, effects: [] };
+  if (item.id === "back" || item.id === "cancel") return back(view, context);
 
   switch (view.kind) {
     case "list": {
       if (view.index < count) {
         return {
           view,
-          phrases: ctx.phrases,
-          effects: [{ type: "speak", text: ctx.phrases[view.index] ?? "" }],
+          phrases: context.phrases,
+          effects: [{ type: "speak", text: context.phrases[view.index] ?? "" }],
         };
       }
       if (item.id === "add") {
-        const result = addPhrase(ctx.phrases, ctx.message);
-        if (!result.ok) return rejected(view, ctx, addReasonText(result.reason));
+        const result = addPhrase(context.phrases, context.message);
+        if (!result.ok) return rejected(view, context, addReasonText(result.reason));
         const phrase = result.list[result.index] ?? "";
         return {
           view: { kind: "list", index: result.index },
           phrases: result.list,
           effects: [
-            { type: "add", text: ctx.message },
+            { type: "add", text: context.message },
             { type: "announce", text: `Added. ${phrase}` },
           ],
         };
       }
       // Edit phrases.
-      return enter({ kind: "edit", index: 0 }, ctx);
+      return enter({ kind: "edit", index: 0 }, context);
     }
     case "edit": {
-      if (view.index < count) return enter({ kind: "actions", phrase: view.index, index: 0 }, ctx);
+      if (view.index < count)
+        return enter({ kind: "actions", phrase: view.index, index: 0 }, context);
       // Restore defaults.
-      return enter({ kind: "confirm-restore", index: 0 }, ctx);
+      return enter({ kind: "confirm-restore", index: 0 }, context);
     }
     case "actions": {
       if (item.id === "move-up") {
-        if (item.unavailable !== undefined) return rejected(view, ctx, item.unavailable);
-        const phrases = movePhraseUp(ctx.phrases, view.phrase);
+        if (item.unavailable !== undefined) return rejected(view, context, item.unavailable);
+        const phrases = movePhraseUp(context.phrases, view.phrase);
         const position = view.phrase - 1;
         return {
           view: { kind: "actions", phrase: position, index: 0 },
@@ -291,13 +299,13 @@ function choose(view: PhrasesView, ctx: NavContext): NavResult {
         };
       }
       // Delete: ask first, with Cancel highlighted.
-      return enter({ kind: "confirm-delete", phrase: view.phrase, index: 0 }, ctx);
+      return enter({ kind: "confirm-delete", phrase: view.phrase, index: 0 }, context);
     }
     case "confirm-delete": {
-      const phrase = ctx.phrases[view.phrase] ?? "";
-      const phrases = deletePhrase(ctx.phrases, view.phrase);
+      const phrase = context.phrases[view.phrase] ?? "";
+      const phrases = deletePhrase(context.phrases, view.phrase);
       return {
-        view: normaliseView({ kind: "edit", index: view.phrase }, { ...ctx, phrases }),
+        view: normaliseView({ kind: "edit", index: view.phrase }, { ...context, phrases }),
         phrases,
         effects: [
           { type: "delete", index: view.phrase },
@@ -316,23 +324,27 @@ function choose(view: PhrasesView, ctx: NavContext): NavResult {
 }
 
 /** Applies one scan gesture to a view. Total: any view, any input, any context. */
-export function navReduce(view: PhrasesView, input: NavInput, ctx: NavContext): NavResult {
-  const v = normaliseView(view, ctx);
+export function phrasesNavReduce(
+  view: PhrasesView,
+  input: PhrasesNavInput,
+  context: PhrasesNavContext,
+): PhrasesNavResult {
+  const valid = normaliseView(view, context);
   switch (input) {
     case "next": {
-      const items = itemsFor(v, ctx);
-      const index = scanReduce({ listLength: items.length, index: v.index }, { type: "next" }).state
-        .index;
-      const next = { ...v, index } as PhrasesView;
+      const items = itemsFor(valid, context);
+      const index = scanReduce({ listLength: items.length, index: valid.index }, { type: "next" })
+        .state.index;
+      const next = { ...valid, index } as PhrasesView;
       return {
         view: next,
-        phrases: ctx.phrases,
+        phrases: context.phrases,
         effects: [{ type: "announce", text: itemAnnouncement(items[index]) }],
       };
     }
     case "back":
-      return back(v, ctx);
+      return back(valid, context);
     case "choose":
-      return choose(v, ctx);
+      return choose(valid, context);
   }
 }

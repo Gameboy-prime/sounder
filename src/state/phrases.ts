@@ -1,7 +1,7 @@
 /**
- * Phrase_Ops and the stored-value parser for the quick phrases.
+ * Phrase operations and the stored-value parser for the quick phrases.
  *
- * Pure functions: no React, no DOM, no storage, no clock, no randomness (Requirement 11.1).
+ * Pure functions: no React, no DOM, no storage, no clock, no randomness.
  * Positions are 0-based. Every function that does not change the list returns the same array
  * object it was given, so callers can compare by identity. No input array is ever changed.
  *
@@ -15,7 +15,7 @@ import { DEFAULT_PHRASES } from "../data";
 export const PHRASE_MAX_LENGTH = 120;
 /** The most Phrases a list may hold. */
 export const PHRASE_LIST_MAX = 30;
-/** The localStorage key of the Phrases_Store. */
+/** The localStorage key of the phrases store. */
 export const PHRASES_KEY = "sounder:v1:phrases";
 /** The persisted shape's version. */
 export const PHRASES_VERSION = 1;
@@ -79,7 +79,7 @@ export function deletePhrase(list: PhraseList, index: number): PhraseList {
   return [...list.slice(0, index), ...list.slice(index + 1)];
 }
 
-/** A fresh copy of the Default_Phrases. */
+/** A fresh copy of the default phrases. */
 export function restoreDefaultPhrases(): PhraseList {
   return [...DEFAULT_PHRASES];
 }
@@ -92,10 +92,10 @@ export function serialisePhrases(list: PhraseList): PhrasesData {
 /**
  * Total: any value gives a valid PhraseList, and it never throws.
  *
- * A value that is not an object, or whose `phrases` is not an array, gives the Default_Phrases
- * (Requirement 12.6). Otherwise each entry is kept, normalised and in order, when it is a string,
- * non-empty and at most 120 characters after normalising, and its Phrase_Key is new; then the
- * first 30 are kept (Requirement 12.5). An empty array gives an empty list (Requirement 12.4).
+ * A value that is not an object, or whose `phrases` is not an array, gives the default phrases.
+ * Otherwise each entry is kept, normalised and in order, when it is a string,
+ * non-empty and at most 120 characters after normalising, and its phrase key is new; then the
+ * first 30 are kept. An empty array gives an empty list, because the operator emptied it.
  */
 export function parsePhrases(value: unknown): PhraseList {
   if (typeof value !== "object" || value === null) return restoreDefaultPhrases();

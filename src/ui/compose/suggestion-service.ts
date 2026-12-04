@@ -1,6 +1,6 @@
 /**
- * Suggestion_Service: the one place where the vocabulary store, the bundled data and the pure
- * Suggest_Engine meet. Plain TypeScript, no React.
+ * Suggestion service: the one place where the vocabulary store, the bundled data and the pure
+ * suggestion engine meet. Plain TypeScript, no React.
  *
  * - Shorthand and the blocklist are in the initial bundle, so expansions work at first render.
  * - The blocklist filters only the bundled word list (it is applied when the index is built).
@@ -92,6 +92,7 @@ export function createSuggestionService(deps: SuggestionServiceDeps): Suggestion
       done = builder.step(WORD_INDEX_STEP);
       if (done) index = builder.result();
     } catch {
+      // A damaged word-list chunk ends in "failed": shorthand and learned words still work.
       fail();
       return;
     }
@@ -100,7 +101,7 @@ export function createSuggestionService(deps: SuggestionServiceDeps): Suggestion
       return;
     }
     // Announce "ready" on its own frame, so the last build step and the re-render it causes
-    // never share one main-thread task (Requirement 11.2).
+    // never share one main-thread task, which would add a long task on a cheap phone.
     scheduler.requestFrame(() => {
       indexRevision = 1;
       status = "ready";
@@ -117,6 +118,7 @@ export function createSuggestionService(deps: SuggestionServiceDeps): Suggestion
       try {
         pending = deps.loadWordList();
       } catch {
+        // A loader that cannot start ends in "failed"; keying never depends on the word list.
         fail();
         return;
       }
@@ -126,6 +128,7 @@ export function createSuggestionService(deps: SuggestionServiceDeps): Suggestion
           try {
             builder = createWordIndexBuilder(text, blocklist);
           } catch {
+            // Text that cannot be indexed ends in "failed", as a damaged chunk does.
             fail();
             return;
           }

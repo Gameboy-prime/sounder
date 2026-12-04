@@ -20,33 +20,33 @@ interface AlarmOverlayProps {
   readonly controller: Pick<AlarmController, "stopFromButton" | "overlayShown">;
   /** The controller's snapshot. The App renders the overlay only while `active`. */
   readonly snapshot: AlarmSnapshot;
-  /** The in-app Reduced_Motion setting. The system preference is always honoured as well. */
+  /** The in-app reduced motion setting. The system preference is always honoured as well. */
   readonly reducedMotion?: boolean;
 }
 
 /**
- * The Alarm_Overlay: a full-viewport modal `alertdialog` that tells a carer the operator needs
+ * The alarm overlay: a full-viewport modal `alertdialog` that tells a carer the operator needs
  * help. It sits above every screen; the App makes the screen beneath `inert` while it shows.
  *
  * Switch path (one-switch.md):
- *   - Reach: keyed SOS (...---...) in Compose, or Alarm in the Action_Menu. Any screen can raise it.
+ *   - Reach: keyed SOS (...---...) in Compose, or Alarm in the action menu. Any screen can raise it.
  *   - Move: nothing to move through. Taps and holds do nothing, so repeated presses in distress
- *     cannot stop it by accident. A press begun during the Alarm shows on the Stop_Meter while it
+ *     cannot stop it by accident. A press begun during the Alarm shows on the stop meter while it
  *     is held; a press that was already down when the Alarm rose shows "Let go of the switch,
  *     then long hold to stop." until it is released, so every down and up has visible feedback
  *     (the sidetone and clicks are silent while the alarm sounds).
  *   - Leave: long hold the switch. The Alarm stops as soon as the press reaches the operator's
  *     long hold, while the switch is still down, and its release is swallowed. The whole body is
  *     a pointer switch target, so a pointer operator can long hold anywhere on it.
- *   - The Stop_Button is an extra for the carer: a real pointer click (`detail > 0`) or Enter.
+ *   - The stop button is an extra for the carer: a real pointer click (`detail > 0`) or Enter.
  *     Switch keys never activate it: focus goes to the dialog, not the button, and a click that
  *     a key synthesises has `detail === 0`.
  *
- * Scan order: none. The overlay has no scan list; the Stop_Button is the only focusable control
+ * Scan order: none. The overlay has no scan list; the stop button is the only focusable control
  * and is not part of any scan. Nothing here moves or disappears on a timer: the overlay stays
- * until a long hold or the Stop_Button. The only motion is a border band whose opacity changes
+ * until a long hold or the stop button. The only motion is a border band whose opacity changes
  * once a second, and none at all with reduced motion. Timing and stopping live in the
- * Alarm_Controller; this component only renders.
+ * alarm controller; this component only renders.
  */
 export function AlarmOverlay({
   controller,

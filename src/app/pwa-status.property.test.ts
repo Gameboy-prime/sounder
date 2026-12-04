@@ -45,7 +45,7 @@ function observe(rig: Rig) {
 /**
  * The PWA run differs from the plain run only by a PWA status subscribed to the same hub,
  * whose adapter reports offline-ready and need-refresh at a generated step. Both controllers
- * have the same deps, so any difference comes from the status. (Where the Update_Item sits
+ * have the same deps, so any difference comes from the status. (Where the Update item sits
  * in the menu is Property 5.)
  */
 function withStatus(rig: Rig, subscribeFirst: boolean) {
@@ -73,7 +73,7 @@ function withStatus(rig: Rig, subscribeFirst: boolean) {
 }
 
 describe("Property 4: the PWA status does not change how presses are processed", () => {
-  it("gives the same Composer_State, menu and announcements after every event", () => {
+  it("gives the same composer state, menu and announcements after every event", () => {
     fc.assert(
       fc.property(pressesArb, fc.nat(), fc.boolean(), (presses, fireAt, subscribeFirst) => {
         const plain = createRig({ menuRegistry: REGISTRY });

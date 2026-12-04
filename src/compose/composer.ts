@@ -5,7 +5,7 @@
  * the tape. Pure: no React, no clock, no randomness. Imports only from src/engine.
  *
  * Invariants after every step:
- *   - message equals sentenceCase(message): sentence starts and every Pronoun_I (I, I'm,
+ *   - message equals sentenceCase(message): sentence starts and every pronoun I (I, I'm,
  *     I'll, I've, I'd) are capitals, every other letter is lower case
  *   - message never starts with a space and never contains two spaces in a row
  */
@@ -19,7 +19,7 @@ export function initialComposerState(): ComposerState {
   return { message: "", log: [], tape: [] };
 }
 
-/** What may follow a Pronoun_I "i" up to the next Word_Boundary: I, I', I'm, I'l, I'll, I'v, I've, I'd. */
+/** What may follow a pronoun I "i" up to the next word boundary: I, I', I'm, I'l, I'll, I'v, I've, I'd. */
 const PRONOUN_I_TAILS: ReadonlySet<string> = new Set([
   "",
   "'",
@@ -39,9 +39,9 @@ function isWordCharacter(ch: string): boolean {
 }
 
 /**
- * True when `chars[index]` (already lower case) is a Pronoun_I: an "i" at the start of the
+ * True when `chars[index]` (already lower case) is a pronoun I: an "i" at the start of the
  * message or after a character that is not a letter or digit, followed up to the next
- * Word_Boundary by one of PRONOUN_I_TAILS. Never looks past the end of the current word.
+ * word boundary by one of PRONOUN_I_TAILS. Never looks past the end of the current word.
  */
 function isPronounI(chars: readonly string[], index: number): boolean {
   if (chars[index] !== "i") return false;
@@ -59,12 +59,12 @@ function isPronounI(chars: readonly string[], index: number): boolean {
 }
 
 /**
- * Morse has no case, so the composer applies Sentence_Case to the lower-case message:
+ * Morse has no case, so the composer applies sentence case to the lower-case message:
  *   1. the first letter of the message and the first letter after ". ", "? " or "! " are
  *      capitals (this rule looks only at the characters before the letter);
- *   2. every Pronoun_I ("i", "i'm", "i'll", "i've", "i'd" and the incomplete "i'", "i'l",
+ *   2. every pronoun I ("i", "i'm", "i'll", "i've", "i'd" and the incomplete "i'", "i'l",
  *      "i'v" as whole words) is "I" (this rule looks ahead, but never past the next
- *      Word_Boundary, so a trailing lone "i" is "I" until a letter or digit follows it);
+ *      word boundary, so a trailing lone "i" is "I" until a letter or digit follows it);
  *   3. every other letter is lower case.
  * The output depends only on `message.toLowerCase()`, so the function is idempotent.
  */
@@ -94,21 +94,21 @@ function withMessage(state: ComposerState, message: string): ComposerState {
 }
 
 /**
- * Replaces the Current_Token (the text after the last space) with `text` plus one space,
+ * Replaces the current token (the text after the last space) with `text` plus one space,
  * then applies sentence case. Text before the token is unchanged, because the message is
- * already in sentence case, the kept head is empty or ends with a space (a Word_Boundary),
+ * already in sentence case, the kept head is empty or ends with a space (a word boundary),
  * and `sentenceCase` never looks past the end of the current word. Empty or whitespace-only text leaves the message unchanged.
  *
- * With `replaces: "finished-word"` and a Finished_Word (the message ends in a word of
- * Word_Characters and one space), that word and its trailing space are cut instead, so
- * "Wtr " with "water" gives "Water " with exactly one space. Without a Finished_Word the
- * Current_Token rule applies, so the function stays total.
+ * With `replaces: "finished-word"` and a finished word (the message ends in a word of
+ * word characters and one space), that word and its trailing space are cut instead, so
+ * "Wtr " with "water" gives "Water " with exactly one space. Without a finished word the
+ * current token rule applies, so the function stays total.
  */
 export function acceptText(message: string, text: string, replaces?: "finished-word"): string {
   const clean = text.trim().replace(/\s+/g, " ");
   if (clean === "") return message;
   const finished = replaces === "finished-word" ? finishedWord(message) : null;
-  // The Finished_Word plus its one trailing space, or the Current_Token.
+  // The finished word plus its one trailing space, or the current token.
   const cut = finished === null ? currentToken(message).length : finished.length + 1;
   const head = message.slice(0, message.length - cut);
   return sentenceCase(head + clean + " ");

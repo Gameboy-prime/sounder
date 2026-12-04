@@ -1,7 +1,8 @@
 /**
  * The Settings groups and their rows: which rows each group shows, how each row reads (label on
  * the left, current value on the right), which rows are unavailable and why, and the options of
- * each choice row (Requirements 15 to 20).
+ * each choice row.
+ * Kept in one file over 300 lines so the whole settings table is in one place.
  *
  * Pure: no React, no DOM, no store. The navigator (settings-nav.ts) decides what a gesture does.
  */
@@ -29,7 +30,7 @@ export type SettingRow =
   | { readonly kind: "key"; readonly id: KeyRowId }
   | { readonly kind: "action"; readonly id: ActionRowId };
 
-export interface VoiceOption {
+interface VoiceOption {
   readonly uri: string;
   readonly label: string;
 }
@@ -40,13 +41,13 @@ export interface SettingsContext {
   readonly voices: readonly VoiceOption[];
   readonly speechAvailable: boolean;
   readonly vibrationSupported: boolean;
-  /** The source of the press being read, which cannot turn itself off (Requirement 14.1). */
+  /** The source of the press being read, which cannot turn itself off. */
   readonly usingSource: SwitchSource | null;
   /** The theme in force while the setting is empty. */
   readonly systemTheme: Theme;
 }
 
-/** A scan item on the Settings_Screen: a row, an option, a group, or Back. */
+/** A scan item on the Settings screen: a row, an option, a group, or Back. */
 export interface SettingsItem {
   readonly id: string;
   readonly label: string;
@@ -114,11 +115,11 @@ export function groupLabel(group: GroupId): string {
 }
 
 /** The rows of a group, in scan order, before its Back item. */
-export function groupRows(group: GroupId, ctx: SettingsContext): readonly SettingRow[] {
+export function groupRows(group: GroupId, context: SettingsContext): readonly SettingRow[] {
   switch (group) {
     case "input": {
       const keys: KeyRowId[] =
-        ctx.settings.keyingMode === "one-switch" ? ["primary"] : ["dot", "dash"];
+        context.settings.keyingMode === "one-switch" ? ["primary"] : ["dot", "dash"];
       return [
         { kind: "toggle", id: "keyboard" },
         { kind: "toggle", id: "pointer" },
@@ -146,7 +147,9 @@ export function groupRows(group: GroupId, ctx: SettingsContext): readonly Settin
       return [
         { kind: "choice", id: "sound" },
         { kind: "number", id: "volume" },
-        ...(ctx.vibrationSupported ? [{ kind: "toggle" as const, id: "vibration" as const }] : []),
+        ...(context.vibrationSupported
+          ? [{ kind: "toggle" as const, id: "vibration" as const }]
+          : []),
       ];
     case "display":
       return [
@@ -162,23 +165,25 @@ export function groupRows(group: GroupId, ctx: SettingsContext): readonly Settin
   }
 }
 
-function voiceLabel(ctx: SettingsContext): string {
-  const uri = ctx.settings.voiceURI;
+function voiceLabel(context: SettingsContext): string {
+  const uri = context.settings.voiceURI;
   if (uri === null) return "Browser default";
-  return ctx.voices.find((voice) => voice.uri === uri)?.label ?? "Browser default";
+  return context.voices.find((voice) => voice.uri === uri)?.label ?? "Browser default";
 }
 
-function choiceValue(id: ChoiceRowId, ctx: SettingsContext): string {
-  const s = ctx.settings;
+function choiceValue(id: ChoiceRowId, context: SettingsContext): string {
+  const s = context.settings;
   switch (id) {
     case "keying":
       return s.keyingMode === "one-switch" ? "One switch" : "Two switches";
     case "voice":
-      return voiceLabel(ctx);
+      return voiceLabel(context);
     case "sound":
       return SOUND_LABEL[s.soundMode];
     case "theme":
-      return s.theme === null ? `${THEME_LABEL[ctx.systemTheme]} (system)` : THEME_LABEL[s.theme];
+      return s.theme === null
+        ? `${THEME_LABEL[context.systemTheme]} (system)`
+        : THEME_LABEL[s.theme];
     case "reduced-motion":
       return MOTION_LABEL[s.reducedMotion];
   }
@@ -191,14 +196,14 @@ function toggleValue(id: ToggleRowId, s: Settings): boolean {
 }
 
 /** Why a row cannot be chosen right now, or undefined when it can. */
-export function rowUnavailable(row: SettingRow, ctx: SettingsContext): string | undefined {
-  const s = ctx.settings;
-  if (row.kind === "toggle" && row.id === ctx.usingSource && toggleValue(row.id, s)) {
+export function rowUnavailable(row: SettingRow, context: SettingsContext): string | undefined {
+  const s = context.settings;
+  if (row.kind === "toggle" && row.id === context.usingSource && toggleValue(row.id, s)) {
     return USING_THIS_SWITCH;
   }
   if (row.kind === "key" && !s.enabledSources.includes("keyboard")) return KEYBOARD_OFF;
   if (
-    !ctx.speechAvailable &&
+    !context.speechAvailable &&
     ((row.kind === "choice" && row.id === "voice") ||
       (row.kind === "action" && row.id === "test-voice"))
   ) {
@@ -224,11 +229,11 @@ export function rowLabel(row: SettingRow): string {
   }
 }
 
-function rowValue(row: SettingRow, ctx: SettingsContext): string | undefined {
-  const s = ctx.settings;
+function rowValue(row: SettingRow, context: SettingsContext): string | undefined {
+  const s = context.settings;
   switch (row.kind) {
     case "choice":
-      return choiceValue(row.id, ctx);
+      return choiceValue(row.id, context);
     case "toggle":
       return onOff(toggleValue(row.id, s));
     case "number": {
@@ -246,9 +251,9 @@ function rowId(row: SettingRow): string {
   return `${row.kind}-${row.id}`;
 }
 
-export function rowItem(row: SettingRow, ctx: SettingsContext): SettingsItem {
-  const value = rowValue(row, ctx);
-  const unavailable = rowUnavailable(row, ctx);
+export function rowItem(row: SettingRow, context: SettingsContext): SettingsItem {
+  const value = rowValue(row, context);
+  const unavailable = rowUnavailable(row, context);
   return {
     id: rowId(row),
     label: rowLabel(row),
@@ -259,7 +264,7 @@ export function rowItem(row: SettingRow, ctx: SettingsContext): SettingsItem {
 }
 
 /** The options of a choice row, in scan order, before its Back item. */
-export function choiceOptions(id: ChoiceRowId, ctx: SettingsContext): readonly OptionItem[] {
+export function choiceOptions(id: ChoiceRowId, context: SettingsContext): readonly OptionItem[] {
   const option = (
     key: string,
     label: string,
@@ -281,7 +286,9 @@ export function choiceOptions(id: ChoiceRowId, ctx: SettingsContext): readonly O
     case "voice":
       return [
         option("default", "Browser default", { voiceURI: null }),
-        ...ctx.voices.map((voice, i) => option(`voice-${i}`, voice.label, { voiceURI: voice.uri })),
+        ...context.voices.map((voice, i) =>
+          option(`voice-${i}`, voice.label, { voiceURI: voice.uri }),
+        ),
       ];
     case "sound":
       return (["tone", "sounder", "off"] as const).map((mode) =>
@@ -298,10 +305,10 @@ export function choiceOptions(id: ChoiceRowId, ctx: SettingsContext): readonly O
   }
 }
 
-/** Which option is the current one, so its Option_List opens with it highlighted. */
-export function currentOptionIndex(id: ChoiceRowId, ctx: SettingsContext): number {
-  const s = ctx.settings;
-  const index = choiceOptions(id, ctx).findIndex((option) =>
+/** Which option is the current one, so its option list opens with it highlighted. */
+export function currentOptionIndex(id: ChoiceRowId, context: SettingsContext): number {
+  const s = context.settings;
+  const index = choiceOptions(id, context).findIndex((option) =>
     Object.entries(option.apply).every(([key, value]) => s[key as keyof Settings] === value),
   );
   return Math.max(0, index);

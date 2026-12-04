@@ -1,5 +1,5 @@
 /**
- * What the About_Screen says (settings-and-learn Requirement 22). The version and licence come
+ * What the About screen says. The version and licence come
  * from package.json at build time (Vite keeps only the two named fields); the credits repeat
  * NOTICE.md, which `about-content.test.ts` keeps in step.
  */
@@ -78,7 +78,7 @@ export const CREDITS: readonly Credit[] = [
 export type AboutSectionId =
   "story" | "timeline" | "disclaimer" | "privacy" | "credits" | "version";
 
-/** The scan items of the About_Screen, in order, before Back (Requirement 22.8). */
+/** The scan items of the About screen, in order, before Back. */
 export const ABOUT_SECTIONS: readonly { readonly id: AboutSectionId; readonly heading: string }[] =
   [
     { id: "story", heading: "Story" },

@@ -30,6 +30,7 @@ export function createSpeaker(
     try {
       voices = [...synth.getVoices()];
     } catch {
+      // No voices reads as speech unavailable, which the screens explain on screen.
       voices = [];
     }
     for (const listener of [...listeners]) listener();
@@ -69,7 +70,7 @@ export function createSpeaker(
       try {
         synth.cancel();
       } catch {
-        // Nothing to cancel.
+        // Cancelling when nothing is speaking may throw in some browsers; there is nothing to stop.
       }
       inFlight = [];
     },

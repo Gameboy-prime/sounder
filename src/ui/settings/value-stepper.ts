@@ -1,7 +1,7 @@
 /**
- * Value_Stepper: what one tap does to a number in the Number_Editor (Requirement 12).
+ * Value stepper: what one tap does to a number in the number editor.
  *
- * A Step_Set is a finite list of rising numbers, optionally ending in "off" (word pause). A tap
+ * A step set is a finite list of rising numbers, optionally ending in "off" (word pause). A tap
  * moves to the next member and wraps after the last. A value that is not a member (a stored
  * value between two steps) moves to the first member above it, or wraps to the first member
  * when nothing is above it.

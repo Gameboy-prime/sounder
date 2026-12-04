@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkFile, findViolations, isGuarded } from "./offline-guard.mjs";
 
-const lines = (source: string) => findViolations(source).map((v) => v.line);
+const lines = (source: string) => findViolations(source).map((violation) => violation.line);
 
 describe("offline-guard: findViolations", () => {
   it("passes ordinary code", () => {

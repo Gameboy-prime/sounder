@@ -1,22 +1,29 @@
 /**
- * Session: the Session_State for the page's lifetime.
+ * Session: what the page keeps for its whole lifetime.
  *
- * Holds the Composer_State (Message, Conversation_Log, tape) and the per-source TimingConfig
- * and adaptive state, so they survive a screen change and a Compose unmount and remount
- * (Requirement 2.1). The Keyer, the Action_Menu and the press in progress are not here: each
- * controller keeps its own, so a new Compose_Controller starts from an initial Keyer state
- * (Requirement 2.2).
+ * Holds the composer state (message, conversation log, tape) and the per-source timing
+ * configuration and adaptive state, so they survive a screen change and a Compose unmount and
+ * remount. The keyer, the action menu and the press in progress are not here: each controller
+ * keeps its own, so a new Compose controller never inherits half a letter.
  *
  * In memory only. Plain TypeScript: no React, no DOM, no clock, no timer.
  */
 
-import { defaultTimingConfig, effectiveTiming, resetAdaptive } from "../engine";
+import { defaultTimingConfig, effectiveTiming, keyerReduce, resetAdaptive } from "../engine";
 // SwitchSource is the engine's own type, the same union as src/input's, so src/compose keeps
 // importing only src/engine (src/compose/layering.test.ts).
-import type { AdaptiveState, EffectiveTiming, SwitchSource, TimingConfig } from "../engine";
+import type {
+  AdaptiveState,
+  EffectiveTiming,
+  KeyerEvent,
+  KeyerOutput,
+  KeyerState,
+  SwitchSource,
+  TimingConfig,
+} from "../engine";
 import type { ComposerState } from "./types";
 
-export interface SourceTiming {
+interface SourceTiming {
   readonly config: TimingConfig;
   readonly adaptive: AdaptiveState | null;
 }
@@ -30,24 +37,42 @@ export interface Session {
   /** effectiveTiming(config, adaptive) for the source. */
   effective(source: SwitchSource): EffectiveTiming;
   /**
-   * The configured timing from Settings, the same for every source (Decision 6). Learned
-   * timing is kept; call `resetAdaptiveAll` when the unit changes.
+   * The configured timing from Settings, the same for every source. Learned timing is kept;
+   * call `resetAdaptiveAll` when the unit changes.
    */
   setTimingConfig(config: TimingConfig): void;
   /** Off empties the adaptive state of every source, so the configured timing is in force. */
   setAdaptiveEnabled(on: boolean): void;
   /** Starts learning again from the configured timing, for every source. */
   resetAdaptiveAll(): void;
-  /** The adaptive state of every source, so a Timing_Check can put it back on Undo. */
+  /** The adaptive state of every source, so a timing check can put it back on Undo. */
   snapshotAdaptive(): AdaptiveSnapshot;
   restoreAdaptive(snapshot: AdaptiveSnapshot): void;
-  /** Called after the Composer_State or an adaptive state changes. Returns an unsubscribe function. */
+  /** Called after the composer state or an adaptive state changes. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
 }
 
 export type AdaptiveSnapshot = ReadonlyMap<SwitchSource, AdaptiveState | null>;
 
-/** The empty Composer_State, the same value as `initialComposerState()`. */
+/**
+ * One keyer step with the session's timing for the source: the keyer reads the presses with
+ * what the session has learned, and what it learns from this press goes back to the session.
+ * Every screen that keys Morse goes through here, so they all learn the operator's rhythm the
+ * same way.
+ */
+export function keyWithSession(
+  session: Pick<Session, "timing" | "setAdaptive">,
+  keyer: KeyerState,
+  event: KeyerEvent,
+  source: SwitchSource,
+): { readonly keyer: KeyerState; readonly outputs: readonly KeyerOutput[] } {
+  const timing = session.timing(source);
+  const result = keyerReduce(keyer, event, timing.config, timing.adaptive);
+  session.setAdaptive(source, result.adaptive);
+  return { keyer: result.state, outputs: result.outputs };
+}
+
+/** The empty composer state, the same value as `initialComposerState()`. */
 function emptyComposer(): ComposerState {
   return { message: "", log: [], tape: [] };
 }

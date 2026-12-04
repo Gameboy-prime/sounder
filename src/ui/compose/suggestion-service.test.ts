@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { computeSuggestions } from "../../compose";
 import { BLOCKLIST } from "../../data";
-import { createVocabularyStore } from "../../state";
+import { createFakeScheduler, createTestVocabularyStore } from "../shared/test-helpers";
 import { createSuggestionService, WORD_INDEX_STEP } from "./suggestion-service";
-import { createFakeScheduler, memoryStorage } from "./test-helpers";
 
 const SHORTHAND: readonly (readonly [string, string])[] = [
   ["wtr", "water"],
@@ -24,7 +23,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function setup(loader?: () => Promise<string>) {
   const scheduler = createFakeScheduler();
-  const vocabulary = createVocabularyStore(memoryStorage());
+  const vocabulary = createTestVocabularyStore();
   const pending = deferred<string>();
   const loadWordList = vi.fn(loader ?? (() => pending.promise));
   const engine = vi.fn(computeSuggestions);
@@ -134,15 +133,15 @@ describe("suggestion service", () => {
   });
 });
 
-// Follow-up (item 5): the Blocklist filters only the bundled word list. A word the operator
-// has spoken is theirs and is offered like any other learned word (Requirements 9.5 and 9.8).
+// The blocklist filters only the bundled word list. A word the operator has spoken is theirs and
+// is offered like any other learned word.
 describe("suggestion service with the real blocklist", () => {
   const word = BLOCKLIST.find((w) => /^[a-z']+$/.test(w) && w.length >= 4) as string;
   const prefix = word.slice(0, 2);
 
   function realSetup() {
     const scheduler = createFakeScheduler();
-    const vocabulary = createVocabularyStore(memoryStorage());
+    const vocabulary = createTestVocabularyStore();
     const service = createSuggestionService({
       vocabulary,
       builtInShorthand: [],
@@ -161,7 +160,7 @@ describe("suggestion service with the real blocklist", () => {
     expect(setup.service.status()).toBe("ready");
   }
 
-  it("picks a Blocklist entry of Word_Characters", () => {
+  it("picks a Blocklist entry of word characters", () => {
     expect(word).toMatch(/^[a-z']+$/);
     expect(BLOCKLIST).toContain(word);
   });

@@ -9,7 +9,7 @@ const timestamps = fc.array(fc.integer({ min: 0, max: 700 }), { maxLength: 80 })
   return gaps.map((gap) => (time += gap));
 });
 
-describe("Pulse_Limiter", () => {
+describe("pulse limiter", () => {
   // Feature: settings-and-learn, Property 10: Pulse limiter never exceeds three per second
   it("Property 10: no 1000 ms window ever holds more than three pulses", () => {
     fc.assert(

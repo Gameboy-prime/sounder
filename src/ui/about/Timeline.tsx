@@ -1,10 +1,10 @@
 import { TIMELINE } from "./about-content";
 
 /**
- * The Timeline: a thin brass rule with three marks, each captioned (Requirement 22.3). The
+ * The Timeline: a thin brass rule with three marks, each captioned. The
  * captions are the text; the rule and marks only draw it.
  *
- * Switch path: none. It is the body of the About_Screen's Timeline section, which is the scan item.
+ * Switch path: none. It is the body of the About screen's Timeline section, which is the scan item.
  */
 export function Timeline() {
   return (
