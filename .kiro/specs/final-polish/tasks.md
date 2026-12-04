@@ -273,6 +273,29 @@ Rules that apply to every task:
   - [x] 12.7 Final gate
     - `npm run format`, then `npm run check` (including knip) and `npm run test:e2e`
 
+- [x] 13. Switch audit
+  - The findings are in `docs/reviews/2026-12-04-switch-audit.md` (unchanged); each task below records what was done in that document's Resolution section and in one build-log row
+  - [x] 13.1 Finding 1: a long log entry keeps the tree at its minimum size
+    - At 360 by 640 a two-line log entry must not shrink the tree's letters below the tree's minimum; the layout test (13.2) pins it
+  - [x] 13.2 Finding 2: a long message stays readable
+    - The message box grows by a line, or the message text steps down one size, before anything scrolls; the caret line and the line before it stay visible
+    - Layout test in `tests/e2e/long-text-layout.spec.ts`: a 40-character message and a 28-character log entry at 360 by 640 and 390 by 844
+  - [x] 13.3 Finding 3: the message stays readable while the action menu is open
+    - One line of the current message at the top of the menu, in the large message type, if it fits at 360 by 640 with the 12-item menu; otherwise the menu stays as it is and the Resolution says why
+  - [x] 13.4 Finding 4: the status line says "Alarm stopped"
+    - After the alarm stops, the visible status reads "Alarm stopped" (the live region's text) until the next press
+  - [x] 13.5 Finding 5: the status matches the suggestions on screen
+    - When the word pause commits a word and the suggestions clear, the status no longer lists them
+  - [x] 13.6 Finding 6: keep the tree's bottom row size
+    - No code change: the size at 360 px is the tree layout's minimum, pinned by `tree-layout.property.test.ts`; the reason is in the Resolution
+  - [x] 13.7 Finding 7: Phrases leaves out an item that cannot be chosen
+    - "Add current message" is out of the scan order when there is nothing to add; its reason stays available to screen readers
+  - [x] 13.8 Finding 8: the Welcome tape caption fits
+    - The demonstration tape's caption is one line inside the tape at 360 px, with the tape's height unchanged
+  - [x] 13.9 Resolution, small corrections and final gate
+    - Write the Resolution section at the end of the audit document; correct the 2026-12-05 dates in `docs/build-log.md`; update the "press anything to wake it" line in `.kiro/steering/design-language.md`
+    - `npm run screenshots`, `npm run media`; `npm run format`, then `npm run check` (including knip) and `npm run test:e2e`; stop every server started
+
 ## Notes
 
 - Group 9 (the steering edits) is the only task in this plan that touches a file under `.kiro/steering/`. It is placed last and kept to exactly the three lines the user already confirmed in `requirements.md`'s Decisions section, so it can be skipped or delayed without blocking any other group.
@@ -330,7 +353,11 @@ Rules that apply to every task:
     { "id": 40, "tasks": ["12.1", "12.2", "12.3", "12.4"] },
     { "id": 41, "tasks": ["12.5"] },
     { "id": 42, "tasks": ["12.6"] },
-    { "id": 43, "tasks": ["12.7"] }
+    { "id": 43, "tasks": ["12.7"] },
+    { "id": 44, "tasks": ["13.1", "13.2"] },
+    { "id": 45, "tasks": ["13.3"] },
+    { "id": 46, "tasks": ["13.4", "13.5", "13.6", "13.7", "13.8"] },
+    { "id": 47, "tasks": ["13.9"] }
   ]
 }
 ```

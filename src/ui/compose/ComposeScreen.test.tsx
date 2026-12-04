@@ -14,9 +14,10 @@ const DOT = 100;
 const DASH = 600;
 const LONG = 2000;
 
-function mount(rig: Rig) {
+function mount(rig: Rig, alarmStopped: { id: number; text: string } | null = null) {
   return render(
     <ComposeScreen
+      alarmStopped={alarmStopped}
       deps={{
         hub: rig.hub,
         clock: rig.clock,
@@ -34,6 +35,15 @@ function mount(rig: Rig) {
 }
 
 describe("ComposeScreen", () => {
+  it("says Alarm stopped in the status line in place of the last announcement", () => {
+    mount(createRig(), { id: 1, text: "Alarm stopped" });
+    expect(screen.getByTestId("status").textContent).toBe("Alarm stopped");
+  });
+
+  it("shows no stop line when the Alarm has not just stopped", () => {
+    mount(createRig(), null);
+    expect(screen.getByTestId("status").textContent).toBe("Ready");
+  });
   it("lays out header, log, message and suggestions on the left, and tree, tape and controls on the right", () => {
     const rig = createRig();
     const { container } = mount(rig);

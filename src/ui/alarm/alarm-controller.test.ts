@@ -217,6 +217,27 @@ describe("alarm controller stop", () => {
     expect(rig.controller.getSnapshot().raiseId).toBe(2);
   });
 
+  it("shows the stop in the status line until the next press", () => {
+    const rig = createAlarmRig();
+    rig.controller.raise();
+    expect(rig.controller.getSnapshot().stoppedNotice).toBeNull();
+    rig.controller.stopFromButton();
+    expect(rig.controller.getSnapshot().stoppedNotice?.text).toBe(ALARM_STOPPED_TEXT);
+    // A press that reaches a screen ends it.
+    rig.down();
+    expect(rig.controller.getSnapshot().stoppedNotice).toBeNull();
+    // The spoken announcement stays as it was: the live region is not undone by a press.
+    expect(rig.controller.getSnapshot().stoppedAnnouncement.text).toBe(ALARM_STOPPED_TEXT);
+  });
+
+  it("raising the Alarm again ends the stop line", () => {
+    const rig = createAlarmRig();
+    rig.controller.raise();
+    rig.controller.stopFromButton();
+    rig.controller.raise();
+    expect(rig.controller.getSnapshot().stoppedNotice).toBeNull();
+  });
+
   it("the Alarm stays through a long idle time: nothing is timed", () => {
     const rig = createAlarmRig();
     rig.controller.raise();

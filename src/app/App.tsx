@@ -178,7 +178,12 @@ export function App({ services: given, initialScreen = "welcome" }: AppProps = {
         return <TourScreen deps={deps.tour} mode={tourMode} card={tourCard} onExit={afterTour} />;
       case "compose":
         return (
-          <ComposeScreen deps={deps.compose} onAlarmRequested={alarm.raise} onNavigate={navigate} />
+          <ComposeScreen
+            deps={deps.compose}
+            onAlarmRequested={alarm.raise}
+            onNavigate={navigate}
+            alarmStopped={alarmSnapshot.stoppedNotice}
+          />
         );
       case "phrases":
         return <PhrasesScreen deps={deps.phrases} onLeave={toCompose} />;

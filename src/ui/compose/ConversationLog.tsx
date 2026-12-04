@@ -1,6 +1,8 @@
 import type { LogEntry } from "../../compose";
 import { useLayoutEffect, useRef } from "react";
+import { useFittedStep } from "../shared/useFittedStep";
 import { formatClockTime } from "./clock-time";
+import { newestEntryOnOneLine } from "./fit-checks";
 
 interface ConversationLogProps {
   readonly log: readonly LogEntry[];
@@ -36,6 +38,9 @@ export function ConversationLog({
 }: ConversationLogProps) {
   const recent = log.slice(-maxEntries);
   const boxRef = useRef<HTMLElement>(null);
+
+  // A newest entry that would wrap steps down one size, so it never takes the tree's height.
+  useFittedStep(boxRef, newestEntryOnOneLine, recent.at(-1)?.text ?? "");
 
   // Keep the newest entry in view when a message is added or the box is resized by the layout.
   useLayoutEffect(() => {

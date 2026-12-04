@@ -49,6 +49,17 @@ async function clearLearnedConfirmation(): Promise<{ rig: Rig; learned: () => nu
 }
 
 describe("compose controller: suggestions", () => {
+  it("the status stops listing suggestions once the word pause commits the word and they clear", async () => {
+    const rig = await readyRig({ suggestions: { wordList: "hi\nhim\nhis\nhimself" } });
+    keyIdeal(rig, "Hi");
+    expect(rig.controller.getSnapshot().suggestions.length).toBeGreaterThan(0);
+
+    rig.settle(WORD_PAUSE_MS);
+    const snapshot = rig.controller.getSnapshot();
+    expect(snapshot.composer.message).toBe("Hi ");
+    expect(snapshot.suggestions).toEqual([]);
+    expect(snapshot.announcement.text).toBe("Space");
+  });
   it("plays the letter cue by the time the suggestions for that letter are announced", async () => {
     const rig = await readyRig();
     keyCode(rig, codeOf("W"), IDEAL_RHYTHM);

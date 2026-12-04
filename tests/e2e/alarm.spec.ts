@@ -62,6 +62,11 @@ test.describe("Alarm with the switch alone", () => {
     await expect(page.getByTestId("compose")).toBeVisible();
     await expect(page.getByTestId("action-menu")).toHaveCount(0);
     await expect(page.getByTestId("message-text")).toHaveText("Hi");
+
+    // The status line on screen says it stopped, and keeps saying so until the next press.
+    await expect(page.getByTestId("status")).toHaveText("Alarm stopped");
+    await tap(page);
+    await expect(page.getByTestId("status")).not.toHaveText("Alarm stopped");
   });
 
   test("Alarm in the menu raises it, and it stays through the release and 30 s until a long hold", async ({

@@ -32,9 +32,16 @@ describe("keyer feedback", () => {
     );
   });
 
-  it("an element or a word space makes no cue and says nothing", () => {
+  it("a word space makes no cue and says Space, so the status never keeps the word's suggestions", () => {
+    expect(keyerFeedback({ type: "space", timestamp: AT })).toEqual({
+      cue: null,
+      announcement: "Space",
+      pulse: false,
+    });
+  });
+
+  it("an element makes no cue and says nothing", () => {
     const silent: KeyerFeedback = { cue: null, announcement: null, pulse: false };
-    expect(keyerFeedback({ type: "space", timestamp: AT })).toEqual(silent);
     expect(
       keyerFeedback({ type: "element", value: "dot", sequence: ["dot"], timestamp: AT }),
     ).toEqual(silent);

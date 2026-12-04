@@ -20,6 +20,12 @@ const SWITCH_NAMES = [
 /** The commands in the menu picture; the highlighted one comes from the frame. */
 const MENU_LABELS = ["Space", "Delete", "Speak", "Phrases", "Close"] as const;
 
+/**
+ * What a picture's empty tape says. Short on purpose: the picture's tape is 48 px high on a
+ * phone, one line under the guide, and the screen already says what to press.
+ */
+const SCENE_TAPE_CAPTION = "Your dots print here.";
+
 interface SceneViewProps {
   readonly frame: SceneFrame;
   /** What the scene draws, in order; the same in every frame so nothing moves. */
@@ -99,7 +105,12 @@ export function SceneView({
         ) : null}
         {has("tape") ? (
           <div className="scene__tape">
-            <Tape entries={tapeEntries(frame)} now={0} reducedMotion={reducedMotion} />
+            <Tape
+              entries={tapeEntries(frame)}
+              now={0}
+              reducedMotion={reducedMotion}
+              emptyText={SCENE_TAPE_CAPTION}
+            />
           </div>
         ) : null}
         {has("message") ? (

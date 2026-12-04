@@ -94,7 +94,8 @@
 }
 /*
  * Show as many entries as fit, whole ones only: one on short phones, two from 720 px of
- * height, three from 800 px and on desktop. Never a half-cut line.
+ * height, three from 900 px and on desktop. Never a half-cut line. (At 390 by 844 the tree is
+ * already at its smallest, so a third row would be cut off at the top.)
  */
 .log__row:nth-last-child(n + 2) {
   display: none;
@@ -104,7 +105,7 @@
     display: flex;
   }
 }
-@media (min-height: 800px), (min-width: 1024px) {
+@media (min-height: 900px), (min-width: 1024px) {
   .log__row:nth-last-child(3) {
     display: flex;
   }
@@ -127,6 +128,12 @@
 }
 .log__entry--large {
   font-size: calc(var(--text-xl) * var(--text-scale));
+}
+/* An entry that would wrap steps down one size on a phone, so it stays on one line. */
+@media (max-width: 1023px) {
+  .log[data-fit="medium"] .log__entry--latest {
+    font-size: calc(var(--text-md) * var(--text-scale));
+  }
 }
 .log__time {
   flex: 0 0 auto;
@@ -169,6 +176,10 @@
 .message__text {
   color: var(--color-paper);
   font-weight: 700;
+}
+/* A message too long for the box steps down one size (the design language's floor is 28 px). */
+.message[data-fit="medium"] .message__text {
+  font-size: calc(var(--text-xl) * var(--text-scale));
 }
 .message__prompt {
   color: var(--color-muted);
@@ -1026,6 +1037,9 @@
   .message__text,
   .message__prompt {
     font-size: calc(var(--text-4xl) * var(--text-scale));
+  }
+  .message[data-fit="medium"] .message__text {
+    font-size: calc(var(--text-3xl) * var(--text-scale));
   }
   .compose__tree {
     min-height: 220px;

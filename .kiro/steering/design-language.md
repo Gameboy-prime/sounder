@@ -95,7 +95,7 @@ With reduced motion on, none is drawn. The glow is also absent in High contrast.
 ## Tone of the copy
 
 - Short labels, sentence case, no exclamation marks.
-- The first screen tells the story in two lines and gets out of the way: the key fell silent in 1999; press anything to wake it.
+- The first screen tells the story in two lines and gets out of the way: the key fell silent in 1999; press the space bar, or click the brass key (touch the brass key on a touch device).
 - Empty states teach: an empty message line shows how to make the first letter.
 - Errors say what happened and what to do next, in one sentence.
 

@@ -36,6 +36,7 @@ import {
   phrasesNavReduce,
   navTitle,
   normaliseView,
+  unavailableNotes,
 } from "./phrases-nav";
 import type { PhrasesNavContext, PhrasesNavEffect, PhrasesView } from "./phrases-nav";
 
@@ -59,6 +60,8 @@ export interface PhrasesSnapshot {
   readonly view: PhrasesView;
   readonly title: string;
   readonly items: readonly ScanItemView[];
+  /** Why an item is left out of the list ("Add current message is not available. ..."). */
+  readonly unavailable: readonly string[];
   /** The phrase spoken last on this visit, or null. */
   readonly lastSaid: string | null;
   readonly announcement: LiveAnnouncement;
@@ -117,6 +120,7 @@ export function createPhrasesController(deps: PhrasesControllerDeps): PhrasesCon
       view,
       title: navTitle(view, current),
       items: navItems(view, current),
+      unavailable: unavailableNotes(view, current),
       lastSaid,
       announcement: announcer.current(),
       activeSource,

@@ -3,6 +3,7 @@ import { BrassKey } from "../shared/BrassKey";
 import { Header } from "../shared/Header";
 import { HoldMeter } from "../shared/HoldMeter";
 import { LiveRegion } from "../shared/LiveRegion";
+import type { LiveAnnouncement } from "../shared/announce";
 import { holdMeterZone } from "../shared/hold-meter";
 import { emptyTapeText, firstLetterPrompt } from "../shared/keyboard-detection";
 import { useElementHeight } from "../shared/useElementHeight";
@@ -38,6 +39,11 @@ interface ComposeScreenProps {
   readonly onAlarmRequested?: () => void;
   /** Called after the menu closes when the operator chooses Phrases. */
   readonly onNavigate?: (target: NavigationTarget) => void;
+  /**
+   * "Alarm stopped" after the Alarm stops, until the next press. The status line shows it in
+   * place of the last announcement ("Alarm"), as the text twin of the stop.
+   */
+  readonly alarmStopped?: LiveAnnouncement | null;
 }
 
 /**
@@ -61,7 +67,12 @@ interface ComposeScreenProps {
  * and suggestions; the right holds the tree, tape and the controls (meter row, status, key).
  * The controls sit above the menu's scrim, so the key and the meter stay visible.
  */
-export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScreenProps) {
+export function ComposeScreen({
+  deps,
+  onAlarmRequested,
+  onNavigate,
+  alarmStopped = null,
+}: ComposeScreenProps) {
   const { snapshot, controller } = useComposeController(
     deps,
     onNavigate ? { onNavigate } : undefined,
@@ -160,6 +171,7 @@ export function ComposeScreen({ deps, onAlarmRequested, onNavigate }: ComposeScr
                 holdZone={holdZone}
                 notice={
                   stray?.text ??
+                  alarmStopped?.text ??
                   (snapshot.notice === "learned-cleared" ? "Learned words cleared" : null)
                 }
                 hint={snapshot.hint}

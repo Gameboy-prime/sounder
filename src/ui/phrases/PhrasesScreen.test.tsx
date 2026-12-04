@@ -37,12 +37,7 @@ describe("PhrasesScreen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Phrases");
     expect(screen.getByTestId("phrases-title").textContent).toBe("Phrases");
     expect(screen.getByRole("listbox", { name: "Phrases" })).toBeTruthy();
-    expect(itemLabels()).toEqual([
-      ...DEFAULT_PHRASES,
-      "Add current message",
-      "Edit phrases",
-      "Back",
-    ]);
+    expect(itemLabels()).toEqual([...DEFAULT_PHRASES, "Edit phrases", "Back"]);
     expect(highlightedLabel()).toBe("Yes");
     expect(
       screen.getAllByTestId("scan-item").filter((el) => el.dataset["highlighted"] === "true"),
@@ -53,7 +48,7 @@ describe("PhrasesScreen", () => {
     const rig = createPhrasesRig({ start: false, phrases: [] });
     mount(rig);
     expect(screen.getByTestId("phrases-empty").textContent).toBe(EMPTY_LIST_TEXT);
-    expect(itemLabels()).toEqual(["Add current message", "Edit phrases", "Back"]);
+    expect(itemLabels()).toEqual(["Edit phrases", "Back"]);
     cleanup();
     mount(createPhrasesRig({ start: false }));
     expect(screen.queryByTestId("phrases-empty")).toBeNull();
@@ -128,37 +123,46 @@ describe("PhrasesScreen", () => {
     expect(container.querySelector(".hold-meter")?.getAttribute("data-zone")).toBe("none");
   });
 
-  it("shows Add current message as Unavailable with its reason when the Message is empty", () => {
+  it("leaves Add current message out when the Message is empty, and keeps the reason for a screen reader", () => {
     const rig = createPhrasesRig({ start: false });
     mount(rig);
-    const add = screen
-      .getAllByTestId("scan-item")
-      .find((el) => el.textContent?.includes("Add current message"));
-    expect(add?.querySelector("[data-testid='scan-item-unavailable']")?.textContent).toBe(
-      "Unavailable: Nothing to add. Write a message in Compose first.",
+    expect(itemLabels()).not.toContain("Add current message");
+    const note = screen.getByTestId("phrases-unavailable");
+    expect(note.textContent).toBe(
+      "Add current message is not available. Nothing to add. Write a message in Compose first.",
     );
-    expect(add?.getAttribute("aria-disabled")).toBe("true");
+    // Read by a screen reader, not drawn: the list shows only what can be chosen.
+    expect(note.className).toContain("sr-only");
   });
 
-  it("shows the rejected reason on screen when an unavailable item is chosen", () => {
+  it("offers Add current message, and no note, when there is a Message to add", () => {
+    const rig = createPhrasesRig({ start: false, message: "Hi" });
+    mount(rig);
+    expect(itemLabels()).toContain("Add current message");
+    expect(screen.queryByTestId("phrases-unavailable")).toBeNull();
+  });
+
+  it("every item the highlight reaches in the list can be chosen", () => {
     const rig = createPhrasesRig({ start: false });
     mount(rig);
-    for (let i = 0; i < DEFAULT_PHRASES.length; i++) act3(rig, "tap");
-    act3(rig, "hold");
-    expect(screen.getByTestId("phrases-status").textContent).toBe(
-      "Nothing to add. Write a message in Compose first.",
-    );
-    expect(highlightedLabel()).toBe("Add current message");
+    for (let i = 0; i < itemLabels().length; i++) {
+      const item = screen
+        .getAllByTestId("scan-item")
+        .find((el) => el.dataset["highlighted"] === "true");
+      expect(item?.getAttribute("aria-disabled")).toBeNull();
+      act3(rig, "tap");
+    }
   });
 
   it("walks to a confirmation with Cancel first and calls onLeave from the top list", () => {
     const rig = createPhrasesRig({ start: false });
     let left = 0;
     mount(rig, () => left++);
-    for (let i = 0; i < DEFAULT_PHRASES.length + 1; i++) act3(rig, "tap");
+    for (let i = 0; i < DEFAULT_PHRASES.length; i++) act3(rig, "tap");
     act3(rig, "hold");
     expect(screen.getByTestId("phrases-title").textContent).toBe("Edit phrases");
-    act3(rig, "hold", "tap", "hold");
+    // "Yes" is the first phrase, so its actions start at Delete (Move up is left out).
+    act3(rig, "hold", "hold");
     expect(screen.getByTestId("phrases-title").textContent).toBe('Delete "Yes"?');
     expect(itemLabels()).toEqual(["Cancel", "Delete"]);
     expect(highlightedLabel()).toBe("Cancel");

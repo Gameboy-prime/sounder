@@ -91,6 +91,12 @@ export function PhrasesScreen({ deps, onLeave }: PhrasesScreenProps) {
               reducedMotion={reducedMotion}
             />
           </div>
+          {/* Items left out of the scan order say why, for a screen reader. */}
+          {snapshot.unavailable.map((note) => (
+            <p key={note} className="sr-only" data-testid="phrases-unavailable">
+              {note}
+            </p>
+          ))}
           {snapshot.speechUnavailable ? (
             <p className="switch-screen__notice" data-testid="speech-unavailable">
               {SPEECH_UNAVAILABLE_TEXT}

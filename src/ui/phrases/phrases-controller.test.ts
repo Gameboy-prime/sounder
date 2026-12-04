@@ -133,20 +133,20 @@ describe("phrases controller: speaking", () => {
 });
 
 describe("phrases controller: cues, store and leaving", () => {
-  it('plays "rejected" and announces the reason for an unavailable item, and changes nothing', () => {
+  it("leaves Add current message out when there is nothing to add, and says why", () => {
     const rig = createPhrasesRig();
     for (let i = 0; i < DEFAULT_PHRASES.length; i++) rig.tap();
-    expect(rig.highlighted()).toBe("Add current message");
-    const before = rig.phrases.getPhrases();
+    // The first item after the phrases is Edit phrases, and it can be chosen.
+    expect(rig.highlighted()).toBe("Edit phrases");
+    expect(rig.labels()).not.toContain("Add current message");
+    expect(rig.controller.getSnapshot().unavailable).toEqual([
+      "Add current message is not available. Nothing to add. Write a message in Compose first.",
+    ]);
     rig.sound.calls.length = 0;
     rig.hold();
-    expect(rig.sound.calls).toContain("rejected");
-    expect(rig.sound.calls).not.toContain("itemChosen");
-    expect(rig.controller.getSnapshot().announcement.text).toBe(
-      "Nothing to add. Write a message in Compose first.",
-    );
-    expect(rig.phrases.getPhrases()).toBe(before);
-    expect(rig.highlighted()).toBe("Add current message");
+    expect(rig.sound.calls).toContain("itemChosen");
+    expect(rig.sound.calls).not.toContain("rejected");
+    expect(rig.controller.getSnapshot().title).toBe("Edit phrases");
   });
 
   it("adds the current message to the store, highlights it and keeps the Message", () => {
@@ -164,7 +164,7 @@ describe("phrases controller: cues, store and leaving", () => {
   it("moves up, deletes with confirmation and restores defaults through the store", () => {
     const rig = createPhrasesRig();
     // Edit phrases.
-    for (let i = 0; i < DEFAULT_PHRASES.length + 1; i++) rig.tap();
+    for (let i = 0; i < DEFAULT_PHRASES.length; i++) rig.tap();
     rig.hold();
     expect(rig.controller.getSnapshot().title).toBe("Edit phrases");
     // Choose "No", Move up.
@@ -174,8 +174,8 @@ describe("phrases controller: cues, store and leaving", () => {
     rig.hold();
     expect(rig.phrases.getPhrases().slice(0, 2)).toEqual(["No", "Yes"]);
     expect(rig.controller.getSnapshot().announcement.text).toBe("Moved up. 1 of 9");
-    // Delete: Cancel is first, then Delete.
-    rig.tap();
+    // "No" is first now, so Move up is left out and Delete is highlighted: it asks first.
+    expect(rig.labels()).toEqual(["Delete", "Back"]);
     rig.hold();
     expect(rig.labels()).toEqual(["Cancel", "Delete"]);
     expect(rig.highlighted()).toBe("Cancel");
@@ -200,7 +200,7 @@ describe("phrases controller: cues, store and leaving", () => {
     const off = rig.controller.onLeave(() => left++);
     rig.longHold();
     expect(left).toBe(1);
-    for (let i = 0; i < DEFAULT_PHRASES.length + 2; i++) rig.tap();
+    for (let i = 0; i < DEFAULT_PHRASES.length + 1; i++) rig.tap();
     expect(rig.highlighted()).toBe("Back");
     rig.hold();
     expect(left).toBe(2);
@@ -213,7 +213,7 @@ describe("phrases controller: cues, store and leaving", () => {
     const rig = createPhrasesRig();
     let left = 0;
     rig.controller.onLeave(() => left++);
-    for (let i = 0; i < DEFAULT_PHRASES.length + 1; i++) rig.tap();
+    for (let i = 0; i < DEFAULT_PHRASES.length; i++) rig.tap();
     rig.hold();
     rig.hold();
     expect(rig.controller.getSnapshot().view.kind).toBe("actions");

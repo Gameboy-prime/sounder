@@ -40,8 +40,9 @@ export function keyerFeedback(output: KeyerOutput): KeyerFeedback {
         announcement: output.value === "cmd:speak" ? null : COMMAND_ANNOUNCEMENT[output.value],
         pulse: false,
       };
-    case "element":
     case "space":
+      return { cue: null, announcement: COMMAND_NAME["cmd:space"], pulse: false };
+    case "element":
     case "long-hold":
       return SILENT;
   }

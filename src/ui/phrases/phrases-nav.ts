@@ -10,7 +10,10 @@
  *   confirm-delete   "Cancel", "Delete"                                            (title: Delete "the phrase"?)
  *   confirm-restore  "Cancel", "Restore defaults"                                  (title: Restore the default phrases? ...)
  *
- * Every list ends with Back, and each confirmation starts with Cancel. `back` (a long hold)
+ * Every list ends with Back, and each confirmation starts with Cancel. An item that cannot be
+ * chosen ("Add current message" with nothing to add, "Move up" on the first phrase) is left out
+ * of the list, so every highlighted item can be chosen; `unavailableNotes` says why for a
+ * screen reader. `back` (a long hold)
  * goes up one level: confirm-delete → actions at Delete, confirm-restore → edit at Restore
  * defaults, actions → edit at the same phrase, edit → list at Edit phrases, list → leave.
  *
@@ -104,6 +107,33 @@ function phraseItems(phrases: PhraseList): ScanItemView[] {
   return phrases.map((text, i) => ({ id: `phrase-${i}`, label: text, kind: "phrase" as const }));
 }
 
+/** Whether Add current message can be chosen now: an item that cannot is not in the list. */
+function canAdd(context: PhrasesNavContext): boolean {
+  return addRejection(context.phrases, context.message) === null;
+}
+
+/** The first phrase has nothing above it, so its actions list has no Move up. */
+function canMoveUp(phrase: number): boolean {
+  return phrase > 0;
+}
+
+/**
+ * The items left out of a view because they cannot be chosen, each with its reason. They are
+ * not in the scan order, so every highlighted item can be chosen; a screen reader still finds
+ * why one is missing.
+ */
+export function unavailableNotes(view: PhrasesView, context: PhrasesNavContext): readonly string[] {
+  const valid = normaliseView(view, context);
+  if (valid.kind === "list") {
+    const reason = addRejection(context.phrases, context.message);
+    return reason === null ? [] : [`${LABELS.add} is not available. ${addReasonText(reason)}`];
+  }
+  if (valid.kind === "actions" && !canMoveUp(valid.phrase)) {
+    return [`${LABELS.moveUp} is not available. ${ALREADY_FIRST}`];
+  }
+  return [];
+}
+
 /**
  * The view with its phrase and index made valid for the current context. A phrase view whose
  * phrase no longer exists falls back to the edit view.
@@ -129,36 +159,27 @@ export function normaliseView(view: PhrasesView, context: PhrasesNavContext): Ph
 
 function itemsFor(view: PhrasesView, context: PhrasesNavContext): readonly ScanItemView[] {
   switch (view.kind) {
-    case "list": {
-      const reason = addRejection(context.phrases, context.message);
-      const add: ScanItemView =
-        reason === null
-          ? { id: "add", label: LABELS.add, kind: "action" }
-          : { id: "add", label: LABELS.add, kind: "action", unavailable: addReasonText(reason) };
+    case "list":
       return [
         ...phraseItems(context.phrases),
-        add,
+        ...(canAdd(context) ? [{ id: "add", label: LABELS.add, kind: "action" as const }] : []),
         { id: "edit", label: LABELS.edit, kind: "action" },
         { id: "back", label: LABELS.back, kind: "back" },
       ];
-    }
     case "edit":
       return [
         ...phraseItems(context.phrases),
         { id: "restore", label: LABELS.restore, kind: "action" },
         { id: "back", label: LABELS.back, kind: "back" },
       ];
-    case "actions": {
-      const moveUp: ScanItemView =
-        view.phrase === 0
-          ? { id: "move-up", label: LABELS.moveUp, kind: "action", unavailable: ALREADY_FIRST }
-          : { id: "move-up", label: LABELS.moveUp, kind: "action" };
+    case "actions":
       return [
-        moveUp,
+        ...(canMoveUp(view.phrase)
+          ? [{ id: "move-up", label: LABELS.moveUp, kind: "action" as const }]
+          : []),
         { id: "delete", label: LABELS.delete, kind: "action" },
         { id: "back", label: LABELS.back, kind: "back" },
       ];
-    }
     case "confirm-delete":
       return [
         { id: "cancel", label: LABELS.cancel, kind: "cancel" },
@@ -199,12 +220,9 @@ function join(first: string, second: string): string {
   return /[.?!]$/.test(first) ? `${first} ${second}` : `${first}. ${second}`;
 }
 
-/** What is announced for a highlighted item: its label, then "Unavailable. {reason}" when it is one. */
+/** What is announced for a highlighted item: its label. */
 export function itemAnnouncement(item: ScanItemView | undefined): string {
-  if (!item) return "";
-  return item.unavailable === undefined
-    ? item.label
-    : join(item.label, `Unavailable. ${item.unavailable}`);
+  return item?.label ?? "";
 }
 
 /** The title of a view followed by its highlighted item. */
@@ -233,11 +251,18 @@ function back(view: PhrasesView, context: PhrasesNavContext): PhrasesNavResult {
     case "list":
       return { view, phrases: context.phrases, effects: [{ type: "leave" }] };
     case "edit":
-      return enter({ kind: "list", index: context.phrases.length + 1 }, context);
+      return enter(
+        { kind: "list", index: context.phrases.length + (canAdd(context) ? 1 : 0) },
+        context,
+      );
     case "actions":
       return enter({ kind: "edit", index: view.phrase }, context);
     case "confirm-delete":
-      return enter({ kind: "actions", phrase: view.phrase, index: 1 }, context);
+      // Back to Delete, which is second unless Move up is left out.
+      return enter(
+        { kind: "actions", phrase: view.phrase, index: canMoveUp(view.phrase) ? 1 : 0 },
+        context,
+      );
     case "confirm-restore":
       return enter({ kind: "edit", index: context.phrases.length }, context);
   }
@@ -287,7 +312,6 @@ function choose(view: PhrasesView, context: PhrasesNavContext): PhrasesNavResult
     }
     case "actions": {
       if (item.id === "move-up") {
-        if (item.unavailable !== undefined) return rejected(view, context, item.unavailable);
         const phrases = movePhraseUp(context.phrases, view.phrase);
         const position = view.phrase - 1;
         return {

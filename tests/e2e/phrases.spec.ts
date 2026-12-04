@@ -55,6 +55,21 @@ test.describe("Phrases with the switch alone", () => {
     await wake(page);
   });
 
+  test("with nothing to add, Add current message is not in the list and every row can be chosen", async ({
+    page,
+  }) => {
+    await openPhrases(page);
+    await expect(itemLabels(page)).toHaveText([...DEFAULT_PHRASES, "Edit phrases", "Back"]);
+    await expect(page.getByTestId("phrases-unavailable")).toHaveText(
+      "Add current message is not available. Nothing to add. Write a message in Compose first.",
+    );
+    // No row is marked unavailable, and the highlight can land on each one.
+    await expect(page.locator('[aria-disabled="true"]')).toHaveCount(0);
+    await scanListTo(page, "Edit phrases");
+    await hold(page);
+    await expect(view(page)).toHaveAttribute("data-view", "edit");
+  });
+
   test("speaks Thank you, and the log shows it back in Compose", async ({ page }) => {
     await openPhrases(page);
     await expect(phraseLabels(page)).toHaveText([...DEFAULT_PHRASES]);

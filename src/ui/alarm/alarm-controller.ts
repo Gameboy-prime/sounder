@@ -78,6 +78,11 @@ export interface AlarmSnapshot {
   readonly speechUnavailable: boolean;
   /** "Alarm stopped", with a new id on each stop. Empty text before the first stop. */
   readonly stoppedAnnouncement: LiveAnnouncement;
+  /**
+   * The same words for the status line on screen: set when the Alarm stops and cleared by the
+   * next press that reaches a screen (or the next raise), so what shows matches what happened.
+   */
+  readonly stoppedNotice: LiveAnnouncement | null;
 }
 
 export interface AlarmController {
@@ -108,6 +113,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
   let spokenFor = 0;
   let speechUnavailable = false;
   const stoppedAnnouncer = createAnnouncer();
+  let stoppedNoticeShown = false;
   let now = clock.now();
   let frameCancel: (() => void) | null = null;
   let started = false;
@@ -140,6 +146,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
       soundStatus: sound.alarmStatus(),
       speechUnavailable,
       stoppedAnnouncement: stoppedAnnouncer.current(),
+      stoppedNotice: stoppedNoticeShown ? stoppedAnnouncer.current() : null,
     };
   }
 
@@ -162,6 +169,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
           sound.startAlarm();
           speechUnavailable = !speaker.isAvailable();
           raiseId += 1;
+          stoppedNoticeShown = false;
           // The screens drop their press and reset; after the current dispatch, if inside one.
           if (dispatching) interruptPending = true;
           else fireInterrupts();
@@ -170,6 +178,7 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
           sound.stopAlarm();
           speaker.cancel();
           stoppedAnnouncer.announce(ALARM_STOPPED_TEXT);
+          stoppedNoticeShown = true;
           break;
         case "up-consumed":
           break;
@@ -227,6 +236,8 @@ export function createAlarmController(deps: AlarmControllerDeps): AlarmControlle
     try {
       const before = apply(machineEvent);
       if (before.kind === "idle") {
+        // The next press that reaches a screen ends the "Alarm stopped" line.
+        if (event.type === "down") stoppedNoticeShown = false;
         // Forward, but never an up whose down the screens did not see.
         const forward = event.type === "down" || forwarded.has(key);
         if (event.type === "down") forwarded.add(key);

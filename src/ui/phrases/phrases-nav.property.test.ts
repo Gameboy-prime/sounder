@@ -6,7 +6,13 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PHRASES } from "../../data";
 import { PHRASE_LIST_MAX, addRejection, normalisePhrase, parsePhrases } from "../../state";
 import type { PhraseList } from "../../state";
-import { INITIAL_PHRASES_VIEW, navItems, phrasesNavReduce, normaliseView } from "./phrases-nav";
+import {
+  INITIAL_PHRASES_VIEW,
+  navItems,
+  phrasesNavReduce,
+  normaliseView,
+  unavailableNotes,
+} from "./phrases-nav";
 import type {
   PhrasesNavContext,
   PhrasesNavInput,
@@ -133,8 +139,8 @@ function isValidIndex(view: PhrasesView, context: PhrasesNavContext): boolean {
 }
 
 /** The expected announcement of a highlighted item, built independently of the navigator. */
-function expectedItemText(label: string, reason: string | undefined): string {
-  return reason === undefined ? label : `${label}. Unavailable. ${reason}`;
+function expectedItemText(label: string): string {
+  return label;
 }
 
 // ---------------------------------------------------------------------------
@@ -156,7 +162,7 @@ describe("phrases navigator properties", () => {
               const item = items[step.result.view.index];
               expect(item).toBeDefined();
               expect(step.result.effects).toEqual([
-                { type: "announce", text: expectedItemText(item?.label ?? "", item?.unavailable) },
+                { type: "announce", text: expectedItemText(item?.label ?? "") },
               ]);
               // The highlight moved to the next item, wrapping after the last.
               const before = normaliseView(step.before, step.context);
@@ -196,13 +202,20 @@ describe("phrases navigator properties", () => {
         const phrases = [...context.phrases];
         switch (view.kind) {
           case "list":
-            expect(labels).toEqual([...phrases, "Add current message", "Edit phrases", "Back"]);
+            expect(labels).toEqual([
+              ...phrases,
+              ...(addRejection(context.phrases, context.message) === null
+                ? ["Add current message"]
+                : []),
+              "Edit phrases",
+              "Back",
+            ]);
             break;
           case "edit":
             expect(labels).toEqual([...phrases, "Restore defaults", "Back"]);
             break;
           case "actions":
-            expect(labels).toEqual(["Move up", "Delete", "Back"]);
+            expect(labels).toEqual([...(view.phrase > 0 ? ["Move up"] : []), "Delete", "Back"]);
             break;
           case "confirm-delete":
             expect(labels).toEqual(["Cancel", "Delete"]);
@@ -231,7 +244,11 @@ describe("phrases navigator properties", () => {
         expect(result.phrases).toBe(context.phrases);
         switch (view.kind) {
           case "confirm-delete":
-            expect(result.view).toEqual({ kind: "actions", phrase: view.phrase, index: 1 });
+            expect(result.view).toEqual({
+              kind: "actions",
+              phrase: view.phrase,
+              index: view.phrase > 0 ? 1 : 0,
+            });
             break;
           case "confirm-restore":
             expect(result.view).toEqual({ kind: "edit", index: n });
@@ -239,9 +256,11 @@ describe("phrases navigator properties", () => {
           case "actions":
             expect(result.view).toEqual({ kind: "edit", index: view.phrase });
             break;
-          case "edit":
-            expect(result.view).toEqual({ kind: "list", index: n + 1 });
+          case "edit": {
+            const addShown = addRejection(context.phrases, context.message) === null;
+            expect(result.view).toEqual({ kind: "list", index: n + (addShown ? 1 : 0) });
             break;
+          }
           case "list":
             expect(result.effects).toEqual([{ type: "leave" }]);
             break;
@@ -302,48 +321,34 @@ describe("phrases navigator properties", () => {
     );
   });
 
-  // Feature: phrases-and-alarm, Property 15: Choosing an unavailable item changes nothing
-  it("Property 15: choosing an unavailable item changes nothing", () => {
-    const unavailableCase = fc.oneof(
-      // Add current message with a rejection.
-      contextArb
-        .filter((context) => addRejection(context.phrases, context.message) !== null)
-        .map((context) => ({
-          context,
-          view: { kind: "list", index: context.phrases.length } as PhrasesView,
-        })),
-      // Move up on the first phrase.
-      contextArb
-        .filter((context) => context.phrases.length > 0)
-        .map((context) => ({
-          context,
-          view: { kind: "actions", phrase: 0, index: 0 } as PhrasesView,
-        })),
-    );
+  // Feature: phrases-and-alarm, Property 15: Every highlighted item can be chosen
+  it("Property 15: an item that cannot be chosen is left out, and its reason is noted", () => {
     fc.assert(
-      fc.property(unavailableCase, ({ context, view }) => {
-        const item = navItems(view, context)[view.index];
-        expect(item?.unavailable).toBeDefined();
-        const result = phrasesNavReduce(view, "choose", context);
-        expect(result.view).toEqual(view);
-        expect(result.phrases).toBe(context.phrases);
-        expect(result.effects).toEqual([{ type: "rejected", reason: item?.unavailable }]);
+      fc.property(contextAndView, ({ context, view }) => {
+        const labels = navItems(view, context).map((item) => item.label);
+        const notes = unavailableNotes(view, context);
+        for (const item of navItems(view, context)) expect(item.unavailable).toBeUndefined();
+        const rejection = addRejection(context.phrases, context.message);
+        if (view.kind === "list") {
+          expect(labels.includes("Add current message")).toBe(rejection === null);
+          expect(notes).toHaveLength(rejection === null ? 0 : 1);
+        } else if (view.kind === "actions") {
+          expect(labels.includes("Move up")).toBe(view.phrase > 0);
+          expect(notes).toHaveLength(view.phrase > 0 ? 0 : 1);
+        } else {
+          expect(notes).toEqual([]);
+        }
       }),
       RUNS,
     );
   });
 
-  // Feature: phrases-and-alarm, Property 15: Choosing an unavailable item changes nothing
-  it("Property 15: in any input sequence, choosing a highlighted unavailable item changes nothing", () => {
+  // Feature: phrases-and-alarm, Property 15: Every highlighted item can be chosen
+  it("Property 15: in any input sequence, choosing the highlighted item is never rejected", () => {
     fc.assert(
       fc.property(contextArb, inputs, (context, sequence) => {
         for (const step of run(INITIAL_PHRASES_VIEW, context, sequence)) {
-          const before = normaliseView(step.before, step.context);
-          const item = navItems(before, step.context)[before.index];
-          if (step.input !== "choose" || item?.unavailable === undefined) continue;
-          expect(step.result.view).toEqual(before);
-          expect(step.result.phrases).toBe(step.context.phrases);
-          expect(step.result.effects).toEqual([{ type: "rejected", reason: item.unavailable }]);
+          expect(step.result.effects.some((effect) => effect.type === "rejected")).toBe(false);
         }
       }),
       RUNS,
@@ -397,7 +402,8 @@ describe("phrases navigator properties", () => {
           expect(moved.view).toEqual({ kind: "actions", phrase: p - 1, index: 0 });
           expect(moved.phrases[p - 1]).toBe(context.phrases[p]);
         } else {
-          expect(moved.view).toEqual({ kind: "actions", phrase: 0, index: 0 });
+          // The first phrase has no Move up: the highlighted item is Delete, which asks first.
+          expect(moved.view).toEqual({ kind: "confirm-delete", phrase: 0, index: 0 });
           expect(moved.phrases).toBe(context.phrases);
         }
 

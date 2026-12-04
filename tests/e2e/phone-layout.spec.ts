@@ -75,6 +75,36 @@ for (const { width, height } of PHONES) {
 }
 
 for (const { width, height } of PHONES) {
+  test(`the Welcome tape's caption is one line inside the tape at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openApp(page);
+    await animationsSettled(page);
+    const caption = await page.locator(".welcome-screen .scene .tape").evaluate((tape) => {
+      const empty = tape.querySelector(".tape__empty");
+      if (!empty) return null;
+      const box = tape.getBoundingClientRect();
+      const text = empty.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(empty);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      return {
+        lines: lines.size,
+        insideTape: text.left >= box.left && text.right <= box.right && text.bottom <= box.bottom,
+        // The sentence's own box is within the tape with room under the text.
+        clearOfEdge: range.getBoundingClientRect().bottom <= box.bottom - 2,
+        tapeHeight: box.height,
+      };
+    });
+    expect(caption, "the tape shows its caption before anything is keyed").not.toBeNull();
+    expect(caption).toMatchObject({ lines: 1, insideTape: true, clearOfEdge: true });
+    // The caption fits the tape as it is: the short phone's tape stays 48 px.
+    if (height === 640) expect(caption?.tapeHeight).toBe(48);
+  });
+}
+
+for (const { width, height } of PHONES) {
   test(`no screen overlaps its controls or cuts off text at ${width} by ${height}`, async ({
     page,
   }) => {
