@@ -326,6 +326,8 @@
   --tape-ink: var(--color-paper-ink);
   /* Where the print head is, across the strip; the letters are placed from it (tape-layout.ts). */
   --tape-head: 70%;
+  /* How far the head's notches reach in from the top and bottom edges. */
+  --tape-notch: 4px;
   position: relative;
   height: 72px;
   overflow: hidden;
@@ -347,6 +349,8 @@
  * The print head: a fixed mark about 70 percent of the way across. It is a slim marker, two
  * small notches at the top and bottom edges and no line between them: a line across the strip
  * read as a seam and split the paper into two boxes. The guide line runs through unbroken.
+ * The notches are short (--tape-notch) so the newest letter's label, which sits right under
+ * the head, stays clear of the bottom one at every tape height.
  */
 .tape__head {
   position: absolute;
@@ -360,17 +364,17 @@
 .tape__head::after {
   content: "";
   position: absolute;
-  left: -3.5px;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
+  left: -3px;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
 }
 .tape__head::before {
   top: 0;
-  border-top: 5px solid var(--tape-ink);
+  border-top: var(--tape-notch) solid var(--tape-ink);
 }
 .tape__head::after {
   bottom: 0;
-  border-bottom: 5px solid var(--tape-ink);
+  border-bottom: var(--tape-notch) solid var(--tape-ink);
 }
 /* The empty-state sentence ends before the head, so no line crosses it. */
 .tape__empty {
@@ -430,7 +434,10 @@
   font-weight: 700;
   font-size: 1.125rem;
   line-height: 1;
-  min-height: 1.125rem;
+  /* The row is as tall as its type at every size, so it can sit clear of the head's notch. */
+  min-height: 1em;
+  /* A long label ("delete word") stays on one line; the layout makes room for its real width. */
+  white-space: nowrap;
   color: var(--tape-ink);
 }
 .tape__group.is-rejected .marks--struck::after {

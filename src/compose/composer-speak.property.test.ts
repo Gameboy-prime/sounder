@@ -17,7 +17,11 @@ describe("composer speak", () => {
         const text = state.message.trim();
         expect(result.state.message).toBe("");
         expect(result.state.log).toEqual([...state.log, { text, timestamp, spokenAt }]);
-        expect(result.state.tape).toEqual(state.tape);
+        // The keyed Speak is named on the tape.
+        expect(result.state.tape).toEqual([
+          ...state.tape,
+          { kind: "command", command: "cmd:speak", timestamp },
+        ]);
         expect(result.events).toEqual([{ type: "spoken", text }]);
       }),
       { numRuns: 300 },
@@ -33,7 +37,15 @@ describe("composer speak", () => {
           ? ({ type: "menu-command", command: "cmd:speak", timestamp } as const)
           : ({ type: "command", value: "cmd:speak", timestamp } as const);
         const result = composerReduce(empty, input);
-        expect(result.state).toEqual(empty);
+        // Keyed, Speak is still named on the tape; from the menu nothing changes at all.
+        expect(result.state).toEqual(
+          viaMenu
+            ? empty
+            : {
+                ...empty,
+                tape: [...empty.tape, { kind: "command", command: "cmd:speak", timestamp }],
+              },
+        );
         expect(result.events).toEqual([{ type: "nothing-to-say" }]);
       }),
       { numRuns: 200 },

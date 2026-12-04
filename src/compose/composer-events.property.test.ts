@@ -9,7 +9,11 @@ describe("composer events", () => {
     fc.assert(
       fc.property(stateArb, fc.nat(), (state, timestamp) => {
         const alarm = composerReduce(state, { type: "command", value: "cmd:alarm", timestamp });
-        expect(alarm.state).toEqual(state);
+        // The keyed alarm is named on the tape; nothing else changes.
+        expect(alarm.state).toEqual({
+          ...state,
+          tape: [...state.tape, { kind: "command", command: "cmd:alarm", timestamp }],
+        });
         expect(alarm.events).toEqual([{ type: "alarm-requested" }]);
         const longHold = composerReduce(state, { type: "long-hold", timestamp });
         expect(longHold.state).toEqual(state);

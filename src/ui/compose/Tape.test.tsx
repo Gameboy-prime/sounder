@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TapeEntry } from "../../compose";
@@ -129,5 +129,83 @@ describe("Tape", () => {
   it("announces decoded letters through the status line, not the tape", () => {
     const { container } = render(<Tape entries={[]} now={0} reducedMotion={false} />);
     expect(container.querySelector("[aria-live]")).toBeNull();
+  });
+
+  it("names a command keyed as Morse under its marks, in the menu's own words", () => {
+    const entries: TapeEntry[] = [
+      el("dot", 1, 100),
+      el("dot", 2, 200),
+      el("dash", 3, 300),
+      el("dash", 4, 400),
+      { kind: "command", command: "cmd:space", timestamp: 900 },
+      el("dot", 1, 1000),
+      el("dot", 2, 1100),
+      el("dash", 3, 1200),
+      el("dot", 4, 1300),
+      el("dash", 5, 1400),
+      { kind: "command", command: "cmd:speak", timestamp: 1500 },
+    ];
+    const { container } = render(<Tape entries={entries} now={1600} reducedMotion={false} />);
+    expect(screen.getAllByTestId("tape-letter").map((n) => n.textContent)).toEqual([
+      "space",
+      "speak",
+    ]);
+    expect(container.querySelectorAll(".mark")).toHaveLength(9);
+  });
+
+  it("still shows a letter's first marks when only its label is recent", () => {
+    const entries: TapeEntry[] = [
+      el("dot", 1, 1000),
+      el("dot", 2, 9000),
+      { kind: "letter", letter: "I", timestamp: 9500 },
+    ];
+    const { container } = render(<Tape entries={entries} now={9600} reducedMotion={false} />);
+    expect(screen.getByTestId("tape-letter").textContent).toBe("I");
+    expect(container.querySelectorAll(".mark--dot")).toHaveLength(2);
+  });
+
+  describe("with labels wider than their marks", () => {
+    const offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      if (offsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", offsetWidth);
+    });
+
+    it("leaves room for each label's measured width between the letters", async () => {
+      // The test DOM has no layout, so every label is given the width of "delete word", reported
+      // by a stand-in observer the way a browser reports a label when it first shows.
+      Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get() {
+          return (this as HTMLElement).dataset["labelKey"] === undefined ? 0 : 120;
+        },
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(private readonly report: () => void) {}
+          observe() {
+            queueMicrotask(this.report);
+          }
+          disconnect() {}
+        },
+      );
+      const entries: TapeEntry[] = [
+        el("dot", 1, 100),
+        { kind: "command", command: "cmd:delete-word", timestamp: 200 },
+        el("dot", 1, 300),
+        { kind: "command", command: "cmd:delete-word", timestamp: 400 },
+      ];
+      await act(async () => {
+        render(<Tape entries={entries} now={500} reducedMotion={false} />);
+      });
+      const boxes = screen.getAllByTestId("tape-group").map((group) => {
+        const left = Number(/\+ (-?[\d.]+)px/.exec(group.style.left)?.[1]);
+        return { left, width: Number.parseFloat(group.style.width) };
+      });
+      const [older, newer] = boxes;
+      expect(older?.width).toBe(120);
+      expect((newer?.left ?? 0) - ((older?.left ?? 0) + (older?.width ?? 0))).toBeGreaterThan(0);
+    });
   });
 });

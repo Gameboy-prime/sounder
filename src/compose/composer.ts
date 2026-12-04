@@ -215,8 +215,16 @@ export function composerReduce(
         events: NO_EVENTS,
       };
     }
-    case "command":
-      return applyCommand(state, input.value, input.timestamp, at(input.timestamp));
+    case "command": {
+      // Only a keyed command has marks on the tape; one chosen from the menu was not keyed.
+      const result = applyCommand(state, input.value, input.timestamp, at(input.timestamp));
+      const entry: TapeEntry = {
+        kind: "command",
+        command: input.value,
+        timestamp: input.timestamp,
+      };
+      return { ...result, state: withTape(result.state, entry) };
+    }
     case "long-hold":
       return { state, events: NO_EVENTS };
     case "rejected":

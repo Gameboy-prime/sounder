@@ -1,9 +1,12 @@
+import { useRef } from "react";
 import type { CSSProperties } from "react";
-import type { Element } from "../../engine";
 import type { TapeEntry } from "../../compose";
 import { MorseMarks } from "../shared/MorseMarks";
+import { COMMAND_NAME } from "./command-names";
 import { layoutTape } from "./tape-layout";
-import { visibleTapeEntries } from "./tape-window";
+import { visibleTapeGroups } from "./tape-window";
+import type { TapeGroup } from "./tape-window";
+import { useTapeLabelWidths } from "./use-tape-label-widths";
 
 interface TapeProps {
   readonly entries: readonly TapeEntry[];
@@ -11,46 +14,17 @@ interface TapeProps {
   readonly reducedMotion: boolean;
 }
 
-interface Group {
-  readonly key: number;
-  readonly elements: Element[];
-  letter?: string;
-  rejected?: boolean;
-  /** A word space came before this group. */
-  startsWord: boolean;
-}
-
-/** Elements start a new group at position 1; a letter or a rejection closes the group. */
-function groupEntries(entries: readonly TapeEntry[]): Group[] {
-  const groups: Group[] = [];
-  let current: Group | null = null;
-  let spaceBefore = false;
-  const open = (key: number, elements: Element[]): Group => {
-    const group: Group = { key, elements, startsWord: spaceBefore && groups.length > 0 };
-    spaceBefore = false;
-    groups.push(group);
-    return group;
-  };
-  entries.forEach((entry, i) => {
-    if (entry.kind === "space") {
-      spaceBefore = true;
-      current = null;
-    } else if (entry.kind === "element") {
-      if (!current || entry.position === 1) current = open(i, []);
-      current.elements.push(entry.element);
-    } else {
-      if (!current) current = open(i, entry.kind === "rejected" ? [...entry.sequence] : []);
-      if (entry.kind === "letter") current.letter = entry.letter;
-      else current.rejected = true;
-      current = null;
-    }
-  });
-  return groups;
+/** A letter prints as itself, a command as its lower-case name, and a rejection as "?". */
+function labelText(group: TapeGroup): string {
+  if (group.letter !== undefined) return group.letter;
+  if (group.command !== undefined) return COMMAND_NAME[group.command].toLowerCase();
+  return group.rejected ? "?" : "";
 }
 
 /**
- * The paper tape. Each press inks a round dot or a bar; the decoded letter prints beneath
- * when it commits; a rejected sequence is struck through. Only the last few seconds show.
+ * The paper tape. Each press inks a round dot or a bar; the decoded letter, or the name of a
+ * command keyed as Morse, prints beneath when it commits; a rejected sequence is struck
+ * through. Only the last few seconds show, and a letter's marks and label come and go together.
  * A fixed print head sits about 70 percent of the way across: the newest letter is centred on
  * the head, older letters lie to its left and fade out at the left edge, each a letter gap
  * from the next and a word gap where a space came between (see tape-layout.ts). With reduced
@@ -62,8 +36,19 @@ function groupEntries(entries: readonly TapeEntry[]): Group[] {
  * a result appears.
  */
 export function Tape({ entries, now, reducedMotion }: TapeProps) {
-  const groups = groupEntries(visibleTapeEntries(entries, now));
-  const placed = layoutTape(groups);
+  const strip = useRef<HTMLOListElement>(null);
+  const groups = visibleTapeGroups(entries, now);
+  const labelWidths = useTapeLabelWidths(strip, groups.map((group) => group.key).join(","));
+  const placed = layoutTape(
+    groups.map((group) => {
+      const labelWidth = labelWidths.get(group.key);
+      return {
+        elements: group.elements,
+        startsWord: group.startsWord,
+        ...(labelWidth === undefined ? {} : { labelWidth }),
+      };
+    }),
+  );
   return (
     <section
       aria-label="Paper tape"
@@ -72,7 +57,7 @@ export function Tape({ entries, now, reducedMotion }: TapeProps) {
     >
       {groups.length === 0 ? <p className="tape__empty">The tape shows what you key.</p> : null}
       <span className="tape__head" aria-hidden="true" data-testid="tape-head" />
-      <ol className="tape__strip">
+      <ol className="tape__strip" ref={strip}>
         {groups.map((group, i) => {
           const box = placed[i];
           const style: CSSProperties = box
@@ -86,8 +71,8 @@ export function Tape({ entries, now, reducedMotion }: TapeProps) {
               data-testid="tape-group"
             >
               <MorseMarks sequence={group.elements} struck={group.rejected === true} />
-              <span className="tape__letter" data-testid="tape-letter">
-                {group.letter ?? (group.rejected ? "?" : "")}
+              <span className="tape__letter" data-testid="tape-letter" data-label-key={group.key}>
+                {labelText(group)}
                 {group.rejected ? <span className="sr-only"> not a letter</span> : null}
               </span>
             </li>

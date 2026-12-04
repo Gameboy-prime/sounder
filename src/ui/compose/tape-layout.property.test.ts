@@ -10,6 +10,8 @@ const element = fc.constantFrom<Element>("dot", "dash");
 const letter = fc.record({
   elements: fc.array(element, { minLength: 1, maxLength: 6 }),
   startsWord: fc.boolean(),
+  /** A label of any width: a letter, or a command such as "delete word". */
+  labelWidth: fc.integer({ min: 0, max: 300 }),
 });
 const message = fc.array(letter, { minLength: 1, maxLength: 30 });
 
@@ -17,7 +19,7 @@ const { elementGap, letterGap, wordGap, labelWidth } = TAPE_METRICS;
 
 describe("layoutTape", () => {
   // Feature: first-impressions, Property 14: The tape never overlaps its marks and centres each label
-  it("Property 14: no two marks overlap, and each label is centred within its own marks", () => {
+  it("Property 14: no two marks or labels overlap, and each label is centred within its own marks", () => {
     fc.assert(
       fc.property(message, (letters) => {
         const placed = layoutTape(letters);
@@ -29,7 +31,10 @@ describe("layoutTape", () => {
           if (!before || !after) throw new Error("marks are missing");
           expect(after.left).toBeGreaterThanOrEqual(before.left + before.width + elementGap - 1e-9);
         }
-        for (const p of placed) {
+        for (const [i, p] of placed.entries()) {
+          const half = (letters[i]?.labelWidth ?? 0) / 2;
+          expect(p.labelCentre - half).toBeGreaterThanOrEqual(p.left - 1e-9);
+          expect(p.labelCentre + half).toBeLessThanOrEqual(p.left + p.width + 1e-9);
           const first = p.marks[0];
           const last = p.marks[p.marks.length - 1];
           if (!first || !last) throw new Error("a letter has no marks");
@@ -41,6 +46,10 @@ describe("layoutTape", () => {
           const after = placed[i];
           if (!before || !after) throw new Error("letters are missing");
           expect(after.labelCentre - before.labelCentre).toBeGreaterThanOrEqual(labelWidth);
+          // Labels of any real width keep clear of each other.
+          const beforeEdge = before.labelCentre + (letters[i - 1]?.labelWidth ?? 0) / 2;
+          const afterEdge = after.labelCentre - (letters[i]?.labelWidth ?? 0) / 2;
+          expect(afterEdge).toBeGreaterThanOrEqual(beforeEdge);
         }
       }),
       { numRuns: 200 },

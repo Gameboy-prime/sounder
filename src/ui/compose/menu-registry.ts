@@ -9,6 +9,7 @@
 import type { CommandCode } from "../../engine";
 import type { SuggestionView } from "./suggestion-view";
 import type { AcceptedSuggestion } from "./suggestion-tracker";
+import { COMMAND_NAME } from "./command-names";
 
 /**
  * What the controller does after a chosen item's action has run, beyond closing the menu.
@@ -71,21 +72,21 @@ export function buildMenuItems(registry: readonly MenuItem[]): readonly MenuItem
 export const coreMenuItems: readonly MenuItem[] = [
   {
     id: "space",
-    label: "Space",
+    label: COMMAND_NAME["cmd:space"],
     commandHint: "cmd:space",
     order: 10,
     action: (c) => c.applyCommand("cmd:space"),
   },
   {
     id: "delete",
-    label: "Delete",
+    label: COMMAND_NAME["cmd:delete-char"],
     commandHint: "cmd:delete-char",
     order: 20,
     action: (c) => c.applyCommand("cmd:delete-char"),
   },
   {
     id: "speak",
-    label: "Speak",
+    label: COMMAND_NAME["cmd:speak"],
     commandHint: "cmd:speak",
     order: 30,
     action: (c) => c.applyCommand("cmd:speak"),
@@ -121,7 +122,7 @@ export const phrasesMenuItems: readonly MenuItem[] = [
 export const alarmMenuItems: readonly MenuItem[] = [
   {
     id: "alarm",
-    label: "Alarm",
+    label: COMMAND_NAME["cmd:alarm"],
     commandHint: "cmd:alarm",
     order: 900,
     action: (c) => c.raiseAlarm(),

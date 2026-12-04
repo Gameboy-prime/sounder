@@ -239,10 +239,18 @@
     height: 48px;
   }
   .scene .tape::before {
-    top: 17px;
+    top: 14px;
   }
   .scene .tape__group {
     padding-top: 7px;
+  }
+  /*
+   * A 48 px tape cannot hold the full 22 px marks row above a label and still keep the label
+   * clear of the head's bottom notch, so the row here is 16 px and the guide line (above) sits
+   * on the marks' centre.
+   */
+  .scene .tape .marks__shapes {
+    min-height: 16px;
   }
   .scene .message {
     height: 44px;

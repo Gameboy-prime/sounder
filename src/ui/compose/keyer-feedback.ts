@@ -7,13 +7,14 @@ import type { CommandCode, KeyerOutput } from "../../engine";
 import type { Haptics } from "../../input";
 import type { SoundService } from "../../speech";
 import type { Announcer } from "../shared/emitter";
+import { COMMAND_NAME } from "./command-names";
 
 const COMMAND_ANNOUNCEMENT: Readonly<Record<CommandCode, string>> = {
-  "cmd:space": "Space",
+  "cmd:space": COMMAND_NAME["cmd:space"],
   "cmd:delete-char": "Deleted a letter",
   "cmd:delete-word": "Deleted a word",
-  "cmd:speak": "Speak",
-  "cmd:alarm": "Alarm",
+  "cmd:speak": COMMAND_NAME["cmd:speak"],
+  "cmd:alarm": COMMAND_NAME["cmd:alarm"],
 };
 
 export interface KeyerFeedback {

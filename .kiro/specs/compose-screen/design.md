@@ -347,7 +347,7 @@ Presentational, one file each, no Morse or timing logic (Requirement 20.4): `Com
 
 `HoldMeter` computes its fill fraction and current zone with a small pure helper, `holdMeterZone(elapsedMs, timing: EffectiveTiming): { zone: "dot" | "dash" | "menu"; fraction: number }`, kept in `src/ui/compose/hold-meter.ts` so it can be property-tested against `classifyPress`'s own boundaries without rendering anything.
 
-`Tape` filters `composer.tape` to the last 8000 ms with a pure helper `visibleTapeEntries(entries, nowMs, windowMs = 8000)` in `src/ui/compose/tape-window.ts`, kept separate from rendering for the same reason.
+`Tape` filters `composer.tape` to the last 8000 ms with a pure helper `visibleTapeEntries(entries, nowMs, windowMs = 8000)` in `src/ui/compose/tape-window.ts`, kept separate from rendering for the same reason. (Changed by first-impressions task 13.1: the helper is now `visibleTapeGroups`, which groups first and keeps whole letters.)
 
 ## Data Models
 

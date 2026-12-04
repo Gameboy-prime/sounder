@@ -87,11 +87,20 @@ describe("composer", () => {
     expect(r.state.log).toEqual([{ text: "Hi", timestamp: 42, spokenAt: 1_700_000_000_000 }]);
   });
 
-  it("speaking nothing changes nothing and reports it", () => {
+  it("speaking nothing changes nothing but the tape, and reports it", () => {
     const start = initialComposerState();
     const r = apply(start, cmd("cmd:speak", 5));
-    expect(r.state).toEqual(start);
+    expect(r.state).toEqual({
+      ...start,
+      tape: [{ kind: "command", command: "cmd:speak", timestamp: 5 }],
+    });
     expect(r.events).toEqual([{ type: "nothing-to-say" }]);
+  });
+
+  it("speaking nothing from the menu changes nothing", () => {
+    const start = initialComposerState();
+    const r = apply(start, { type: "menu-command", command: "cmd:speak", timestamp: 5 });
+    expect(r.state).toEqual(start);
   });
 
   it("clear keeps the log", () => {
@@ -105,11 +114,20 @@ describe("composer", () => {
     expect(cleared.log).toEqual(spoken.log);
   });
 
-  it("alarm reports an event and changes nothing else", () => {
+  it("alarm reports an event and names itself on the tape, nothing else", () => {
     const start = apply(initialComposerState(), char("A")).state;
-    const r = apply(start, cmd("cmd:alarm"));
-    expect(r.state).toEqual(start);
+    const r = apply(start, cmd("cmd:alarm", 7));
+    expect(r.state).toEqual({
+      ...start,
+      tape: [...start.tape, { kind: "command", command: "cmd:alarm", timestamp: 7 }],
+    });
     expect(r.events).toEqual([{ type: "alarm-requested" }]);
+  });
+
+  it("a command chosen from the menu leaves no mark on the tape", () => {
+    const start = apply(initialComposerState(), char("A")).state;
+    const r = apply(start, { type: "menu-command", command: "cmd:space", timestamp: 7 });
+    expect(r.state.tape).toEqual(start.tape);
   });
 
   it("rejected is struck on the tape and leaves the message alone", () => {

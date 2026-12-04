@@ -355,6 +355,19 @@ Rules that apply to every task:
     - Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 24.1, 24.4, 24.5, 24.6_
 
+- [x] 13. Paper tape fixes after the final screenshots
+  - [x] 13.1 Show a letter's marks and label together
+    - In `tape-window.ts`, group the entries first and then keep a group only when its newest entry is inside the window, so a letter's marks and label appear and leave together; `Tape.tsx` draws the groups it is given
+    - Replace Property 17 (the window kept single entries) with one over groups, and add a property: for any entries and any time, every visible group that has a label also has all the elements it was keyed with
+    - _Requirements: 15.4_
+  - [x] 13.2 Print the name of a command keyed as Morse
+    - A keyed command adds a `command` tape entry; the tape prints its short name (for example "space", "speak") under its marks in the label style, taken from one shared command-name table that the menu labels and the status announcements also use
+    - `layoutTape` takes each label's real width (measured in the browser) so a long label never overlaps its neighbours; extend Property 14 to labels of any width
+    - _Requirements: 15.4_
+  - [x] 13.3 Keep the print head's notches clear of the labels
+    - Shorter notches and a label box that follows its font size, at every tape height (72, 64, 56 and the 48 px demonstration), without changing the tape's height; an end-to-end check measures the gap on Welcome, tour card 3 and Compose at 390 by 844 and 360 by 640
+    - _Requirements: 15.2, 15.4_
+
 ## Notes
 
 - Tasks marked with `*` are optional example tests. Every property test (Properties 1 to 13), the screen-label tests (8.7), the end-to-end flows, the axe checks, the layout check and the visual review are required, as the user asked.
@@ -410,7 +423,10 @@ Rules that apply to every task:
     { "id": 38, "tasks": ["10.3"] },
     { "id": 39, "tasks": ["11.1"] },
     { "id": 40, "tasks": ["12.1"] },
-    { "id": 41, "tasks": ["12.2"] }
+    { "id": 41, "tasks": ["12.2"] },
+    { "id": 42, "tasks": ["13.1"] },
+    { "id": 43, "tasks": ["13.2"] },
+    { "id": 44, "tasks": ["13.3"] }
   ]
 }
 ```

@@ -7,7 +7,7 @@ import type { Element } from "../../engine";
  * three between letters and seven between words, with a dot one element wide and a dash a
  * little under three. Every position is in px from the print head, so the newest letter is
  * centred on the head (0) and older ones lie to its left. The marks and labels never overlap
- * and each label is centred under its own marks.
+ * and each label is centred under its own marks, whatever its width.
  *
  * Pure: no React and no DOM. The sizes here are the ones in `.tape` in compose.css, and a test
  * keeps the two in step.
@@ -23,7 +23,7 @@ export interface TapeMetrics {
   readonly letterGap: number;
   /** The gap between words: seven units. */
   readonly wordGap: number;
-  /** The width a letter label takes, so a short code under a wide label still has room. */
+  /** The width a letter label takes at least, so a short code under a wide label still has room. */
   readonly labelWidth: number;
 }
 
@@ -43,6 +43,12 @@ export interface TapeLetter {
   readonly elements: readonly Element[];
   /** True when a word space came between this letter and the one before it. */
   readonly startsWord: boolean;
+  /**
+   * The label's real width in px, as the browser drew it. A long label ("delete word") makes
+   * the letter's box wider than its marks so it never touches its neighbours. Missing means
+   * the label is no wider than the minimum.
+   */
+  readonly labelWidth?: number;
 }
 
 interface PlacedMark {
@@ -94,7 +100,7 @@ export function layoutTape(
     const letter = letters[i];
     if (!letter) continue;
     const spanOnly = placeMarks(letter.elements, 0, metrics).span;
-    const width = Math.max(spanOnly, metrics.labelWidth);
+    const width = Math.max(spanOnly, metrics.labelWidth, letter.labelWidth ?? 0);
     const left = i === letters.length - 1 ? -width / 2 : rightEdge - width;
     const { marks } = placeMarks(letter.elements, left + (width - spanOnly) / 2, metrics);
     placed.unshift({ left, width, marks, labelCentre: left + width / 2 });
